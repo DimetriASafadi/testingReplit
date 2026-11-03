@@ -30,6 +30,7 @@ import { ORIENTATION_CYCLE, ORIENTATION_LABELS, nextOrientation } from './orient
 import { patchContent } from './dom-patch';
 import { dialogLayout, dialogPageSize, pageControls, pageSize, splitActions } from './ui-layout';
 import { gameAudio } from './game-audio';
+import { finishBootScreen } from './boot-screen';
 import { buildingAccruedIncome, buildingSaleValue } from './building-disposal';
 import { districtIncome } from './district-income';
 import { buildingIncomeDetails } from './building-income';
@@ -98,7 +99,7 @@ const ads=new AdsController(store,busy=>{
 },toast);
 
 function showRecovery(msg: string) {
-  document.getElementById('boot')?.classList.add('done');
+  finishBootScreen();
   const raw = (() => { try { return localStorage.getItem(SAVE_KEY) ?? ''; } catch { return ''; } })();
   app.innerHTML = `<div class="recovery" role="alertdialog" aria-labelledby="rh"><div class="card">
     <h2 id="rh">تعذر قراءة الحفظ</h2><p>${esc(msg)}</p>
@@ -685,7 +686,7 @@ game.events.once('booted', () => {
   bootLoading = false;
   if(store.migrationNotice){toast(store.migrationNotice);store.migrationNotice=null;}
   scene = game.scene.getScene('city') as CityScene;
-  document.getElementById('boot')?.classList.add('done');
+  finishBootScreen();
   render();
 });
 store.subscribe(() => render());

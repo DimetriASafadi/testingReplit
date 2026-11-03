@@ -9,7 +9,6 @@
   --shadow:0 10px 30px -12px rgba(3,12,27,.7);
 }
 html,body,.world{background:#091d35}
-#boot{background:radial-gradient(ellipse at 30% 20%,#224f82,#0c2442 60%,#07182e);color:var(--ink)}
 .place{color:var(--ink)}
 .world-side{background:linear-gradient(145deg,#142e4d,#0b1e36);border-color:#37628e}
 .district-card,.cat-item,.item,.mat{background:var(--panel-top)}

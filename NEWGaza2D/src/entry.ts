@@ -1,18 +1,12 @@
 import './performance-diagnostics';
+import { bootError, bootMessage, startBootScreen } from './boot-screen';
 // Keep startup failures visible even if importing Phaser/the game fails.
-const message = document.getElementById('boot-msg');
-const error = document.getElementById('boot-err');
+startBootScreen();
 let loaded = false;
 function startupError(text: string) {
-  if(document.getElementById('boot')?.classList.contains('done') || !error)return;
-  if(message)message.textContent='لم يكتمل بدء اللعبة';
-  error.hidden=false;error.replaceChildren(document.createTextNode(text));
-  const retry=document.createElement('button');
-  retry.textContent='إعادة المحاولة';retry.className='btn';
-  retry.onclick=()=>location.reload();
-  error.append(document.createElement('br'),retry);
+  bootError(text);
 }
-if(message)message.textContent='تحميل محرك اللعبة…';
+bootMessage('تحميل محرك اللعبة…');
 const waiting=window.setTimeout(()=>{
   if(!loaded)startupError('تأخر تحميل محرك اللعبة. تحقق من اتصال المعاينة ثم أعد المحاولة؛ لن يُحذف حفظك.');
 },45000);

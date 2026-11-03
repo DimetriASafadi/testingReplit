@@ -9,27 +9,32 @@
     <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%icon-32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="%BASE_URL%icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%icon-180.png" />
-    <link rel="preload" href="%BASE_URL%art/new-gaza-start-logo.webp" as="image" fetchpriority="high" />
+    <link rel="preload" href="%BASE_URL%art/boot-logo/base.webp" as="image" type="image/webp" fetchpriority="high" />
     <link rel="preload" href="%BASE_URL%fonts/cairo-black.ttf" as="font" type="font/ttf" crossorigin />
-    <style>
-      /* Keep the first paint styled while the game module and its CSS download. */
-      html,body{margin:0;height:100%;background:#07182e}
-      #boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(ellipse at 30% 20%,#224f82,#0c2442 60%,#07182e);color:#fff;transition:opacity .6s}
-      #boot.done{opacity:0;pointer-events:none}
-      .boot-card{text-align:center;width:min(320px,80vw);font-family:'Cairo Black',system-ui,sans-serif;font-weight:900}
-      .boot-logo{display:block;width:78%;height:auto;max-height:min(44dvh,280px);object-fit:contain;margin:0 auto 16px;filter:drop-shadow(0 5px 10px rgba(0,0,0,.3))}
-      .boot-track{height:6px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:14px}
-      #boot-bar{height:100%;background:#f2d06b;transform:scaleX(0);transform-origin:right;transition:transform .2s}
-      .boot-err{color:#ffd2c4;font-size:.9rem}
-    </style>
+    <!-- Blocking, local: the opening loader is fully styled before any module/Phaser code arrives. -->
+    <link rel="stylesheet" href="%BASE_URL%boot-screen.css" />
+    <style>@font-face{font-family:'Cairo Black';src:url('%BASE_URL%fonts/cairo-black.ttf') format('truetype');font-weight:900;font-display:swap}</style>
   </head>
   <body>
     <div id="boot" role="status" aria-live="polite">
       <div class="boot-card">
-        <img class="boot-logo" src="%BASE_URL%art/new-gaza-start-logo.webp" alt="شعار نيو غزة — NEW GAZA" width="720" height="513" fetchpriority="high" />
-        <p id="boot-msg">تحضير المدينة</p>
-        <div class="boot-track"><div id="boot-bar"></div></div>
-        <p id="boot-err" class="boot-err" hidden></p>
+        <div class="boot-art" role="img" aria-label="شعار نيو غزة — NEW GAZA، غزة الجديدة: معاً نعيد الحياة إلى غزة" data-art-size="1024x878">
+          <div class="boot-shake">
+          <img class="bl-base" src="%BASE_URL%art/boot-logo/base.webp" alt="" width="982" height="827" fetchpriority="high" style="left:2.344%;top:0.797%;width:95.898%" />
+          <div class="bl bl-leaves-left" style="--o:14.648% 68.337%" data-pivot="150,600"><img class="" src="%BASE_URL%art/boot-logo/leaves-left.webp" alt="" width="174" height="217" decoding="async" style="left:0.977%;top:46.469%;width:16.992%" /></div>
+          <div class="bl bl-leaves-right" style="--o:83.594% 68.337%" data-pivot="856,600"><img class="" src="%BASE_URL%art/boot-logo/leaves-right.webp" alt="" width="193" height="202" decoding="async" style="left:80.957%;top:47.494%;width:18.848%" /></div>
+          <div class="bl bl-flag" style="--o:69.141% 6.834%" data-pivot="708,60"><div class="bf bf0"><img class="" src="%BASE_URL%art/boot-logo/flag.webp" alt="" width="299" height="305" decoding="async" style="left:66.992%;top:3.759%;width:29.199%" /></div><div class="bf bf1"><img src="%BASE_URL%art/boot-logo/flag.webp" alt="" width="299" height="305" decoding="async" style="left:66.992%;top:3.759%;width:29.199%" /></div><div class="bf bf2"><img src="%BASE_URL%art/boot-logo/flag.webp" alt="" width="299" height="305" decoding="async" style="left:66.992%;top:3.759%;width:29.199%" /></div><div class="bf bf3"><img src="%BASE_URL%art/boot-logo/flag.webp" alt="" width="299" height="305" decoding="async" style="left:66.992%;top:3.759%;width:29.199%" /></div><div class="bf bf4"><img src="%BASE_URL%art/boot-logo/flag.webp" alt="" width="299" height="305" decoding="async" style="left:66.992%;top:3.759%;width:29.199%" /></div></div>
+          <div class="bl bl-boom" style="--o:24.023% 32.118%"><img class="" src="%BASE_URL%art/boot-logo/arm-boom.webp" alt="" width="74" height="128" decoding="async" style="left:18.359%;top:20.615%;width:7.227%" /><div class="bl bl-stick" style="--o:17.383% 20.046%"><img class="" src="%BASE_URL%art/boot-logo/arm-stick.webp" alt="" width="73" height="109" decoding="async" style="left:12.207%;top:18.565%;width:7.129%" /><div class="bl bl-bucket" style="--o:14.648% 32.346%"><img class="" src="%BASE_URL%art/boot-logo/arm-bucket.webp" alt="" width="112" height="125" decoding="async" style="left:6.738%;top:29.613%;width:10.938%" /></div></div></div>
+          <div class="bl bl-title-en" style="--o:52.734% 53.531%"><img class="" src="%BASE_URL%art/boot-logo/title-en.webp" alt="" width="804" height="189" decoding="async" style="left:13.184%;top:42.255%;width:78.516%" /></div>
+          <div class="boot-dust boot-dust-en" aria-hidden="true"><i style="--x:16.5%;--y:61.3%;--dx:-10%;--dy:-11%;--s:5.9%;--k:2.2;--d:0.01s"></i><i style="--x:23.5%;--y:61.3%;--dx:-12%;--dy:-8%;--s:4.3%;--k:2.2;--d:0.10s"></i><i style="--x:28.3%;--y:64.8%;--dx:-8%;--dy:-10%;--s:6.0%;--k:2.2;--d:0.12s"></i><i style="--x:34.4%;--y:61.6%;--dx:5%;--dy:-7%;--s:4.4%;--k:2.1;--d:0.10s"></i><i style="--x:41.2%;--y:62.5%;--dx:0%;--dy:-10%;--s:5.9%;--k:1.9;--d:0.01s"></i><i style="--x:47.7%;--y:62.3%;--dx:3%;--dy:-8%;--s:6.0%;--k:2.3;--d:0.04s"></i><i style="--x:56.3%;--y:63.3%;--dx:4%;--dy:-6%;--s:5.8%;--k:2.7;--d:0.09s"></i><i style="--x:60.7%;--y:62.7%;--dx:10%;--dy:-5%;--s:6.6%;--k:2.0;--d:0.06s"></i><i style="--x:66.0%;--y:63.3%;--dx:5%;--dy:-12%;--s:7.1%;--k:2.1;--d:0.08s"></i><i style="--x:74.5%;--y:64.4%;--dx:4%;--dy:-9%;--s:7.3%;--k:2.3;--d:0.08s"></i><i style="--x:78.7%;--y:65.0%;--dx:7%;--dy:-10%;--s:6.9%;--k:2.1;--d:0.05s"></i><i style="--x:87.5%;--y:61.7%;--dx:-4%;--dy:-9%;--s:4.4%;--k:1.9;--d:0.09s"></i></div>
+          <div class="bl bl-title-ar" style="--o:52.734% 72.437%"><img class="" src="%BASE_URL%art/boot-logo/title-ar.webp" alt="" width="503" height="117" decoding="async" style="left:28.125%;top:65.262%;width:49.121%" /></div>
+          <div class="boot-dust boot-dust-ar" aria-hidden="true"><i style="--x:30.4%;--y:79.5%;--dx:-7%;--dy:-8%;--s:4.3%;--k:2.2;--d:0.07s"></i><i style="--x:37.3%;--y:77.1%;--dx:4%;--dy:-13%;--s:5.5%;--k:2.2;--d:0.11s"></i><i style="--x:41.4%;--y:76.9%;--dx:-7%;--dy:-6%;--s:4.8%;--k:2.3;--d:0.07s"></i><i style="--x:42.5%;--y:77.5%;--dx:-10%;--dy:-8%;--s:6.0%;--k:2.8;--d:0.08s"></i><i style="--x:47.3%;--y:76.2%;--dx:2%;--dy:-11%;--s:7.1%;--k:2.6;--d:0.10s"></i><i style="--x:52.3%;--y:76.4%;--dx:-2%;--dy:-8%;--s:6.2%;--k:1.9;--d:0.01s"></i><i style="--x:53.8%;--y:76.2%;--dx:-6%;--dy:-7%;--s:4.0%;--k:2.0;--d:0.01s"></i><i style="--x:58.2%;--y:78.5%;--dx:-8%;--dy:-13%;--s:4.5%;--k:2.1;--d:0.04s"></i><i style="--x:62.0%;--y:80.0%;--dx:-5%;--dy:-12%;--s:5.6%;--k:2.3;--d:0.01s"></i><i style="--x:64.8%;--y:79.3%;--dx:-1%;--dy:-7%;--s:4.6%;--k:1.8;--d:0.11s"></i><i style="--x:70.4%;--y:76.1%;--dx:-4%;--dy:-9%;--s:5.8%;--k:2.8;--d:0.10s"></i><i style="--x:74.9%;--y:76.7%;--dx:-1%;--dy:-8%;--s:6.7%;--k:2.3;--d:0.09s"></i></div>
+          </div></div>
+        <div class="boot-meta">
+          <div class="boot-row"><p id="boot-msg">تحضير المدينة</p><span id="boot-percent" aria-hidden="true"></span></div>
+          <div class="boot-track"><div id="boot-bar"></div></div>
+          <p id="boot-err" class="boot-err" hidden></p>
+        </div>
       </div>
     </div>
     <div id="stage" aria-label="خريطة الحي التفاعلية"></div>

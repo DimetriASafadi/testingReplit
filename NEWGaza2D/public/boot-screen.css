@@ -1,0 +1,189 @@
+/* NEW GAZA opening loader — first-paint stylesheet (blocking, linked in index.html <head>).
+   Layers are cut from the exact original logo (see public/art/boot-logo/README.md).
+   Lifecycle classes on #boot (written by src/boot-screen.ts):
+     .boot-art-ready  start one-shot entrances (EN then AR impact + finite dust) and gentle loops
+     .boot-paused     pause every child animation (tab hidden etc.)
+     .boot-error      stop all ongoing loops / effects
+     .done            fade out, pause everything (existing behaviour)
+   Only transform/opacity are animated. */
+
+:root{--boot-navy:#071a33;--boot-navy-2:#0d2a4f;--boot-gold:#f2c24a;--boot-gold-2:#ffdf7e;--boot-cream:#f6ead0}
+html,body{margin:0;height:100%;background:var(--boot-navy)}
+
+#boot{
+  position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  box-sizing:border-box;color:var(--boot-cream);
+  background:
+    radial-gradient(120% 70% at 50% 38%,rgba(64,118,176,.42),rgba(13,42,79,0) 62%),
+    radial-gradient(90% 60% at 50% 105%,rgba(242,194,74,.12),rgba(7,26,51,0) 60%),
+    linear-gradient(180deg,#0b2546,var(--boot-navy) 70%,#050f22);
+  transition:opacity .6s;
+  font-family:'Cairo Black',system-ui,sans-serif;font-weight:900;
+  --reserve:118px;
+}
+#boot.done{opacity:0;pointer-events:none}
+#boot::before{ /* faint gold horizon ring behind the emblem */
+  content:"";position:absolute;left:50%;top:44%;width:min(150vw,150vh);aspect-ratio:1;border-radius:50%;
+  transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(circle,rgba(242,194,74,.10) 0,rgba(242,194,74,.04) 34%,rgba(7,26,51,0) 60%);
+}
+
+.boot-card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;
+  width:min(94vw,760px,calc((100dvh - var(--reserve) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 1.1663))}
+
+/* ---------- art stage: exact 1024x878 composition ---------- */
+.boot-art{position:relative;width:100%;aspect-ratio:1024/878;contain:layout paint;isolation:isolate;
+  filter:drop-shadow(0 10px 22px rgba(0,0,0,.42))}
+.boot-art img{position:absolute;display:block;height:auto;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.bl{position:absolute;inset:0;transform-origin:var(--o,50% 50%)}
+.boot-shake{position:absolute;inset:0}
+/* Do not flash the resting titles before their image-ready entrance starts. */
+.bl-title-en,.bl-title-ar{opacity:0}
+
+/* ---------- progress block ---------- */
+.boot-meta{width:min(100%,420px);margin-top:clamp(4px,1.6dvh,14px)}
+.boot-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#boot-msg{margin:0;font-size:clamp(.88rem,2.2dvh,1.05rem);color:var(--boot-cream);text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#boot-percent{font-size:clamp(.82rem,2dvh,.98rem);color:var(--boot-gold-2);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;min-width:3.2em;text-align:start}
+.boot-track{position:relative;height:8px;border-radius:8px;margin-top:8px;overflow:hidden;
+  background:rgba(246,234,208,.12);box-shadow:inset 0 1px 2px rgba(0,0,0,.5),0 0 0 1px rgba(242,194,74,.22)}
+#boot-bar{height:100%;border-radius:inherit;background:linear-gradient(270deg,var(--boot-gold-2),var(--boot-gold) 55%,#c98a1d);
+  transform:scaleX(0);transform-origin:right;transition:transform .2s}
+.boot-err{color:#ffd2c4;font-size:.9rem;margin:8px 0 0}
+
+/* ---------- one-shot entrances (only once art is ready) ---------- */
+@keyframes bootSlamEn{
+  0%{opacity:0;transform:translateY(-18%) scale(1.55)}
+  58%{opacity:1;transform:translateY(1.2%) scale(.955)}
+  76%{transform:translateY(-.4%) scale(1.018)}
+  100%{opacity:1;transform:none}
+}
+@keyframes bootSlamAr{
+  0%{opacity:0;transform:translateY(-24%) scale(1.45) rotate(-2deg)}
+  60%{opacity:1;transform:translateY(1.5%) scale(.96) rotate(.4deg)}
+  80%{transform:translateY(-.3%) scale(1.012)}
+  100%{opacity:1;transform:none}
+}
+#boot.boot-art-ready .bl-title-en{animation:bootSlamEn .56s cubic-bezier(.3,.05,.35,1) .12s both}
+#boot.boot-art-ready .bl-title-ar{animation:bootSlamAr .52s cubic-bezier(.3,.05,.35,1) .88s both}
+/* no whole-logo vibration: impacts are carried by the title layers + dust only */
+
+/* finite dust: two wrappers x 12 puffs; parent removes .boot-dust on its own animationend */
+.boot-dust{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden}
+.boot-dust i{position:absolute;left:var(--x);top:var(--y);width:var(--s,5%);aspect-ratio:1;border-radius:50%;
+  margin:calc(var(--s,5%) / -2) 0 0 calc(var(--s,5%) / -2);opacity:0;
+  background:radial-gradient(circle at 40% 40%,var(--c1) 0,var(--c2) 45%,rgba(0,0,0,0) 70%)}
+.boot-dust-en{--c1:rgba(214,206,196,.95);--c2:rgba(120,112,108,.55)}
+.boot-dust-ar{--c1:rgba(246,214,160,.95);--c2:rgba(166,98,46,.55)}
+@keyframes bootDustLife{0%,100%{opacity:1}}
+@keyframes bootPuff{
+  0%{opacity:0;transform:translate(0,0) scale(.25)}
+  18%{opacity:.95}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(var(--k,2.2))}
+}
+#boot.boot-art-ready .boot-dust{visibility:visible;opacity:1;animation:bootDustLife 1.05s linear var(--at) 1 both}
+#boot.boot-art-ready .boot-dust i{animation:bootPuff .9s cubic-bezier(.15,.6,.35,1) calc(var(--at) + var(--d,0s)) 1 both}
+.boot-dust-en{--at:.44s}
+.boot-dust-ar{--at:1.18s}
+
+/* ---------- gentle loops (start with readiness) ---------- */
+/* One fixed hoist plus four cached cloth sections. Shared boundary displacement
+   is identical on both sides of each seam: translate + shear, never independently
+   rotated strips. Values sample one travelling sine wave on the 1024x878 art. */
+.bf{position:absolute;inset:0;transform-origin:var(--fo,70% 20%)}
+.bf0{clip-path:inset(0 28.45% 0 0)}
+.bf1{clip-path:inset(0 22.95% 0 71.45%);--fo:71.5% 20%}
+.bf2{clip-path:inset(0 17.45% 0 76.95%);--fo:77% 20%}
+.bf3{clip-path:inset(0 11.95% 0 82.45%);--fo:82.5% 20%}
+.bf4{clip-path:inset(0 0 0 87.95%);--fo:88% 20%}
+@keyframes bootCloth1{
+  0%,50%,100%{transform:translateY(0%) skewY(0deg)}
+  12.5%,37.5%{transform:translateY(0%) skewY(2.2095deg)}
+  25%{transform:translateY(0%) skewY(3.1231deg)}
+  62.5%,87.5%{transform:translateY(0%) skewY(-2.2095deg)}
+  75%{transform:translateY(0%) skewY(-3.1231deg)}
+}
+@keyframes bootCloth2{
+  0%,100%{transform:translateY(0%) skewY(-3.2084deg)}
+  12.5%{transform:translateY(.2475%) skewY(-.3245deg)}
+  25%{transform:translateY(.35%) skewY(2.7506deg)}
+  37.5%{transform:translateY(.2475%) skewY(4.2099deg)}
+  50%{transform:translateY(0%) skewY(3.2084deg)}
+  62.5%{transform:translateY(-.2475%) skewY(.3245deg)}
+  75%{transform:translateY(-.35%) skewY(-2.7506deg)}
+  87.5%{transform:translateY(-.2475%) skewY(-4.2099deg)}
+}
+@keyframes bootCloth3{
+  0%,100%{transform:translateY(-.3596%) skewY(-5.4156deg)}
+  12.5%{transform:translateY(.2112%) skewY(-4.0667deg)}
+  25%{transform:translateY(.6582%) skewY(-.329deg)}
+  37.5%{transform:translateY(.7197%) skewY(3.6034deg)}
+  50%{transform:translateY(.3596%) skewY(5.4156deg)}
+  62.5%{transform:translateY(-.2112%) skewY(4.0667deg)}
+  75%{transform:translateY(-.6582%) skewY(.329deg)}
+  87.5%{transform:translateY(-.7197%) skewY(-3.6034deg)}
+}
+@keyframes bootCloth4{
+  0%,100%{transform:translateY(-.9677%) skewY(-3.4612deg)}
+  12.5%{transform:translateY(-.2449%) skewY(-4.6082deg)}
+  25%{transform:translateY(.6213%) skewY(-3.0627deg)}
+  37.5%{transform:translateY(1.1236%) skewY(.2826deg)}
+  50%{transform:translateY(.9677%) skewY(3.4612deg)}
+  62.5%{transform:translateY(.2449%) skewY(4.6082deg)}
+  75%{transform:translateY(-.6213%) skewY(3.0627deg)}
+  87.5%{transform:translateY(-1.1236%) skewY(-.2826deg)}
+}
+@keyframes bootBoom{0%{transform:rotate(-1deg)}45%{transform:rotate(5.2deg)}60%{transform:rotate(5deg)}100%{transform:rotate(-1deg)}}
+@keyframes bootStick{0%{transform:rotate(-3deg)}35%{transform:rotate(8deg)}55%{transform:rotate(7.4deg)}100%{transform:rotate(-3deg)}}
+@keyframes bootBucket{0%{transform:rotate(-6deg)}30%{transform:rotate(-6deg)}55%{transform:rotate(15deg)}70%{transform:rotate(14deg)}100%{transform:rotate(-6deg)}}
+@keyframes bootLeafL{0%{transform:rotate(-2.2deg)}100%{transform:rotate(3deg)}}
+@keyframes bootLeafR{0%{transform:rotate(2.4deg)}100%{transform:rotate(-2.8deg)}}
+#boot.boot-art-ready .bf1{animation:bootCloth1 2.6s linear infinite}
+#boot.boot-art-ready .bf2{animation:bootCloth2 2.6s linear infinite}
+#boot.boot-art-ready .bf3{animation:bootCloth3 2.6s linear infinite}
+#boot.boot-art-ready .bf4{animation:bootCloth4 2.6s linear infinite}
+/* excavator: one shared 5.4s dig cycle — boom lifts, stick reaches, bucket curls, then settles */
+#boot.boot-art-ready .bl-boom{animation:bootBoom 5.4s cubic-bezier(.45,0,.3,1) .3s infinite both}
+#boot.boot-art-ready .bl-stick{animation:bootStick 5.4s cubic-bezier(.45,0,.3,1) .45s infinite both}
+#boot.boot-art-ready .bl-bucket{animation:bootBucket 5.4s cubic-bezier(.45,0,.3,1) .6s infinite both}
+#boot.boot-art-ready .bl-leaves-left{animation:bootLeafL 2.9s cubic-bezier(.45,0,.55,1) infinite alternate}
+#boot.boot-art-ready .bl-leaves-right{animation:bootLeafR 3.7s cubic-bezier(.45,0,.55,1) .5s infinite alternate}
+
+/* ---------- lifecycle ---------- */
+#boot.boot-paused *,#boot.boot-paused *::before,#boot.boot-paused *::after,
+#boot.done *,#boot.done *::before,#boot.done *::after{animation-play-state:paused!important}
+#boot.boot-error .bl,#boot.boot-error .bf{animation:none!important;transform:none}
+#boot.boot-error .boot-dust{display:none}
+#boot.boot-error .bl-title-en,#boot.boot-error .bl-title-ar{opacity:1}
+
+/* ---------- error / retry (styled here: module CSS may never load) ---------- */
+#boot.boot-error{--reserve:190px}
+.boot-err{line-height:1.5;overflow-wrap:anywhere;max-height:min(140px,30dvh);overflow:auto}
+.boot-retry{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;margin-top:8px;padding:0 20px;
+  border:0;border-radius:12px;font:inherit;font-size:.95rem;cursor:pointer;color:#2b2320;
+  background:linear-gradient(180deg,var(--boot-gold-2),var(--boot-gold));box-shadow:0 3px 0 #a07c22}
+.boot-retry:active{transform:translateY(2px);box-shadow:0 1px 0 #a07c22}
+.boot-retry:focus-visible{outline:3px solid var(--boot-cream);outline-offset:2px}
+.boot-retry[hidden]{display:none}
+
+/* ---------- responsive ---------- */
+@media (max-height:520px) and (orientation:landscape){
+  #boot{--reserve:58px;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  .boot-meta{margin-top:2px}
+  .boot-track{margin-top:4px;height:6px}
+  #boot-msg{font-size:.82rem}
+  #boot.boot-error{--reserve:180px}
+  #boot.boot-error .boot-err{font-size:.78rem;margin-top:4px;max-height:30dvh}
+  #boot.boot-error .boot-retry{margin-top:4px}
+}
+@media (max-width:360px){#boot{--reserve:104px}}
+@media (min-width:1100px) and (min-height:800px){.boot-card{width:min(760px,calc((100dvh - 150px) * 1.1663))}}
+
+/* ---------- reduced motion: static full composition, no impacts / dust ---------- */
+@media (prefers-reduced-motion:reduce){
+  #boot .bl,#boot .bf,#boot .boot-dust,#boot .boot-dust i{animation:none!important;transform:none!important}
+  #boot .boot-dust{display:none!important}
+  #boot .bl-title-en,#boot .bl-title-ar{opacity:1!important}
+  #boot,#boot-bar{transition:none}
+}

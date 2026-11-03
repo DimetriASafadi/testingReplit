@@ -25,6 +25,7 @@ import { CLEARING_META, CLEARING_SIZE, clearingCanvas, preloadClearing } from '.
 import { cityLayout } from '../city-layout';
 import { CanvasContacts, nativeTouchIds, releaseStaleTouches } from '../canvas-contacts';
 import { gameAudio } from '../game-audio';
+import { bootError, bootMessage, bootProgress } from '../boot-screen';
 import { installGroundTiles } from '../ground-tiles';
 import { RoadAnimation } from '../road-animation';
 import { roadAt } from '../roads';
@@ -789,9 +790,12 @@ export class BootScene extends Phaser.Scene {
   constructor() { super('boot'); }
   preload() {
     const base = import.meta.env.BASE_URL;
-    const bar = document.getElementById('boot-bar'); const msg = document.getElementById('boot-msg');
-    this.load.on('progress', (v: number) => { if (bar) bar.style.transform = `scaleX(${v})`; if (msg) msg.textContent = `تحميل رسوم المدينة ${Math.round(v * 100)}٪`; });
-    this.load.on('loaderror', (f: Phaser.Loader.File) => { this.failedFiles.add(f.key); const e = document.getElementById('boot-err'); if (e) { e.hidden = false; e.textContent = `تعذر تحميل ملف: ${f.key}`; } });
+    bootProgress(0);
+    this.load.on('progress', (v: number) => bootProgress(v));
+    this.load.on('loaderror', (f: Phaser.Loader.File) => {
+      this.failedFiles.add(f.key);
+      bootError(`تعذر تحميل ملف: ${f.key}. أعد المحاولة؛ لن يُحذف تقدمك.`);
+    });
     this.load.image('sand', base + 'art/sand-ground.jpg');
     for (const k of SPRITE_KEYS) this.load.image('s:' + k, sprUrl(k));
     for (const k of GROUND_KEYS) this.load.image('g:' + k, groundUrl(k));
@@ -804,17 +808,10 @@ export class BootScene extends Phaser.Scene {
   }
   create() {
     if (this.failedFiles.size) {
-      const msg = document.getElementById('boot-msg');
-      if (msg) msg.textContent = 'لم يكتمل تحميل الرسوم. إعادة المحاولة لا تحذف تقدمك.';
-      const error = document.getElementById('boot-err');
-      if (error) {
-        error.hidden = false;
-        const retry = document.createElement('button');
-        retry.className = 'btn'; retry.textContent = 'إعادة المحاولة';
-        retry.onclick = () => location.reload(); error.append(document.createElement('br'), retry);
-      }
+      bootError('لم يكتمل تحميل الرسوم. أعد المحاولة؛ لن يُحذف تقدمك.');
       return;
     }
+    bootMessage('اكتمل تحميل الرسوم');
     this.game.events.emit('booted'); this.scene.start('city');
   }
 }
