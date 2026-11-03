@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { newGame,districtProgress,districtComplete } from '../src/engine';
 import { BUILDINGS } from '../src/catalog';
 import { buildingBenefits,districtNeeds } from '../src/community-needs';
-import { needsPanelHtml,buildingBenefitsHtml,secondarySummaryHtml } from '../src/community-needs-ui';
+import { needsPanelHtml,needsSummaryHtml,needIconUrl,buildingBenefitsHtml,secondarySummaryHtml } from '../src/community-needs-ui';
 import { roadsFor } from '../src/roads';
 const setup=()=>{const d=newGame(1000).districts[0];d.plots.forEach(p=>p.status='empty');return d;};
 test('every catalog building has finite nonnegative benefits, with food/job combinations',()=>{
@@ -63,4 +63,18 @@ test('primary district completion remains 100% with secondary housing and food s
   assert.equal(districtNeeds(d).food.percent,0);
   const html=secondarySummaryHtml(d);
   assert.match(html,/ثانوية/);assert.match(html,/0%/);assert.match(html,/اختيارية/);
+});
+test('compact HUD shows all five illustrated counters using the artifact asset prefix without mutating saves',()=>{
+  const d=setup(),before=JSON.stringify(d),prefix='/game-preview/';
+  const html=needsSummaryHtml(d,prefix);
+  assert.equal((html.match(/class="cn-gi"/g)??[]).length,5);
+  assert.match(html,/data-a="dlg" data-id="needs"/);
+  assert.match(html,/ثانوية اختيارية/);
+  assert.match(html,/لا احتياج حالي/);
+  for(const key of ['housing','jobs','services','food','leisure'] as const){
+    assert.equal(needIconUrl(key,prefix.slice(0,-1)),`${prefix}art/needs/${key}.webp?v=needs-1`);
+    assert.ok(html.includes(`src="${needIconUrl(key,prefix)}"`));
+    assert.ok(needsPanelHtml(d,prefix).includes(`src="${needIconUrl(key,prefix)}"`));
+  }
+  assert.equal(JSON.stringify(d),before);
 });

@@ -7,33 +7,44 @@ const ORDER:Key[]=['housing','jobs','services','food','leisure'];
 const LABEL:Record<Key,string>={housing:'السكن',jobs:'فرص العمل',services:'الخدمات العامة',food:'الغذاء',leisure:'الترفيه'};
 const UNIT:Record<Key,string>={housing:'ساكن',jobs:'فرصة عمل',services:'خدمة عامة',food:'نقاط غذاء',leisure:'نقاط ترفيه'};
 const n=(v:number)=>`<bdi class="num">${formatNumber(v)}</bdi>`;
-const ICON='<svg class="cn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>';
+const SHORT:Record<Key,string>={housing:'السكن',jobs:'العمل',services:'الخدمات',food:'الغذاء',leisure:'الترفيه'};
+const base=(b:string)=>b?(b.endsWith('/')?b:b+'/'):'./';
+export const needIconUrl=(k:Key,assetBase='./')=>`${base(assetBase)}art/needs/${k}.webp?v=needs-1`;
+const img=(k:Key,cls:string,size:number,ab='./')=>`<img class="${cls}" src="${needIconUrl(k,ab)}" alt="" width="${size}" height="${size}" decoding="async" draggable="false">`;
 
 const done=(m:NeedMeter)=>m.target===0||m.value>=m.target;
+const noNeed=(k:Key,m:NeedMeter)=>k==='services'&&m.target===0;
 
-export function needsSummaryHtml(d:DistrictState):string{
-  const c=districtNeeds(d);
-  const met=ORDER.filter(k=>done(c[k])).length;
-  const dots=ORDER.map(k=>`<i class="cn-dot${done(c[k])?' ok':''}" title="${LABEL[k]}"></i>`).join('');
-  return `<button type="button" class="cn-sum" data-a="dlg" data-id="needs" data-k="needs-open" aria-label="أهداف ثانوية اختيارية: السكان ${formatNumber(c.housing.value)} من ${formatNumber(NEED_TARGETS.housing)}، تحقق ${met} من 5 أهداف">${ICON}<span class="cn-lbl">أهداف ثانوية</span><span class="cn-pop">${n(c.housing.value)}<small>/${n(NEED_TARGETS.housing)}</small></span><span class="cn-dots" aria-hidden="true">${dots}</span></button>`;
+function chip(k:Key,m:NeedMeter,ab:string):string{
+  const none=noNeed(k,m),pct=Math.round(m.percent);
+  const val=none?`<bdi class="num">${formatNumber(m.value)}</bdi>`:k==='services'?`<bdi class="num">${formatNumber(m.value)}/${formatNumber(m.target)}</bdi>`:`<bdi class="num">${formatNumber(pct)}%</bdi>`;
+  const fill=none?0:pct;
+  return `<span class="cn-g${done(m)?' ok':''}${none?' none':''}" style="--p:${fill}%">${img(k,'cn-gi',28,ab)}<span class="cn-gt"><span class="cn-gl">${SHORT[k]}</span><span class="cn-gv">${val}</span></span><i class="cn-gb" aria-hidden="true"></i></span>`;
 }
 
-function row(k:Key,m:NeedMeter,extra=''):string{
-  const none=k==='services'&&m.target===0;
+export function needsSummaryHtml(d:DistrictState,assetBase='./'):string{
+  const c=districtNeeds(d);
+  const met=ORDER.filter(k=>done(c[k])).length;
+  const parts=ORDER.map(k=>{const m=c[k];return noNeed(k,m)?`${LABEL[k]} ${formatNumber(m.value)}، لا احتياج حالي`:k==='services'?`${LABEL[k]} ${formatNumber(m.value)} من ${formatNumber(m.target)}`:`${LABEL[k]} ${formatNumber(Math.round(m.percent))}٪`;}).join('، ');
+  return `<button type="button" class="cn-sum" data-a="dlg" data-id="needs" data-k="needs-open" aria-label="أهداف ثانوية اختيارية، لا تؤثر على إنجاز الحي: ${parts}. تحقق ${formatNumber(met)} من 5. فتح التفاصيل"><span class="cn-tag" aria-hidden="true"><span>ثانوي</span><bdi class="num">${formatNumber(met)}/5</bdi></span><span class="cn-goals" aria-hidden="true">${ORDER.map(k=>chip(k,c[k],assetBase)).join('')}</span><small class="cn-pop" hidden>${n(c.housing.value)}/${n(NEED_TARGETS.housing)}</small></button>`;
+}
+
+function row(k:Key,m:NeedMeter,extra='',ab='./'):string{
+  const none=noNeed(k,m);
   const pct=Math.round(m.percent);
   const status=none?'لا احتياج حالي':done(m)?'مكتمل':`${pct}%`;
   const val=none?`${n(m.value)} ${UNIT[k]}`:`${n(m.value)} / ${n(m.target)} ${UNIT[k]}`;
-  return `<li class="cn-row${done(m)?' ok':''}"><div class="cn-head"><b id="cn-l-${k}">${LABEL[k]}</b><span class="cn-st">${status}</span></div>
+  return `<li class="cn-row${done(m)?' ok':''}"><div class="cn-head">${img(k,'cn-ri',32,ab)}<b id="cn-l-${k}">${LABEL[k]}</b><span class="cn-st">${status}</span></div>
 <div class="cn-bar" role="progressbar" aria-labelledby="cn-l-${k}" aria-valuemin="0" aria-valuemax="${none?0:m.target}" aria-valuenow="${none?0:Math.min(m.value,m.target)}" aria-valuetext="${none?'لا احتياج حالي':`${formatNumber(m.value)} من ${formatNumber(m.target)}`}"><i style="width:${none?100:pct}%"></i></div>
 <div class="cn-val">${val}</div>${extra}</li>`;
 }
 
-export function needsPanelHtml(d:DistrictState):string{
+export function needsPanelHtml(d:DistrictState,assetBase='./'):string{
   const c=districtNeeds(d);
   const r=c.residentialBuildings,next=(Math.floor(r/5)+1)*5;
   const svc=`<p class="cn-why">مبنى خدمة لكل 5 مبانٍ سكنية؛ 3 خدمات لكل 15. لديك ${n(r)} مبنى سكني ← المطلوب ${n(c.services.target)}. عند ${n(next)} مبنى سكني يصبح المطلوب ${n(Math.floor(next/5))}.</p><p class="cn-why">الخدمات: مدرسة، مستشفى، مسجد، كنيسة، بلدية، محطة مياه، ومبنيا الأمن ومركز الخدمات من المشاريع.</p>`;
   return `<div class="cn-panel"><p class="note"><b>أهداف ثانوية اختيارية لتنوع الحي.</b> لا تدخل في نسبة إنجاز الإعمار، ولا تؤثر على المكافأة أو تسليم الحي.</p><p class="cn-why">الإسكان والعمل والغذاء والترفيه لها أهداف ثابتة. احتياج الخدمات يتغير فقط بعدد المباني السكنية، وليس السكان.</p>
-<ul class="cn-list">${ORDER.map(k=>row(k,c[k],k==='services'?svc:'')).join('')}</ul></div>`;
+<ul class="cn-list">${ORDER.map(k=>row(k,c[k],k==='services'?svc:'',assetBase)).join('')}</ul></div>`;
 }
 
 /** Separate from primary reconstruction progress, including on the success card. */

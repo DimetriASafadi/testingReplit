@@ -198,7 +198,7 @@ function renderCity() {
       <span class="pill m">${resourceIcon('concrete')}إسمنت <b class="num">${fmt(inv.concrete)}</b></span>
       <span class="pill m">${resourceIcon('iron')}حديد <b class="num">${fmt(inv.iron)}</b></span></div>
   </header>
-  <div class="cn-hud">${needsSummaryHtml(d)}</div>
+  <div class="cn-hud">${needsSummaryHtml(d,import.meta.env.BASE_URL)}</div>
   ${wheelButton(st, now)}
   ${objective(st, d)}
   ${store.storageError ? `<div class="banner" role="alert"><span>${esc(store.storageError)}</span><button class="btn gold sm" data-a="export" data-k="exp-b">تصدير</button></div>` : ''}
@@ -313,7 +313,7 @@ dlg.addEventListener('close', () => { ui.dialog = null; resetScroll('dlg'); regi
 function dialogHtml(st: GameState, now: number): [string, string] {
   if(ui.dialog==='needs'){
     const district=st.districts.find(d=>d.id===st.currentDistrict);
-    return ['الأهداف الثانوية',district?needsPanelHtml(district):'<p class="note">اختر حيًا أولًا.</p>'];
+    return ['الأهداف الثانوية',district?needsPanelHtml(district,import.meta.env.BASE_URL):'<p class="note">اختر حيًا أولًا.</p>'];
   }
   if (ui.dialog === 'building-disposal') {
     const choice = disposal, d = st.districts.find(d => d.id === choice?.districtId);
