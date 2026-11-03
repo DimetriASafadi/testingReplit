@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { newGame,districtProgress,districtComplete } from '../src/engine';
 import { BUILDINGS } from '../src/catalog';
 import { buildingBenefits,districtNeeds } from '../src/community-needs';
-import { needsPanelHtml,needsSummaryHtml,needIconUrl,buildingBenefitsHtml,secondarySummaryHtml } from '../src/community-needs-ui';
+import { needsHudHtml,needsPanelHtml,needsSummaryHtml,needIconUrl,buildingBenefitsHtml,secondarySummaryHtml } from '../src/community-needs-ui';
+import { hudAnchors } from '../src/hud-layout';
 import { roadsFor } from '../src/roads';
 const setup=()=>{const d=newGame(1000).districts[0];d.plots.forEach(p=>p.status='empty');return d;};
 test('every catalog building has finite nonnegative benefits, with food/job combinations',()=>{
@@ -77,4 +78,28 @@ test('compact HUD shows all five illustrated counters using the artifact asset p
     assert.ok(needsPanelHtml(d,prefix).includes(`src="${needIconUrl(key,prefix)}"`));
   }
   assert.equal(JSON.stringify(d),before);
+});
+test('same arrow defaults expanded, folds accessibly, and reopens without losing counters',()=>{
+  const d=setup(),before=JSON.stringify(d),open=needsHudHtml(d),closed=needsHudHtml(d,'./',true);
+  for(const html of [open,closed]){
+    assert.equal((html.match(/data-a="toggle-needs"/g)??[]).length,1);
+    assert.match(html,/data-k="toggle-needs"/);
+    assert.match(html,/aria-controls="cn-drawer"/);
+    assert.equal((html.match(/class="cn-gi"/g)??[]).length,5);
+  }
+  assert.match(open,/aria-expanded="true"/);assert.doesNotMatch(open,/ disabled/);
+  assert.match(closed,/aria-expanded="false"/);
+  assert.match(closed,/aria-hidden="true" inert/);
+  assert.match(closed,/disabled tabindex="-1"/);
+  assert.equal(needsHudHtml(d,'./',false),open);
+  assert.equal(JSON.stringify(d),before);
+});
+test('HUD anchors reserve actual wrapped header and control heights instead of overlapping fixed offsets',()=>{
+  for(const [header,needs,wheel] of [[40,44,80],[98,64,80],[138,64,80],[170,44,95]]){
+    const a=hudAnchors(header,needs,wheel);
+    assert.ok(a.needsTop>header);
+    assert.equal(a.needsBottom,a.needsTop+needs);
+    assert.ok(a.wheelBottom-wheel>a.needsBottom);
+    assert.ok(a.wheelBottom+8>a.wheelBottom);
+  }
 });

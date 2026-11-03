@@ -22,11 +22,19 @@ function chip(k:Key,m:NeedMeter,ab:string):string{
   return `<span class="cn-g${done(m)?' ok':''}${none?' none':''}" style="--p:${fill}%">${img(k,'cn-gi',28,ab)}<span class="cn-gt"><span class="cn-gl">${SHORT[k]}</span><span class="cn-gv">${val}</span></span><i class="cn-gb" aria-hidden="true"></i></span>`;
 }
 
-export function needsSummaryHtml(d:DistrictState,assetBase='./'):string{
+export function needsSummaryHtml(d:DistrictState,assetBase='./',disabled=false):string{
   const c=districtNeeds(d);
   const met=ORDER.filter(k=>done(c[k])).length;
   const parts=ORDER.map(k=>{const m=c[k];return noNeed(k,m)?`${LABEL[k]} ${formatNumber(m.value)}، لا احتياج حالي`:k==='services'?`${LABEL[k]} ${formatNumber(m.value)} من ${formatNumber(m.target)}`:`${LABEL[k]} ${formatNumber(Math.round(m.percent))}٪`;}).join('، ');
-  return `<button type="button" class="cn-sum" data-a="dlg" data-id="needs" data-k="needs-open" aria-label="أهداف ثانوية اختيارية، لا تؤثر على إنجاز الحي: ${parts}. تحقق ${formatNumber(met)} من 5. فتح التفاصيل"><span class="cn-tag" aria-hidden="true"><span>ثانوي</span><bdi class="num">${formatNumber(met)}/5</bdi></span><span class="cn-goals" aria-hidden="true">${ORDER.map(k=>chip(k,c[k],assetBase)).join('')}</span><small class="cn-pop" hidden>${n(c.housing.value)}/${n(NEED_TARGETS.housing)}</small></button>`;
+  return `<button type="button" class="cn-sum"${disabled?' disabled tabindex="-1" aria-hidden="true"':''} data-a="dlg" data-id="needs" data-k="needs-open" aria-label="أهداف ثانوية اختيارية، لا تؤثر على إنجاز الحي: ${parts}. تحقق ${formatNumber(met)} من 5. فتح التفاصيل"><span class="cn-tag" aria-hidden="true"><span>ثانوي</span><bdi class="num">${formatNumber(met)}/5</bdi></span><span class="cn-goals" aria-hidden="true">${ORDER.map(k=>chip(k,c[k],assetBase)).join('')}</span><small class="cn-pop" hidden>${n(c.housing.value)}/${n(NEED_TARGETS.housing)}</small></button>`;
+}
+
+/** HUD: persistent chevron toggle + clipped sliding drawer. Same DOM shape open/shut. */
+export function needsHudHtml(d:DistrictState,assetBase='./',collapsed=false):string{
+  const label=collapsed?'إظهار الأهداف الثانوية':'طي الأهداف الثانوية';
+  // Chevron: open → points left (inward, fold toward edge-free side); shut → points right (outward).
+  const chev=`<svg class="cn-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<div class="cn-hud-in${collapsed?' is-collapsed':''}"><button type="button" class="cn-tog" data-a="toggle-needs" data-k="toggle-needs" aria-expanded="${collapsed?'false':'true'}" aria-controls="cn-drawer" aria-label="${label}" title="${label}">${chev}</button><div class="cn-drawer" id="cn-drawer"${collapsed?' aria-hidden="true" inert':''}><div class="cn-drawer-in">${needsSummaryHtml(d,assetBase,collapsed)}</div></div></div>`;
 }
 
 function row(k:Key,m:NeedMeter,extra='',ab='./'):string{

@@ -13,6 +13,12 @@ description: How to use the user's menu reference without inventing unsupported 
 
 «الصورة فقط لتستوحي الشكل والخلفية ونظام الرئيسية كيف يبدو».
 
+عند إضافة عناصر إلى واجهة اللعب، يجب فحصها مع الموارد ودولاب الحظ والتكبير والإرشادات والشريط السفلي الحقيقي، لا كقطعة واجهة معزولة.
+
+**Why:** بدا شريط الأهداف سليمًا منفردًا لكنه غطى دولاب الحظ؛ كما أن افتراض عرض ثابت للشريط الجانبي أو نقطة تجاوب مختلفة عن اللعبة أخفى تداخلات العرض الأفقي والتابلت.
+
+**How to apply:** اعتمد أبعاد الأدوات الفعلية ونقاط تجاوب الواجهة الأصلية، وقارن حدود العناصر في الهاتف بالطول والعرض والتابلت. لا تعتبر نجاح مقاس هاتف واحد دليلًا على سلامة بقية التخطيطات.
+
 **Why:** The user supplied a menu description and reference image for appearance, while explicitly excluding content that is not supported by this game's logic.
 
 **How to apply:** Treat the description/image as visual references, not permission to invent resources, player progression, social features, purchase grants, or sale actions. Bind menus and progress to authoritative game state and preserve existing district access and saves.

@@ -17,7 +17,8 @@ import { machinePreview } from './fleet-animation';
 import { equipmentWarehouses, unitInJob } from './fleet-depots';
 import { actualWorkDuration, clearingSeconds } from './construction-rules';
 import { roadUnitBusy } from './warehouse-capacity';
-import { needsSummaryHtml,needsPanelHtml,buildingBenefitsHtml,secondarySummaryHtml } from './community-needs-ui';
+import { needsHudHtml,needsPanelHtml,buildingBenefitsHtml,secondarySummaryHtml } from './community-needs-ui';
+import { watchHudLayout } from './hud-layout';
 import './community-needs.css';
 import { fleetPurchaseHtml, streetsHtml } from './reconstruction-ui';
 import { previewUrl, SPR, builtKey } from './realart';
@@ -106,6 +107,8 @@ function download(text: string, name: string) { const a = document.createElement
 // ---------- UI state ----------
 const ui = { selDistrict: null as string | null, plot: null as number | null, cat: 'all' as Category | 'all', catPage: 0, dialogTab: 0, dialogPage: 0, pick: null as string | null, orient: 0 as Orientation, dialog: null as null | 'needs' | 'fleet' | 'mats' | 'projects' | 'progress' | 'save' | 'audio' | 'building-disposal' | 'difficulty' | 'wheel' | 'coins' | 'gems' | 'exchange' | 'accelerate' | 'road', objectiveHidden: false, road: null as string | null, diffPick: '' as string, exchangePack: 0, exchangeReq: '' };
 const announcedSpin = new Set<number>(); const celebratedNow = new Set<string>();
+let needsCollapsed=false;
+const hudLayout=watchHudLayout(document.getElementById('hud')!);
 let accelerating: {districtId:string;plotId:number;startedAt:number}|null=null;
 const hasAsphalt = (d: DistrictState) => d.plots.some(p => p.buildingId === 'asphalt' && p.status === 'built');
 const uuid = () => (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
@@ -198,7 +201,7 @@ function renderCity() {
       <span class="pill m">${resourceIcon('concrete')}إسمنت <b class="num">${fmt(inv.concrete)}</b></span>
       <span class="pill m">${resourceIcon('iron')}حديد <b class="num">${fmt(inv.iron)}</b></span></div>
   </header>
-  <div class="cn-hud">${needsSummaryHtml(d,import.meta.env.BASE_URL)}</div>
+  <div class="cn-hud">${needsHudHtml(d,import.meta.env.BASE_URL,needsCollapsed)}</div>
   ${wheelButton(st, now)}
   ${objective(st, d)}
   ${store.storageError ? `<div class="banner" role="alert"><span>${esc(store.storageError)}</span><button class="btn gold sm" data-a="export" data-k="exp-b">تصدير</button></div>` : ''}
@@ -456,6 +459,7 @@ function render() {
   expansionChecks();
   if (st.currentDistrict) { stage.classList.remove('hidden'); region('world', ''); renderCity(); scene?.sync(); }
   else { cityStatus.hidden = true; stage.classList.add('hidden'); region('hud', ''); region('sheet', ''); ui.plot = null; renderWorld(); }
+  hudLayout.sync();
   renderDialog();
   resetKeys.clear();
 }
@@ -578,6 +582,7 @@ document.addEventListener('click', e => {
     case 'dlg': resetScroll('dlg'); ui.dialogTab = 0; ui.dialogPage = 0; ui.dialog = id as typeof ui.dialog; break;
     case 'close-dlg': if (ui.dialog === 'difficulty') break; ui.dialog = null; dlg.close(); return;
     case 'hide-obj': ui.objectiveHidden = true; break;
+    case 'toggle-needs': needsCollapsed=!needsCollapsed; break;
     case 'zin': scene?.zoomBy(1.2); scene?.saveCam(); break;
     case 'zout': scene?.zoomBy(1 / 1.2); scene?.saveCam(); break;
     case 'diagnostics': ui.dialog = null; dlg.close(); openDiagnostics(); return;
