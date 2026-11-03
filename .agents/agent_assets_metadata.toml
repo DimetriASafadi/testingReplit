@@ -1286,3 +1286,17 @@ mtime_ms = 1793643641301
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/65db5eea-639d-49a6-b555-a17c6788c97e/e94f8863-1db0-45c1-9d91-6c5f09b02587"
 storage_version_token = "1793643720710310"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "XcQOLansEqK6yG875MZEL"
+uri = "file://generated-artifacts/new-gaza-2d-1.12-offline.apk"
+type = "unspecified"
+title = "New Gaza — Android APK v1.12 (Offline)"
+description = "Updated test APK with the latest changes, wind-like flag animation, stronger excavator movement and animated leaves. Build, bundled assets and signing verified; matches v1.11 signing for in-place installation."
+logical_id = "ed250d04-a39a-4b2c-8ef8-430f6837f424"
+content_hash = "sha256:07844f9432dc2c42892197fddc4ee0fb21ca74a40461d1408584180a47c396db"
+size = 33635161
+mtime_ms = 1793720916785
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/ed250d04-a39a-4b2c-8ef8-430f6837f424/42879c64-e951-4bee-9f74-aa0f312e19ee"
+storage_version_token = "1793720942613180"
+content_type = "application/octet-stream"
