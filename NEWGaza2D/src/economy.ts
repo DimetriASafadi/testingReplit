@@ -3,9 +3,9 @@ import { effectiveWorkDuration } from './timing-settings';
 
 /** Initial balance, intentionally centralized for the later tuning requested. */
 export const DIFFICULTIES = {
-  easy: { name:'سهل', income:.7, time:1 },
-  medium: { name:'متوسط', income:.45, time:1.15 },
-  hard: { name:'صعب', income:.25, time:1.3 },
+  easy: { name:'سهل', income:1, time:1 },
+  medium: { name:'متوسط', income:.8, time:1.2 },
+  hard: { name:'صعب', income:.6, time:1.4 },
 } as const;
 export const STARTING_COINS = 350000;
 export const PAVER_COST = 10000;

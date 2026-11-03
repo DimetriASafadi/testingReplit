@@ -22,6 +22,7 @@ import { migrateReconstruction } from './reconstruction-migration';
 import { wheelCooldown } from './timing-settings';
 import { beginAd, cancelAd, markAdEarned, recoverAd, settleEarnedAd } from './ads/ledger';
 import type { AdPlacement } from './ads/config';
+import { districtNeeds, NEED_KEYS, needsSatisfied, type CommunityNeeds } from './community-needs';
 
 export const SAVE_KEY = 'newgaza2d-save-v1';
 export const UPGRADE_BACKUP_KEY = 'newgaza2d-save-before-upgrade';
@@ -31,7 +32,7 @@ export const factoryRotationBlocked = (state: GameState, plotId: number) =>
 export function newGame(now = Date.now()): GameState {
   const homes = BUILDINGS.filter(b => b.category === 'housing');
   return {
-    version: 1, campaignVersion:1, reconstructionVersion:1, expansionVersion:1, pavers:[], exchanges:[], timerProfile: timingProfile(), coins: STARTING_COINS, gems: 0, inventory: { concrete: 0, iron: 0, wood: 0, other: 0, value: 0 },
+    version: 1, campaignVersion:1, reconstructionVersion:1, expansionVersion:1, flagBuildingVersion:1, pavers:[], exchanges:[], timerProfile: timingProfile(), coins: STARTING_COINS, gems: 0, inventory: { concrete: 0, iron: 0, wood: 0, other: 0, value: 0 },
     units: [], jobs: [], currentDistrict: null, lastSeen: now, sequence: 0,
     districts: DISTRICTS.map((d, index) => ({
       id: d.id, unlocked: index === 0, claimed: false, camera: null,
@@ -59,16 +60,19 @@ export function jobPhase(job: Job, now = Date.now()): 'travel' | 'work' | 'retur
   return now < job.arrival ? 'travel' : now < job.workEnd ? 'work' : 'return';
 }
 export function districtProgress(d: DistrictState): number {
-   if(d.claimed || districtComplete(d))return 100;
+   if(d.claimed)return 100;
+   const needs=districtNeeds(d);
+   if(districtComplete(d,needs))return 100;
    const plots=d.plots.reduce((s,p)=>s+(p.status==='built'?1:p.status==='building'?.55:p.status==='empty'?.2:0),0)/d.plots.length;
    const roads=(d.pavedRoads?.length??0)/roadsFor(d.id).length;
    const projects=d.projects.filter(p=>p.status==='complete').length/d.projects.length;
-   return Math.max(0,Math.min(99,Math.floor(plots*70+roads*15+projects*15)));
+   const goals=NEED_KEYS.reduce((sum,k)=>sum+needs[k].percent,0)/NEED_KEYS.length;
+   return Math.max(0,Math.min(99,Math.floor((plots*70+roads*15+projects*15)*.8+goals*.2)));
 }
-export function districtComplete(d:DistrictState) {
+export function districtComplete(d:DistrictState, needs?:CommunityNeeds) {
  const paved=new Set(d.pavedRoads);
  return d.plots.every(p=>p.status==='built') && d.projects.every(p=>p.status==='complete') &&
-   roadsFor(d.id).every(r=>paved.has(r.id)) && !d.roadWorks?.length;
+   roadsFor(d.id).every(r=>paved.has(r.id)) && !d.roadWorks?.length && needsSatisfied(needs??districtNeeds(d));
 }
 export function migrateExpansion(state:GameState){
   for (const d of state.districts) if (!d.projects.some(p => p.id === 'flag')) {
@@ -118,13 +122,30 @@ export class GameStore implements GameAPI {
       try { const parsed: unknown = JSON.parse(raw); validateSave(parsed); expandDistrictSave(parsed); expandCitySave(parsed); validateSave(parsed); this.state = parsed }
       catch { throw new Error('تعذر التحقق من ملف الحفظ. لم نحذفه أو نستبدله؛ نزّل نسخة منه قبل اختيار بداية جديدة.') }
     } else this.state = newGame(now);
-    if(raw!==null && (this.state.campaignVersion!==1 || this.state.reconstructionVersion!==1 || this.state.timerProfile!==timingProfile())) {
+    if(raw!==null && (this.state.campaignVersion!==1 || this.state.reconstructionVersion!==1 || this.state.flagBuildingVersion!==1 || this.state.timerProfile!==timingProfile())) {
       try { this.storage.setItem(UPGRADE_BACKUP_KEY,raw); }
       catch { throw new Error('تعذر حفظ نسخة احتياطية قبل تحديث التقدم. لم نغيّر الحفظ الأصلي؛ تحقق من مساحة التخزين.'); }
     }
     this.state.gems ??= 0;
     migrateExpansion(this.state);
+    // Reprice future income for existing plots too, not just buildings placed after this update.
+    for(const d of this.state.districts) for(const p of d.plots)
+      if(p.status==='built'||p.status==='building') p.incomeFactor=difficultyOf(d).income;
     migrateReconstruction(this.state, Math.max(now,this.state.lastSeen));
+    if (this.state.flagBuildingVersion !== 1) {
+      // Old paid, independent flag timers cannot complete the new placement objective.
+      // Return their price once; already earned completions/reward markers stay intact.
+      let refunded = false;
+      for (const d of this.state.districts) {
+        const flag = d.projects.find(p => p.id === 'flag');
+        if (flag?.status !== 'building') continue;
+        this.state.coins += projects(d.id === 'rashid').find(p => p.id === 'flag')!.cost;
+        Object.assign(flag, { status: 'idle', startedAt: 0, endsAt: 0, incomeAt: 0 });
+        refunded = true;
+      }
+      this.state.flagBuildingVersion = 1;
+      if (refunded) this.migrationNotice = 'أصبحت السارية مبنى من الخدمات العامة. أُعيدت تكلفة مشروع السارية الجاري إلى رصيدك.';
+    }
     applyTimingProfile(this.state, Math.max(now,this.state.lastSeen));
     if(this.state.campaignVersion!==1) {
       // Archived districts remain in the save for their jobs, equipment and
@@ -194,8 +215,17 @@ export class GameStore implements GameAPI {
       for (const p of d.plots) if (p.status === 'building' && now >= p.endsAt) {
         p.status = 'built'; p.incomeAt = p.endsAt; changed = true;
       }
+      const flagProject = d.projects.find(p => p.id === 'flag');
+      if (flagProject && flagProject.status !== 'complete') {
+        const flag = d.plots.find(p => p.status === 'built' && p.buildingId === 'palestine_flag');
+        if (flag) {
+          const completedAt = Math.min(now, Math.max(flag.startedAt, flag.endsAt));
+          Object.assign(flagProject, { status: 'complete', startedAt: Math.min(flag.startedAt, completedAt), endsAt: completedAt, incomeAt: completedAt });
+          changed = true;
+        }
+      }
       const definitions = projects(d.id === 'rashid');
-      for (const p of d.projects) if (p.status === 'building' && now >= p.endsAt) {
+      for (const p of d.projects) if (p.id !== 'flag' && p.status === 'building' && now >= p.endsAt) {
         const def = definitions.find(v => v.id === p.id)!;
         p.status = def.income && !def.period ? 'ready' : 'complete';
         p.incomeAt = p.endsAt; changed = true;
@@ -251,6 +281,21 @@ export class GameStore implements GameAPI {
           const d=this.district();ensure(!d.difficultyChosen,'تم تحديد صعوبة هذا الحي بالفعل');
           ensure(isDifficulty(action.difficulty),'مستوى الصعوبة غير صالح');
           d.difficulty=action.difficulty;d.difficultyChosen=true;break;
+        }
+        case 'restartDistrict': {
+          const d=this.district();
+          ensure(action.districtId===d.id && action.expectedRun===(d.restartCount??0),'تغيّر الحي؛ افتح نافذة إعادة البدء مجددًا');
+          ensure(isDifficulty(action.difficulty),'مستوى الصعوبة غير صالح');
+          const fresh=newGame(now).districts.find(x=>x.id===d.id)!;
+          fresh.unlocked=d.unlocked;fresh.difficulty=action.difficulty;fresh.difficultyChosen=true;
+          fresh.restartCount=(d.restartCount??0)+1;
+          fresh.completionRewarded=!!(d.completionRewarded||d.claimed);
+          fresh.replayRewardClaimed=fresh.completionRewarded;
+          for(const p of fresh.projects) p.gemRewarded=!!d.projects.find(old=>old.id===p.id)?.gemRewarded;
+          this.state.jobs=this.state.jobs.filter(j=>j.districtId!==d.id);
+          this.state.districts[this.state.districts.indexOf(d)]=fresh;
+          balanceFleetDepots(this.state);
+          break;
         }
         case 'buyPaver': {
           ensure(this.district().plots.some(p=>p.status==='built'&&p.buildingId==='asphalt'),'ابنِ مصنع أسفلت مكتملًا أولًا');
@@ -415,6 +460,7 @@ export class GameStore implements GameAPI {
         case 'project': {
           const d = this.district(), defs = projects(d.id === 'rashid'), def = defs.find(p => p.id === action.projectId);
           ensure(def, 'المشروع غير معروف'); const p = d.projects.find(p => p.id === def.id)!;
+          ensure(def.id !== 'flag', 'ابنِ سارية علم فلسطين من مباني الخدمات العامة لإتمام هذا المشروع');
           ensure(p.status === 'idle' || (p.status === 'complete' && def.income > 0 && def.period === 0), 'المشروع بدأ بالفعل أو بانتظار التحصيل');
           ensure(!def.prerequisite || d.projects.some(p => p.id === def.prerequisite && p.status === 'complete'), 'أكمل المشروع المطلوب أولًا');
           this.pay(def.cost); p.status = 'building'; p.startedAt = now; p.endsAt = now + workDuration(d,def.duration * 1000); break;
@@ -456,7 +502,7 @@ export class GameStore implements GameAPI {
         case 'claim': {
           const d = this.district(), index = this.state.districts.indexOf(d);
           ensure(!d.claimed, 'استلمت مكافأة هذا الحي بالفعل');
-          ensure(districtComplete(d) && !this.state.jobs.some(j => j.districtId === d.id), 'ابنِ جميع الأراضي وأكمل سفلتة الشوارع والمشاريع وانتظر عودة الآليات أولًا');
+          ensure(districtComplete(d) && !this.state.jobs.some(j => j.districtId === d.id), 'أكمل جميع المباني والشوارع والمشاريع وعدادات الاحتياجات الخمسة وانتظر عودة الآليات أولًا');
           if(!d.completionRewarded) {
             this.state.coins+=DISTRICTS[index].reward;this.state.gems+=DISTRICT_GEMS;d.completionRewarded=true;
           }

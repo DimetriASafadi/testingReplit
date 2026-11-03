@@ -56,27 +56,7 @@ h1,h2,h3{font-family:var(--display);margin:0;font-weight:700}
 /* WORLD */
 .world{position:fixed;inset:0;display:grid;grid-template-columns:1fr 360px;background:var(--sea);overflow:hidden}
 .world-map{position:relative;overflow:hidden;display:grid;place-items:center}
-.map-frame{position:relative;height:min(100dvh,100vw - 360px);aspect-ratio:1;animation:mapIn 1.2s cubic-bezier(.2,.8,.2,1)}
-@keyframes mapIn{from{opacity:0;transform:scale(1.08)}}
-.map-frame img{width:100%;height:100%;display:block;filter:saturate(.95) contrast(1.02)}
-.map-frame svg.route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.map-title{position:absolute;top:22px;right:24px;color:var(--stone);text-shadow:0 2px 12px rgba(0,0,0,.4);z-index:2;pointer-events:none}
-.map-title h1{font-size:clamp(2.2rem,5vw,4rem);line-height:1}
-.map-title p{margin:6px 0 0;max-width:30ch;opacity:.9}
-.pin{position:absolute;transform:translate(-50%,-100%);border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;animation:pinIn .6s backwards}
-@keyframes pinIn{from{opacity:0;transform:translate(-50%,-140%)}}
-.pin .flag{background:var(--stone);color:var(--ink);font-family:var(--display);font-size:.85rem;padding:4px 10px;border-radius:10px;white-space:nowrap;box-shadow:var(--shadow);display:flex;gap:6px;align-items:center}
-.pin .flag .n{background:var(--ink);color:var(--stone);border-radius:6px;padding:0 6px;font-size:.75rem}
-.pin .stem{width:2px;height:16px;background:var(--ink)}
-.pin[data-id="shati"] .flag{transform:translateX(-48px)}
-.pin[data-id="shati"] .stem{transform:skewX(50deg);transform-origin:bottom center}
-.pin .dot{width:14px;height:8px;border-radius:50%;background:rgba(43,35,32,.5)}
-.pin.open .flag{background:var(--gold)}
-.pin.open .dot{animation:pulse 1.6s infinite}
 @keyframes pulse{50%{transform:scale(2);opacity:.3}}
-.pin.claimed .flag{background:var(--olive);color:var(--stone)}
-.pin.locked .flag{background:rgba(241,230,208,.7);color:var(--ink-2)}
-.pin.sel .flag{outline:3px solid var(--sumac)}
 .world-side{min-height:0;background:var(--stone);padding:24px;overflow:auto;display:flex;flex-direction:column;gap:16px;border-inline-start:6px solid var(--sumac)}
 .chip-row{display:flex;gap:8px;flex-wrap:wrap}
 .chip{background:var(--stone-2);border-radius:10px;padding:6px 10px;font-size:.88rem}
@@ -215,14 +195,11 @@ dialog[open]{animation:pop .3s cubic-bezier(.2,.8,.2,1)}
 .recovery textarea{width:100%;height:120px;font-family:monospace;font-size:.75rem;direction:ltr}
 
 @media (max-width:800px){
-  .world{grid-template-columns:1fr;grid-template-rows:auto 1fr}
-  .map-frame{height:auto;width:min(100vw,62dvh)}
-  .world-side{min-height:0;border-inline-start:0;border-top:6px solid var(--sumac);padding:16px;overscroll-behavior:contain}
-  .map-title{top:10px;right:12px}.map-title p{display:none}
-  .pin .flag{font-size:.7rem;padding:2px 6px}.pin .flag .n{display:none}
-  .hud-top{flex-wrap:wrap;gap:6px 10px;padding-inline:10px}
+    .world-side{min-height:0;border-inline-start:0;border-top:6px solid var(--sumac);padding:16px;overscroll-behavior:contain}
+      .hud-top{flex-wrap:wrap;gap:6px 10px;padding-inline:10px}
   .place h1{font-size:1.2rem}
   .wallet{flex-basis:100%;margin-inline-start:0;justify-content:flex-start;flex-wrap:nowrap;gap:5px}
+  .hud-top .wallet{flex-wrap:wrap}
   .pill{padding:4px 9px;font-size:.8rem;white-space:nowrap}
   .objective,.banner,.sheet{--top:calc(env(safe-area-inset-top) + 112px)}
   .objective{top:var(--top);left:12px;right:12px;max-width:none;font-size:.82rem;padding:8px 12px}
@@ -349,15 +326,9 @@ dialog[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
 @media (max-height:520px) and (orientation:landscape){
   :root{--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom);--dockw:140px;--topbar:calc(env(safe-area-inset-top) + 52px)}
   /* world map: side-by-side, never stacked */
-  .world{grid-template-columns:1fr clamp(250px,36vw,360px);grid-template-rows:none}
-  .world-map{padding-left:var(--sl)}
-  .map-frame{height:min(100dvh,100vw - clamp(250px,36vw,360px) - var(--sl));width:auto}
-  .world-side{border-top:0;border-inline-start:6px solid var(--sumac);padding:12px max(14px,var(--sr)) max(12px,var(--sb)) 14px;gap:10px}
+    .world-side{border-top:0;border-inline-start:6px solid var(--sumac);padding:12px max(14px,var(--sr)) max(12px,var(--sb)) 14px;gap:10px}
   .district-card{padding:12px}.district-card h2{font-size:1.4rem}
-  .map-title{top:8px;right:max(12px,var(--sr))}.map-title h1{font-size:1.8rem}.map-title p{display:none}
-  .pin .flag{font-size:.72rem;padding:3px 7px}.pin .flag .n{display:none}
-  .pin{min-width:44px;min-height:44px;justify-content:flex-end}
-  .ladder li button{min-height:44px}
+      .ladder li button{min-height:44px}
   /* HUD */
   .hud-top{flex-wrap:nowrap;gap:8px;padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:4px}
   .wallet{flex-basis:auto;margin-inline-start:auto;flex-wrap:nowrap;justify-content:flex-end}

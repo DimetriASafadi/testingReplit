@@ -13,8 +13,8 @@ export const DISTRICTS = ['zeitoun','shujaiya','tuffah','daraj','old-city','sabr
   .map(id=>({...LEGACY_DISTRICTS.find(d=>d.id===id)!,...(id==='tel-al-hawa'?{name:'تل الهوى'}:{}),reward:100000}));
 const rows: Array<[BuildingDef['category'], string[], string[], number[], number[]]> = [
  ['equipment',['work','equipment_store','recycling'],['مبنى عمل','مخزن معدات','مصنع إعادة التدوير'],[2,1,2],[2000,4000,15000]],
- ['industry',['glass','cement','steel','asphalt','food_factory','water_treatment'],['مصنع زجاج','مصنع أسمنت','مصنع الحديد والصلب','مصنع أسفلت','مصنع الأغذية','محطة معالجة المياه'],[2,2,2,2,2,2],[9000,10000,11000,12000,13000,14000]],
- ['housing',['small_house','medium_house','villa','housing_4','housing_6','housing_complex','modern_housing','traditional_housing','housing_tower','tourist_villa'],['منزل صغير','منزل متوسط','فيلا سكنية','عمارة 4 طوابق','عمارة 6 طوابق','مجمع سكني','عمارة حديثة','عمارة تقليدية','برج سكني','فيلا سياحية'],[1,2,2,4,6,6,8,3,14,3],[2500,5000,7500,10000,12500,15000,17500,20000,22500,25000]],
+ ['industry',['glass','cement','steel','asphalt','food_factory','water_treatment'],['مصنع زجاج','مصنع أسمنت','مصنع الحديد والصلب','مصنع أسفلت','مصنع الأغذية','محطة تحلية المياه'],[2,2,2,2,2,2],[9000,10000,11000,12000,13000,14000]],
+ ['housing',['small_house','medium_house','villa','housing_4','housing_6','housing_complex','modern_housing','traditional_housing','housing_tower','tourist_villa'],['منزل صغير','منزل متوسط','فيلا سكنية','عمارة 4 طوابق','عمارة 6 طوابق','مجمع سكني','عمارة حديثة','عمارة تقليدية','برج سكني','فيلا سياحية'],[1,2,2,4,6,6,8,3,14,3],[2500,5000,7500,10000,12500,15000,17500,7500,22500,25000]],
  ['farm',['wheat','citrus','olive','vegetables','strawberry','cattle','palms','corn','protective_trees','ornamental_trees'],['أرض قمح','أرض حمضيات','أرض زيتون','أرض خضروات','أرض فراولة','مزرعة أبقار','أرض نخيل','أرض ذرة','أشجار حماية','أشجار زينة'],[1,1,1,1,1,1,1,1,1,1],[500,700,900,1100,1300,1500,1700,1900,2100,2300]],
  ['commerce',['food_shop','clothes_shop','shoe_shop','traditional_mall','modern_mall','municipality'],['محل أغذية','محل ملابس','محل أحذية','مجمع تجاري تقليدي','مجمع تجاري حديث','بلدية المنطقة'],[1,1,1,3,3,3],[3000,6000,9000,12000,15000,18000]],
  ['leisure',['zoo','falafel','shawarma','western_food','luxury_restaurant','cafe','snack_kiosk'],['حديقة حيوان','مطعم فلافل','مطعم شاورما','مطعم وجبات غربية','مطعم فاخر','كافيه','كشك مسليات'],[1,1,1,1,1,1,1],[20000,2000,3000,4000,5000,6000,7000]],
@@ -25,18 +25,24 @@ const rows: Array<[BuildingDef['category'], string[], string[], number[], number
  ['commerce',['supermarket','toy_shop','juice_shop'],['سوبر ماركت','محل ألعاب','محل عصائر'],[1,1,1],[9000,6000,4500]],
  ['industry',['drinks_factory','juice_factory'],['مصنع مشروبات','مصنع عصائر'],[2,2],[14000,13000]],
  ['farm',['grapes'],['أرض عنب'],[1],[1600]],
+ // Public flag plaza: same cost as the former flag project; completing one auto-completes project 'flag'.
+ ['services',['palestine_flag'],['سارية علم فلسطين'],[1],[3000]],
 ];
-// Economic producers only; category membership alone can include public services or decoration.
-const incomeBuildings = new Set([
- 'glass','cement','steel','asphalt','food_factory',
- 'wheat','citrus','olive','vegetables','strawberry','cattle','palms','corn',
- 'food_shop','clothes_shop','shoe_shop','traditional_mall','modern_mall',
- 'falafel','shawarma','western_food','luxury_restaurant','cafe','snack_kiosk',
- 'sports_club','recreation_park','wood_factory','household_shop',
- 'supermarket','toy_shop','juice_shop','drinks_factory','juice_factory','grapes',
-]);
+// Base coin payout per 10-minute collection. Difficulty factors remain applied
+// separately when a building is placed.
+const BUILDING_INCOME: Record<string, number> = {
+ glass:900, cement:1000, steel:1200, asphalt:940, food_factory:1150,
+ water_treatment:1080, wood_factory:960, drinks_factory:1100, juice_factory:1020,
+ recycling:900,
+ wheat:200, citrus:300, olive:280, vegetables:350, strawberry:400,
+ cattle:380, palms:250, corn:220, grapes:320,
+ food_shop:300, clothes_shop:340, shoe_shop:320, traditional_mall:480, modern_mall:500,
+ zoo:500, falafel:310, shawarma:330, western_food:360, luxury_restaurant:400,
+ cafe:320, snack_kiosk:300, sports_club:430, recreation_park:380,
+ household_shop:340, supermarket:460, toy_shop:350, juice_shop:310,
+};
 export const BUILDINGS: BuildingDef[] = rows.flatMap(([category,ids,names,floors,costs]) => ids.map((id,i)=>({
- id,name:names[i],category,floors:floors[i],cost:costs[i],duration:constructionSeconds(id,category,floors[i]),income:incomeBuildings.has(id)?Math.max(100,Math.floor(costs[i]/12)):0,
+ id,name:names[i],category,floors:floors[i],cost:costs[i],duration:id==='palestine_flag'?FINAL_TIMING.flagSeconds:constructionSeconds(id,category,floors[i]),income:BUILDING_INCOME[id] ?? 0,
 })));
 export function building(id:string): BuildingDef { const def=BUILDINGS.find(b=>b.id===id); if(!def)throw new Error('نوع المبنى غير معروف'); return def }
 /** Immutable legacy definitions are needed to validate and settle older saves. */

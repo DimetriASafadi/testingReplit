@@ -4,13 +4,23 @@ import { building } from './catalog';
 import type { Orientation } from './model';
 import { ORIENTATION_FACES } from './orientation';
 import { availableBuildingFace } from './artwork-face';
+import { DESAL_KEYS } from './desal-plant';
+// Civic flag plaza/bare/site/preview + cloth atlas (tools/pack_flag.py): flag-only cache bust.
+import { FLAG_VERSION } from './flag-plot';
+export { bespokeConstructKey } from './desal-plant';
 
 export interface SprMeta { w: number; h: number; ay: number; ground?: { w: number; h: number }; canonicalFarm?: number }
 export const SPR = manifest as Record<string, SprMeta>;
-export const SPRITE_KEYS = Object.keys(SPR);
+// Plant construction now uses its selected final face; don't decode retired
+// fixed-orientation stage images on memory-constrained phones.
+export const SPRITE_KEYS = Object.keys(SPR).filter(key => !key.startsWith('desal_c'));
 export const GROUND_KEYS = ['earth', 'sand', 'asphalt', 'gravel', 'water'] as const;
 const ART_VERSION = 'living-farms-20261102';
-export const sprUrl = (k: string) => `${import.meta.env.BASE_URL}art/realistic/s/${k}.webp?v=${ART_VERSION}`;
+/** Targeted cache-bust: only the re-drawn desalination plant sprites get a new version. */
+const DESAL_VERSION = 'gaza-desal-512-20261103';
+/** Redrawn Gaza 3-storey traditional apartment faces (tools/pack_trad.py). */
+const TRAD_VERSION = 'gaza-trad-3storey-20261103';
+export const sprUrl = (k: string) => `${import.meta.env.BASE_URL}art/realistic/s/${k}.webp?v=${DESAL_KEYS.has(k) ? DESAL_VERSION : /^trad_(front|right|back|left)$/.test(k) ? TRAD_VERSION : k.startsWith('pflag_') ? FLAG_VERSION : ART_VERSION}`;
 export const groundUrl = (k: string) => `${import.meta.env.BASE_URL}art/realistic/ground-${k}.jpg?v=${ART_VERSION}`;
 
 const KEY: Record<string, string> = {
@@ -20,12 +30,14 @@ const KEY: Record<string, string> = {
   zoo: 'zoo', falafel: 'falafel', shawarma: 'shawarma', western_food: 'western', luxury_restaurant: 'luxury', cafe: 'cafe', snack_kiosk: 'kiosk',
   school: 'school', hospital: 'hospital', sports_club: 'club', recreation_park: 'rpark', mosque: 'mosque', church: 'church',
   wheat: 'wheat', citrus: 'citrus', olive: 'olive', vegetables: 'veg', strawberry: 'straw', cattle: 'cattle', palms: 'palms', corn: 'corn', protective_trees: 'trees', ornamental_trees: 'orn',
-  supermarket: 'smarket', toy_shop: 'toys', juice_shop: 'juiceshop', drinks_factory: 'drinks', juice_factory: 'juicef', grapes: 'grapes',
+  palestine_flag: 'pflag', supermarket: 'smarket', toy_shop: 'toys', juice_shop: 'juiceshop', drinks_factory: 'drinks', juice_factory: 'juicef', grapes: 'grapes',
 };
 export const isFarm = (id: string) => building(id).category === 'farm' || id === 'zoo';
 const reportedFaces = new Set<string>();
 export function builtKey(id: string, orient: Orientation) {
   const k = KEY[id]; if (!k) throw new Error(`Unknown building artwork: ${id}`);
+  // Vertical pole on a round plaza: explicitly face-invariant (one baked sprite for all 4 orientations).
+  if (k === 'pflag') return 'pflag_front';
   const face = availableBuildingFace(k, orient, key => !!SPR[key]);
   const requested = `${k}_${ORIENTATION_FACES[orient]}`;
   if (face.missing && !reportedFaces.has(requested)) {
@@ -53,11 +65,13 @@ export function ruinKey(id: string, variant: number) {
   return `ruin${tier * 4 + ((variant * 3 + id.length) % 4)}`;
 }
 /** project sites: [archetype used for construction/finished sprite] */
-const SITE: Record<string, string> = { water: 'water', power: 'ind', housing: 'apt4', park: 'orn', services: 'muni', farm: 'wheat', commerce: 'mmall', industry: 'steel' };
+const SITE: Record<string, string> = { water: 'ind', power: 'ind', housing: 'apt4', park: 'orn', services: 'muni', farm: 'wheat', commerce: 'mmall', industry: 'steel' };
 export function siteKey(projectId: string, stage: 0 | 1 | 2, q: number): string | null {
   const a = SITE[projectId]; if (stage === 0 || !a) return null;
   if (stage === 2) return `${a}_front`;
-  return a === 'water' || a === 'ind' || a === 'steel' ? `ind_c${q}` : a === 'apt4' ? `apt_c${q}` : a === 'mmall' || a === 'muni' ? `shop_c${q}` : `house_c${q}`;
+  return a === 'ind' || a === 'steel' ? `ind_c${q}` : a === 'apt4' ? `apt_c${q}` : a === 'mmall' || a === 'muni' ? `shop_c${q}` : `house_c${q}`;
 }
 /** DOM preview uses the exact scene sprite */
-export function previewUrl(id: string, orient: Orientation) { return sprUrl(builtKey(id, orient)); }
+/** Flag preview: same plaza art + baked cloth frame 0 of the runtime atlas; the scene keeps the bare
+ *  mast sprite so the animated FlagPlots cloth is the only cloth in the city. */
+export function previewUrl(id: string, orient: Orientation) { return sprUrl(id === 'palestine_flag' ? 'pflag_preview' : builtKey(id, orient)); }

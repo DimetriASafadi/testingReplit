@@ -4,9 +4,10 @@ import { building, projects } from '../catalog';
 import { buildingIncomePeriod } from '../game-timing';
 import type { GameState, Plot, Orientation } from '../model';
 import { TEX_H, TEX_W, U, makeCanvas } from '../art';
-import { GROUND_KEYS, SPR, SPRITE_KEYS, builtKey, constructKey, groundUrl, isFarm, ruinKey, siteKey, sprUrl } from '../realart';
+import { GROUND_KEYS, SPR, SPRITE_KEYS, builtKey, groundUrl, isFarm, ruinKey, siteKey, sprUrl } from '../realart';
 import { Painter, blob, frameFor, rect, roundRect, seeded, GK } from '../ground';
 import { constructionCanvas, constructionStageFor } from '../construction-art';
+import { spriteScaleKey } from '../desal-plant';
 import { ART_SC, builtScale, ruinScale } from '../art-scale';
 import { SpriteOpacityCache, spriteAlphaAt, type SpriteOpacity } from '../sprite-opacity';
 import { SiteAnimation } from '../site-animation';
@@ -31,6 +32,9 @@ import { preloadExpansionArt, PROJECT_ART, projectArtScale } from '../expansion-
 import { DistrictLife, preloadLifeArt } from '../district-life';
 import { DEVICE_RENDER_PROFILE, PIXEL_DENSITY as DENSITY } from '../render-quality';
 import { renderInBatches } from '../render-work';
+import { ProjectSites, isBespokeProject, preloadProjectSites, projectSiteLayout, siteLabelAt, siteLayout } from '../project-sites';
+import { CIVIC_CORE, PROJECT_AUDIO_BUILDING } from '../project-site-layout';
+import { FLAG_BARE, FLAG_FINAL, FLAG_SITE, FlagPlots, flagConstructionCanvas, isFlagBuilding, preloadFlagCloth } from '../flag-plot';
 
 export interface CityHooks { getState(): GameState; onSelect(plotId: number | null): void; onRoadSelect?(roadId:string):void; onCamera(c: { x: number; y: number; zoom: number }): void; onWorldState?(state: 'loading' | 'ready' | 'error', message?: string): void }
 
@@ -57,6 +61,8 @@ export class CityScene extends Phaser.Scene {
   private fleetAnimation!: FleetAnimation;
   private roadAnimation!: RoadAnimation;
   private districtLife!: DistrictLife;
+  private projectSites!: ProjectSites;
+  private flagPlots!: FlagPlots;
   private sel!: Phaser.GameObjects.Graphics;
   private layer!: Phaser.GameObjects.Container;
   private selected: number | null = null;
@@ -67,6 +73,9 @@ export class CityScene extends Phaser.Scene {
   private roadImg?: Phaser.GameObjects.Image; private roadStage = -1; private maxL = 16; private frame!: ReturnType<typeof frameFor>; private groundKey = ''; terrainInfo?: { style: string; vegetation: string; water: boolean; seed: number };
   private sites = new Map<string, { key: string; img: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text; bar: Phaser.GameObjects.Graphics }>();
   private projectPlots: Plot[] = [];
+  /** Audio-only stand-ins for bespoke project sites (never passed to SiteAnimation). */
+  private projectAudioPlots: Plot[] = [];
+  private siteDebugAt = 0;
   private occlusion = new Set<number>();
   private occlusionAt = 0;
   private clearingStages = new Map<number, number>();
@@ -75,6 +84,7 @@ export class CityScene extends Phaser.Scene {
   private animationAt = 0;
   private textureSweepAt = 0;
   private buildGeneration = 0;
+  private districtRun = -1;
   private barsAt = 0;
 
   constructor() { super('city'); }
@@ -85,7 +95,9 @@ export class CityScene extends Phaser.Scene {
     this.fleetAnimation = new FleetAnimation(this);
     this.roadAnimation = new RoadAnimation(this);
     this.districtLife = new DistrictLife(this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.buildGeneration++; this.siteAnimation.destroy(); this.fleetAnimation.destroy(); this.roadAnimation.reset(); this.districtLife.reset(); });
+    this.projectSites = new ProjectSites(this);
+    this.flagPlots = new FlagPlots(this, U, () => builtScale(FLAG_FINAL, SC));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.buildGeneration++; this.siteAnimation.destroy(); this.fleetAnimation.destroy(); this.roadAnimation.reset(); this.districtLife.reset(); this.projectSites.reset(); this.flagPlots.reset(); });
     this.cameras.main.setBackgroundColor(TERRAIN_BACKDROP);
     this.input.addPointer(1);
     if (!this.textures.exists('dot')) { const g = this.make.graphics({}, false); g.fillStyle(0xe8dcc4, 1).fillCircle(4, 4, 4); g.generateTexture('dot', 8, 8); g.destroy(); }
@@ -153,6 +165,8 @@ export class CityScene extends Phaser.Scene {
     this.siteAnimation.resetDistrict(); this.fleetAnimation.resetDistrict();
     this.roadAnimation.reset();
     this.districtLife.reset();
+    this.projectSites.reset();
+    this.flagPlots.reset();
     this.occlusion.clear(); this.occlusionAt = 0;
     this.clearingStages.clear(); this.clearingAt = 0;
     const oldTex = [...this.groundTextures, ...this.roadTextures];
@@ -205,9 +219,11 @@ export class CityScene extends Phaser.Scene {
     // Difficulty is a lightweight pre-entry step. Do not rasterize terrain,
     // upload textures or build all plot views behind its interactive dialog.
     if (!st.districts.find(d => d.id === st.currentDistrict)?.difficultyChosen) return;
-    if (st.currentDistrict !== this.district || !this.worldReady) {
-      if (this.worldQueued || (this.worldError && st.currentDistrict === this.district)) return;
+    const run=st.districts.find(d=>d.id===st.currentDistrict)?.restartCount??0;
+    if (st.currentDistrict !== this.district || run!==this.districtRun || !this.worldReady) {
+      if (this.worldQueued || (this.worldError && st.currentDistrict === this.district && run===this.districtRun)) return;
       this.worldQueued = true; this.worldReady = false; this.worldError = false;
+      this.districtRun=run;
       this.hooks.onWorldState?.('loading');
       // Give the loading panel a painted frame before the expensive initial render.
       const generation = ++this.buildGeneration;
@@ -341,26 +357,32 @@ export class CityScene extends Phaser.Scene {
     this.roadImg = this.roadImages[0];
   }
 
-  private siteSpots() { const m = this.maxL; return [[m + 1, 1], [m + 1, 5], [m + 1, 9], [m + 1, 13], [1, m + 1], [5, m + 1], [9, m + 1], [13, m + 1]] as [number, number][]; }
+  private siteSpots() { return projectSiteLayout(this.maxL, cityLayout(this.district!).roadX, cityLayout(this.district!).roadY); }
   private syncSites(d: { id: string; projects: { id: string; status: string; startedAt: number; endsAt: number }[] }, now: number) {
     const defs = projects(d.id === 'rashid').filter(p => p.id !== 'road' && p.id !== 'flag' && SITE_PROJECTS.has(p.id)); const spots = this.siteSpots();
-    this.projectPlots = [];
+    this.projectPlots = []; this.projectAudioPlots = [];
+    this.projectSites.sync(this.maxL, d.projects, now, cityLayout(d.id).roadX, cityLayout(d.id).roadY); const full = siteLayout(this.maxL, cityLayout(d.id).roadX, cityLayout(d.id).roadY);
     defs.forEach((def, i) => {
       const ps = d.projects.find(p => p.id === def.id); if (!ps) return;
       const f = ps.status === 'building' ? Phaser.Math.Clamp((now - ps.startedAt) / Math.max(1, ps.endsAt - ps.startedAt), 0, 1) : 0;
       const stage = ps.status === 'idle' ? 0 : ps.status === 'building' ? 1 : 2; const q = stage === 1 ? constructionStageFor(f) : 0;
-      const key = `ps:${def.id}:${stage}:${q}`; const [lx, ly] = spots[i] ?? [this.maxL + 1, 1 + i * 2]; const c = iso(lx, ly);
+      const key = `ps:${def.id}:${stage}:${q}`; const slot = spots.find(s => s.id === def.id); const [lx, ly] = slot ? [slot.lx, slot.ly] : [this.maxL + 2, 1 + i * 3];
+      // civic core sits at the back of its campus (forecourt/yard in front), same physical scale as plot buildings
+      const core = CIVIC_CORE[def.id]; const c = iso(lx, core && slot ? ly - (slot.size - core) / 2 + .1 : ly);
+      const bespoke = isBespokeProject(def.id);
       const sk = siteKey(def.id, stage as 0 | 1 | 2, q);
       // housing = sewer network, commerce = security building: their construction phase reuses
       // utility/civic site canvases (pipes, formwork), never a house or a mall.
-      const projectBuilding: Record<string, string> = { water: 'water_treatment', power: 'work', housing: 'water_treatment', park: 'ornamental_trees', services: 'municipality', commerce: 'municipality' };
-      const own = stage === 2 ? PROJECT_ART[def.id] : undefined;
-      if (stage === 1) this.projectPlots.push({ id: 1000 + i, x: lx - 1, y: ly - 1, status: 'building',
+      const projectBuilding: Record<string, string> = { services: 'municipality', commerce: 'municipality' };
+      const own = stage === 2 && !bespoke ? PROJECT_ART[def.id] : undefined;
+      const ownStaged = stage === 1 && !bespoke && PROJECT_ART[def.id] && this.textures.exists(PROJECT_ART[def.id].key) ? PROJECT_ART[def.id] : undefined;
+      if (stage === 1 && bespoke) this.projectAudioPlots.push({ id: 1100 + i, x: lx - 1, y: ly - 1, status: 'building', buildingId: PROJECT_AUDIO_BUILDING[def.id as keyof typeof PROJECT_AUDIO_BUILDING], orientation: 0, startedAt: ps.startedAt, endsAt: ps.endsAt, incomeAt: 0 });
+      if (stage === 1 && !bespoke) this.projectPlots.push({ id: 1000 + i, x: lx - 1, y: ly - 1, status: 'building',
         buildingId: projectBuilding[def.id], orientation: 0, startedAt: ps.startedAt, endsAt: ps.endsAt, incomeAt: 0 });
       if(own&&!this.textures.exists(own.key))throw new Error(`Missing project artwork: ${own.key}`);
-      const tk = own ? own.key : stage === 1 ? this.constructionTex(projectBuilding[def.id], 0, q) : sk ? 's:' + sk : this.skirtTex(i % 3, true);
+      const tk = bespoke ? '__bespoke' : own ? own.key : ownStaged ? this.projectConstructionTex(def.id, q) : stage === 1 ? this.constructionTex(projectBuilding[def.id], 0, q) : sk ? 's:' + sk : this.skirtTex(i % 3, true);
       let v = this.sites.get(def.id);
-      if (!v) { const img = this.place(tk, c.x, c.y, c.y);
+      if (!v) { const img = bespoke ? this.add.image(c.x, c.y, 'dot').setVisible(false) : this.place(tk, c.x, c.y, c.y);
         const label = this.add.text(c.x, c.y + 44, '', {
           fontFamily: '"Cairo Black Numbers", "Cairo Black", system-ui, sans-serif', fontStyle: '900', fontSize: '12.1875px',
           color: '#f5f8ff', stroke: '#ffffff', strokeThickness: 0.4,
@@ -368,11 +390,12 @@ export class CityScene extends Phaser.Scene {
           backgroundColor: 'rgba(9,29,53,0.86)', padding: { x: 8, y: 3 }, rtl: true,
         }).setOrigin(0.5).setDepth(6e5).setAlpha(0.9);
         v = { key, img, label, bar: this.add.graphics().setDepth(6e5) }; this.sites.set(def.id, v); }
-      else if (v.key !== key) { this.applyTex(v.img, tk); v.key = key }
-      if (own && tk === own.key) v.img.setOrigin(own.ox, own.oy).setScale(projectArtScale(v.img.frame.width));
+      else if (v.key !== key) { if (!bespoke) this.applyTex(v.img, tk); v.key = key }
+      { const art = own ?? ownStaged; if (art) v.img.setOrigin(art.ox, art.oy).setScale(projectArtScale(v.img.frame.width, core ?? 2)); }
+      const la = slot ? iso(...siteLabelAt(full, def.id)) : { x: c.x, y: c.y + 44 }; const ly0 = la.y; v.label.setPosition(la.x, ly0);
       const st = stage === 0 ? 'لم يبدأ' : stage === 1 ? `قيد الإنشاء ${Math.round(f * 100)}٪` : ps.status === 'ready' ? 'جاهز للجمع' : 'مكتمل';
       v.label.setText(`${def.name} · ${st}`);
-      v.bar.clear(); if (stage === 1) v.bar.fillStyle(0x2b2320, 0.75).fillRoundedRect(c.x - 40, c.y + 58, 80, 8, 4).fillStyle(0xf2d06b).fillRoundedRect(c.x - 38, c.y + 60, 76 * f, 4, 2);
+      v.bar.clear(); if (stage === 1) v.bar.fillStyle(0x2b2320, 0.75).fillRoundedRect(la.x - 40, ly0 + 14, 80, 8, 4).fillStyle(0xf2d06b).fillRoundedRect(la.x - 38, ly0 + 16, 76 * f, 4, 2);
     });
   }
 
@@ -444,16 +467,39 @@ export class CityScene extends Phaser.Scene {
     img.setTexture(tk); const m = SPR[tk.startsWith('s:') ? tk.slice(2) : tk];
     img.setOrigin(0.5, m ? m.ay : ANCHOR_LOT / TEX_H);
     const raw = tk.startsWith('s:') ? tk.slice(2) : tk;
-    img.setScale(!m ? SC : raw.startsWith('ruin') ? ruinScale(m.h, SC) : /_(front|back|right|left)$/.test(raw) || raw === 'farm_cattle' || raw.startsWith('construction:') ? builtScale(raw.startsWith('construction:') ? builtKey(raw.split(':')[1], Number(raw.split(':')[2]) as Orientation) : raw, SC) : SC);
+    const scaleKey = spriteScaleKey(raw, builtKey);
+    img.setScale(!m ? SC : raw.startsWith('ruin') ? ruinScale(m.h, SC) : /_(front|back|right|left)$/.test(raw) || raw === 'farm_cattle' || raw.startsWith('construction:') || raw.startsWith('desal_c') ? builtScale(scaleKey, SC) : SC);
   }
+  /** Stages derive only from the exact selected final sprite; handover returns that sprite itself. */
   private constructionTex(id: string, orientation: Orientation, stage: number) {
+    const finalKey = builtKey(id, orientation);
+    if (stage >= 7) return 's:' + finalKey;
+    if (isFlagBuilding(id)) { // shared foundation -> pole -> hoist stages (orientation-invariant, 7 canvases max)
+      const key = `construction:${id}:0:${stage}`;
+      if (!this.textures.exists(key)) {
+        const src = (k: string) => this.textures.get('s:' + k).getSourceImage() as HTMLImageElement;
+        const cv = flagConstructionCanvas(src(FLAG_FINAL), src(FLAG_BARE), src(FLAG_SITE), stage);
+        this.textures.addCanvas(key, cv); SPR[key] = { ...SPR[FLAG_FINAL] };
+      }
+      return key;
+    }
     const key = `construction:${id}:${orientation}:${stage}`;
     if (!this.textures.exists(key)) {
-      const finalKey = builtKey(id, orientation), meta = SPR[finalKey];
+      const meta = SPR[finalKey];
       const final = this.textures.get('s:' + finalKey).getSourceImage() as HTMLImageElement;
-      const foundation = this.textures.get('s:' + constructKey(id, 0)).getSourceImage() as HTMLImageElement;
-      const cv = constructionCanvas(final, foundation, meta, building(id), stage, orientation);
+      const cv = constructionCanvas(final, meta, building(id), stage, orientation);
       this.textures.addCanvas(key, cv); SPR[key] = { ...meta };
+    }
+    return key;
+  }
+  /** Project with its own finished artwork: stages are derived from that artwork, never a building. */
+  private projectConstructionTex(projectId: string, stage: number) {
+    const own = PROJECT_ART[projectId]; if (stage >= 7) return own.key;
+    const key = `pconstruction:${projectId}:${stage}`;
+    if (!this.textures.exists(key)) {
+      const img = this.textures.get(own.key).getSourceImage() as HTMLImageElement;
+      const cv = constructionCanvas(img, { w: img.width, h: img.height, ay: own.oy }, building('municipality'), stage, 0);
+      this.textures.addCanvas(key, cv);
     }
     return key;
   }
@@ -608,11 +654,14 @@ export class CityScene extends Phaser.Scene {
       if (visible.contains(c.x, restY)) v.coin.y = restY + Math.sin(now / 573 + id * .7) * 6;
     }
     this.siteAnimation.update([...d.plots, ...this.projectPlots], now);
+    this.flagPlots.update(d.plots, now, this.cameras.main.worldView);
     this.fleetAnimation.update(st, now, this.roadStage);
     this.roadAnimation.update(d,now);
     this.districtLife.update(d, now);
+    this.projectSites.update(now);
+    if (now >= this.siteDebugAt) { this.siteDebugAt = now + 1000; this.registry.set('projectSites', this.projectSites.snapshot()); }
     const cam=this.cameras.main;
-    if(gameAudio.due())gameAudio.city(st,[...d.plots,...this.projectPlots],[...this.fleetAnimation.soundSources(st),...this.roadAnimation.sounds],
+    if(gameAudio.due())gameAudio.city(st,[...d.plots,...this.projectPlots,...this.projectAudioPlots],[...this.fleetAnimation.soundSources(st),...this.roadAnimation.sounds],
       {x:cam.midPoint.x,y:cam.midPoint.y,zoom:cam.zoom/DENSITY},now);
     this.revealWorkingFleet(now);
   }
@@ -727,7 +776,7 @@ export class CityScene extends Phaser.Scene {
     const used=new Set<string>();
     for(const child of this.children.list)if(child instanceof Phaser.GameObjects.Image)used.add(child.texture.key);
     for(const key of this.textures.getTextureKeys()){
-      if((key.startsWith('construction:')||key.startsWith('clearing:')||key.startsWith('yard2:')||key.startsWith('farmyard:')||key.startsWith('building-shadow:'))&&!used.has(key)){
+      if((key.startsWith('construction:')||key.startsWith('pconstruction:')||key.startsWith('clearing:')||key.startsWith('yard2:')||key.startsWith('farmyard:')||key.startsWith('building-shadow:'))&&!used.has(key)){
         this.textures.remove(key);delete SPR[key];
       }
     }
@@ -749,7 +798,7 @@ export class BootScene extends Phaser.Scene {
     for (const id of ENVIRONMENT_IDS) this.load.image('env:' + id, environmentUrl(id));
     preloadMachinery(this);
     preloadClearing(this);
-    preloadExpansionArt(this);
+    preloadExpansionArt(this); preloadProjectSites(this); preloadFlagCloth(this, base);
     preloadLifeArt(this);
     preloadFarmCanopies(this);
   }

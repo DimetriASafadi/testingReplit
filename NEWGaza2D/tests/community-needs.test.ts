@@ -50,27 +50,27 @@ test('all five goals remain visible in the shared dialog without generic list pa
   assert.equal((html.match(/role="progressbar"/g)??[]).length,5);
   assert.doesNotMatch(html,/class="list /);
   assert.match(html,/لا احتياج حالي/);
-  assert.match(buildingBenefitsHtml('wheat'),/فرصة عمل/);
-  assert.match(buildingBenefitsHtml('wheat'),/نقاط غذاء/);
+  assert.match(buildingBenefitsHtml('wheat'),/فرص عمل/);
+  assert.match(buildingBenefitsHtml('wheat'),/نقطة غذاء/);
 });
-test('primary district completion remains 100% with secondary housing and food still at zero',()=>{
+test('completion and 100% are blocked while required housing and food remain empty',()=>{
   const d=setup();
   for(const p of d.plots)Object.assign(p,{status:'built',buildingId:'glass'});
   for(const p of d.projects)p.status='complete';
   d.pavedRoads=roadsFor(d.id).map(r=>r.id);d.roadWorks=[];
-  assert.equal(districtComplete(d),true);
-  assert.equal(districtProgress(d),100);
+  assert.equal(districtComplete(d),false);
+  assert.ok(districtProgress(d)<100);
   assert.equal(districtNeeds(d).housing.percent,0);
   assert.equal(districtNeeds(d).food.percent,0);
   const html=secondarySummaryHtml(d);
-  assert.match(html,/ثانوية/);assert.match(html,/0%/);assert.match(html,/اختيارية/);
+  assert.match(html,/متطلبات إنجاز/);assert.match(html,/0%/);assert.match(html,/شرط/);
 });
 test('compact HUD shows all five illustrated counters using the artifact asset prefix without mutating saves',()=>{
   const d=setup(),before=JSON.stringify(d),prefix='/game-preview/';
   const html=needsSummaryHtml(d,prefix);
   assert.equal((html.match(/class="cn-gi"/g)??[]).length,5);
   assert.match(html,/data-a="dlg" data-id="needs"/);
-  assert.match(html,/ثانوية اختيارية/);
+  assert.match(html,/متطلبات أساسية/);
   assert.match(html,/لا احتياج حالي/);
   for(const key of ['housing','jobs','services','food','leisure'] as const){
     assert.equal(needIconUrl(key,prefix.slice(0,-1)),`${prefix}art/needs/${key}.webp?v=needs-1`);
@@ -150,4 +150,51 @@ test('HUD watcher tolerates startup without a region, map removal, and a freshly
       else Reflect.deleteProperty(globalThis,key);
     }
   }
+});
+import { readFileSync } from 'node:fs';
+import { buildingBenefitItems } from '../src/community-needs-ui';
+const KEYS=['residents','jobs','food','leisure','services'] as const;
+test('catalog statistics show every nonzero contribution for every building, in both card and detail',()=>{
+  for(const b of BUILDINGS){
+    const v=buildingBenefits(b.id),card=buildingBenefitsHtml(b.id,{compact:true}),full=buildingBenefitsHtml(b.id);
+    const nz=KEYS.filter(k=>v[k]>0);
+    assert.deepEqual(buildingBenefitItems(b.id).map(i=>[i.key,i.value]),nz.map(k=>[k,v[k]]),b.id);
+    for(const k of nz){assert.ok(card.includes(`+${v[k].toLocaleString('en-US')}`)||card.includes(`+${v[k]}`),b.id+k);assert.match(full,new RegExp(`cb-${k}`));}
+    assert.doesNotMatch(card,/<(button|ul|li|div|section|p)\b/,'compact is span-only for button content');
+    assert.match(full,/بعد اكتمال البناء/);
+    if(!nz.length)assert.match(full,/لا مساهمة/);
+  }
+});
+test('labels: homes capacity, farm jobs+food, food industry, leisure, services',()=>{
+  assert.match(buildingBenefitsHtml('traditional_housing'),/سعة السكان[\s\S]*\+90[\s\S]*ساكن/);
+  const w=buildingBenefitsHtml('wheat');assert.match(w,/فرص عمل/);assert.match(w,/نقطة غذاء/);
+  assert.match(buildingBenefitsHtml('food_factory'),/نقطة غذاء[\s\S]*\+200/);
+  assert.match(buildingBenefitsHtml('sports_club'),/نقطة ترفيه[\s\S]*\+160/);
+  assert.match(buildingBenefitsHtml('school'),/مبنى خدمات عامة/);
+  assert.doesNotMatch(buildingBenefitsHtml('school'),/\/\s*\d+|%/,'no denominators/percentages');
+});
+test('displayed contributions equal actual completed districtNeeds additions',()=>{
+  for(const b of BUILDINGS){
+    const d=setup();const before=districtNeeds(d);Object.assign(d.plots[0],{status:'built',buildingId:b.id});const a=districtNeeds(d);
+    const v=Object.fromEntries(buildingBenefitItems(b.id).map(i=>[i.key,i.value]));
+    assert.equal(a.housing.value-before.housing.value,v.residents??0,b.id);assert.equal(a.jobs.value-before.jobs.value,v.jobs??0,b.id);
+    assert.equal(a.food.value-before.food.value,v.food??0,b.id);assert.equal(a.leisure.value-before.leisure.value,v.leisure??0,b.id);
+    assert.equal(a.services.value-before.services.value,v.services??0,b.id);
+  }
+});
+test('main integrates the shared renderer into catalog cards and selected detail',()=>{
+  const src=readFileSync('src/main.ts','utf8');
+  assert.match(src,/visible\.map\(x => catalogCardHtml\(/);
+  assert.match(src,/buildingBenefitsHtml\(pick\.id,/);
+});
+import { catalogCardHtml } from '../src/catalog-card-ui';
+test('compact card chips carry short VISIBLE Arabic labels, not only aria',()=>{
+  const vis=(h:string)=>h.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
+  const card=(id:string)=>vis(catalogCardHtml(BUILDINGS.find(b=>b.id===id)!,{picked:false,previewSrc:'x.webp',timeLabel:'1 د',assetBase:'/'}));
+  assert.match(card('traditional_housing'),/يسع 90 ساكن/);
+  assert.match(card('wheat'),/عمل \+40/);assert.match(card('wheat'),/غذاء \+100/);
+  assert.match(card('sports_club'),/ترفيه \+160/);assert.match(card('school'),/خدمات \+1/);
+  for(const b of BUILDINGS){const h=catalogCardHtml(b,{picked:true,previewSrc:'',timeLabel:'',assetBase:'/'});
+    assert.equal((h.match(/<button/g)??[]).length,1);assert.doesNotMatch(h,/%/);
+    for(const i of buildingBenefitItems(b.id))assert.ok(vis(h).includes(i.short),b.id+i.key);}
 });

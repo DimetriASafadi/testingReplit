@@ -13,6 +13,12 @@ No Unity or former 3D project audio is used.
 - Neighborhood: quiet restored residential ambience.
 - Coast: Mediterranean shore.
 - Complete: original completion accent.
+- Celebration: supplied `Drum Roll (Ending Celebration) – ProSounds` recording,
+  trimmed to begin at source 00:06.000 (the drum-roll introduction is omitted).
+  Approximately 3.94 seconds, mono 44.1 kHz / 96 kbps, with a 25 ms fade-in
+  and 300 ms fade-out. Bundled locally for offline Android as well as browser use.
+  This is a finite one-shot, not a loop; playback uses the effects/master controls
+  and stops on celebration dismissal, app backgrounding, mute or an ad pause.
 
 Loop clips are approximately six seconds, encoded at 64 kbps. Playback
 normalizes their levels and crossfades loop boundaries once during decoding.

@@ -24,16 +24,17 @@ export function clock(ms: number) {
 }
 
 // ---------- difficulty ----------
-export function difficultyHtml(d: DistrictState, name: string, picked: string) {
+export function difficultyHtml(d: DistrictState, name: string, picked: string, restart=false) {
   const rows = (Object.keys(DIFFICULTIES) as (keyof typeof DIFFICULTIES)[]).map(k => {
     const v = DIFFICULTIES[k];
     return `<button class="diff-card ${k}" data-a="diff-pick" data-id="${k}" data-k="diff-${k}" aria-pressed="${picked === k}">
-      <b>${v.name}</b><span>الدخل <bdi class="num">${fmt(Math.round(v.income * 100))}%</bdi></span><span>مدة العمل <bdi class="num">×${v.time}</bdi></span></button>`;
+      <b>${v.name}</b><span>العائد <bdi class="num">${fmt(Math.round(v.income / DIFFICULTIES.easy.income * 100))}%</bdi> من السهل</span><span>مدة العمل <bdi class="num">×${v.time}</bdi></span></button>`;
   }).join('');
-  return `<p>قبل بدء الإعمار في <b>${esc(name)}</b> اختر مستوى الصعوبة. يُحفظ الاختيار لهذا الحي ولا يمكن تغييره لاحقًا.</p>
+  return `<p>${restart?'إعادة بدء':'قبل بدء الإعمار في'} <b>${esc(name)}</b>: اختر مستوى الصعوبة. تغييره لاحقًا يتطلب إعادة بدء الحي.</p>
+    ${restart?`<p class="note"><b>سيُحذف تقدم هذا الحي ومبانيه ومشاريعه وطرقُه، وتُلغى مهام آلياته الجارية، دون استرداد تكاليفها أو الدخل غير المجموع.</b> يبقى رصيد العملات والجواهر والمواد وملكية الآليات والأحياء الأخرى كما هو؛ ستحتاج إلى بناء مخزن معدات لاستخدام الآليات مجددًا.</p>${d.completionRewarded||d.claimed?'<p class="note">مكافأة الحي مستلمة سابقًا ولن تُمنح مرة أخرى.</p>':''}`:''}
     <div class="diff-grid" role="group" aria-label="مستوى الصعوبة">${rows}</div>
-    <p class="note">الدخل نسبة من عائد المباني والمشاريع الأساسي، ومعامل المدة يطبق على الأعمال الجديدة فقط. يمكن إنجاز كل مستوى دون شراء حقيقي.${d.difficulty ? '' : ''}</p>
-    <div class="row"><button class="btn gold" data-a="diff-confirm" data-k="diff-confirm" ${picked ? '' : 'disabled'}>${picked ? `بدء الحي بمستوى ${DIFFICULTIES[picked as keyof typeof DIFFICULTIES].name}` : 'اختر مستوى أولًا'}</button></div>`;
+    <p class="note">الأهداف ومتطلبات الإنجاز نفسها في كل الصعوبات؛ الاختلاف في العوائد والوقت فقط. المتوسط: عوائد أقل 20% ووقت أطول 20%، والصعب: أقل 40% وأطول 40%، مقارنة بالسهل. عائد السهل الحالي ${fmt(Math.round(DIFFICULTIES.easy.income*100))}% من الدخل الأساسي.${TEST_TIMERS?' وضع الاختبار حاليًا: مدة الأعمال 30 ثانية في كل المستويات، وتُطبّق معاملات الوقت عند تفعيل المدد النهائية.':''}</p>
+    <div class="row"><button class="btn ${restart?'':'gold'}" ${restart?'style="background:#a52e36;border-color:#e18d87"':''} data-a="${restart?'restart-confirm':'diff-confirm'}" data-k="${restart?'restart-confirm':'diff-confirm'}" ${picked ? '' : 'disabled'}>${picked ? `${restart?'حذف تقدم الحي والبدء':'بدء الحي'} بمستوى ${DIFFICULTIES[picked as keyof typeof DIFFICULTIES].name}` : 'اختر مستوى أولًا'}</button></div>`;
 }
 
 // ---------- wheel (art + logic in wheel-art.ts) ----------
@@ -114,7 +115,7 @@ export function celebrationMarkup(name: string, rewardCoins = 100000, rewardGems
       <div class="cel-body">
         <div class="cel-msg"><b class="cel-hey">مبروك لك!</b>
           <p>لقد أعدت بناء <bdi class="cel-name">${esc(name)}</bdi> من جديد، وساهمت في نهضة مدينة غزة.</p></div>
-        ${coins || gems ? `<div class="cel-prize" aria-live="polite"><b class="cel-tag">مكافأتك</b><div class="cel-rewards">${medal('gem', GEM_ICON_URL(), gems > 2 ? 'جواهر' : 'جوهرة', gems)}${medal('coin', HUD_COIN_ICON_URL(), 'عملة', coins)}</div></div>` : ''}
+        ${district?.replayRewardClaimed?'<p class="note">تم إنجاز الحي من جديد. مكافأة هذا الحي استلمتها سابقًا ولا تُضاف مرة أخرى.</p>':coins || gems ? `<div class="cel-prize" aria-live="polite"><b class="cel-tag">مكافأتك</b><div class="cel-rewards">${medal('gem', GEM_ICON_URL(), gems > 2 ? 'جواهر' : 'جوهرة', gems)}${medal('coin', HUD_COIN_ICON_URL(), 'عملة', coins)}</div></div>` : ''}
       </div>
       ${district?secondarySummaryHtml(district):''}
       <div class="cel-foot">
@@ -135,6 +136,7 @@ export function celebrate(name: string, rewardCoins = 100000, rewardGems = 10,di
   const nums = Array.from(box.querySelectorAll<HTMLElement>('[data-to]'));
   const cv = box.querySelector('canvas')!;
   const stopFx = () => { cancelAnimationFrame(raf); raf = 0; timers.forEach(clearTimeout); timers.length = 0;
+    gameAudio.stopCelebration();
     gameAudio.stopFireworks();
     cv.getContext('2d')?.clearRect(0, 0, cv.width, cv.height);
     for (const n of nums) n.textContent = fmt(Number(n.dataset.to)); };
@@ -151,6 +153,7 @@ export function celebrate(name: string, rewardCoins = 100000, rewardGems = 10,di
   document.addEventListener('keydown', key, true); document.addEventListener('visibilitychange', vis);
   box.addEventListener('click', e => { if (e.target === box || (e.target as HTMLElement).closest('.cel-ok,.cel-x')) { gameAudio.click(true); close(); } });
   (box.querySelector('.cel-ok') as HTMLButtonElement).focus({ preventScroll: true });
+  gameAudio.celebration();
   if (reduce) { gameAudio.firework(0); return; }
   // Finite fireworks + confetti: bounded pool, five bursts over ~3 s, then idle forever.
   const ctx = cv.getContext('2d');

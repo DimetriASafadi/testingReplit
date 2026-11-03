@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { meetNeeds } from './needs-fixture';
 import { GameStore, SAVE_KEY, districtProgress, newGame } from '../src/engine';
 import { roadsFor, pavingRoute, along, streetFor, workRoad } from '../src/roads';
 import { validateSave } from '../src/save';
@@ -96,7 +97,7 @@ test('legacy progress retains rewards, deadlines and wallet; only rebuilt paved 
  const store=new GameStore({getItem:()=>raw,setItem:(_k,v)=>raw=v},s.lastSeen);
  assert.equal(store.state.coins,123456);assert.equal(districtProgress(store.state.districts[0]),100);
  const d=store.state.districts[1];for(const p of d.plots)p.status='built';for(const p of d.projects)p.status='complete';
- assert.ok(districtProgress(d)<100);d.pavedRoads=roadsFor(d.id).map(r=>r.id);assert.equal(districtProgress(d),100);
+ assert.ok(districtProgress(d)<100);d.pavedRoads=roadsFor(d.id).map(r=>r.id);meetNeeds(d);assert.equal(districtProgress(d),100);
  d.plots[0].status='empty';assert.ok(districtProgress(d)<100);
 });
 test('difficulty selected once retains farm-building income and effective work timers',()=>{

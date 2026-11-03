@@ -1,0 +1,27 @@
+/* District progress capsule: translucent navy plate, green fill growing from the right (RTL start),
+ * gift at the left finishing end. Only a transform transition on value change; no perpetual animation. */
+.place{min-width:0;pointer-events:none}
+.place h1{pointer-events:none}
+.dp{position:relative;display:grid;grid-template-columns:auto minmax(60px,1fr) 22px auto;grid-template-areas:"label track gift val";align-items:center;gap:6px;margin-top:4px;width:clamp(170px,24vw,250px);padding:4px 9px 4px 8px;box-sizing:border-box;border-radius:999px;background:rgba(8,22,46,.72);border:1px solid rgba(242,208,107,.32);box-shadow:0 2px 8px rgba(3,10,24,.35),inset 0 1px 0 rgba(255,255,255,.06);font-size:.72rem;line-height:1;color:#dfe8f6;pointer-events:none;text-shadow:none}
+.dp-label{grid-area:label;white-space:nowrap;font-weight:600;color:#c9d6ea}
+.dp-track{grid-area:track;position:relative;height:10px;border-radius:999px;background:rgba(3,12,28,.75);border:1px solid rgba(120,150,200,.28);box-shadow:inset 0 1px 2px rgba(0,0,0,.55);overflow:hidden}
+.dp-fill{position:absolute;inset:0;transform-origin:right center;transform:scaleX(var(--p,0));background:linear-gradient(#7ee08a,#3fbf5c 55%,#25934a);border-radius:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.dp-ticks{position:absolute;inset:0;background:repeating-linear-gradient(to left,transparent 0 calc(25% - 1px),rgba(3,12,28,.4) calc(25% - 1px) 25%)}
+.dp-gift{grid-area:gift;display:grid;place-items:center;width:22px;height:22px;margin-inline-start:-4px;border-radius:50%;background:rgba(16,38,78,.9);border:1px solid rgba(242,208,107,.45);transition:transform .4s ease,border-color .4s ease}
+.dp-gift-svg{display:block;width:16px;height:16px}
+.g-box{fill:#1f4fa8;stroke:#0d2552;stroke-width:.8}
+.g-lid{fill:#2b62c9;stroke:#0d2552;stroke-width:.8}
+.g-rib,.g-bow{fill:#f2c94c}
+.g-bow{stroke:#b8891f;stroke-width:.6}
+.g-shine{stroke:rgba(255,255,255,.45);stroke-width:1;stroke-linecap:round}
+.dp-val{grid-area:val;min-width:3.4ch;text-align:end;color:#f2d06b;font-size:.8rem;font-weight:700}
+.dp-done{border-color:rgba(242,208,107,.7)}
+.dp-done .dp-label{color:#f2d06b}
+.dp-done .dp-gift{border-color:#f2d06b;background:rgba(60,48,14,.85);transform:scale(1.08)}
+.dp-done .g-box{fill:#e0b23c;stroke:#8a6414}
+.dp-done .g-lid{fill:#f2c94c;stroke:#8a6414}
+.dp-done .g-rib,.dp-done .g-bow{fill:#1f4fa8}
+@media(max-width:800px){.dp{width:clamp(156px,50vw,220px);font-size:.66rem;margin-top:3px;padding:3px 7px 3px 6px;gap:5px}.dp-track{height:9px}}
+@media(max-width:360px){.dp{width:146px;gap:4px;grid-template-columns:minmax(56px,1fr) 20px auto;grid-template-areas:"track gift val"}.dp-label{display:none}.dp-gift{width:20px;height:20px}.dp-gift-svg{width:14px;height:14px}}
+@media(max-height:520px) and (orientation:landscape){.dp{width:clamp(150px,22vw,200px);margin-top:2px;font-size:.62rem;padding:2px 7px 2px 6px}.dp-track{height:8px}.dp-gift{width:19px;height:19px}.dp-gift-svg{width:14px;height:14px}}
+@media(prefers-reduced-motion:reduce){.dp-fill,.dp-gift{transition:none}}

@@ -38,7 +38,7 @@ dialog.celebration::backdrop{background:#050d24}
 dialog.celebration.fallback{z-index:2147483000}
 .celebration.out{opacity:0;pointer-events:none}
 .celebration canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
-.cel-card{--red:#e01e2b;--red2:#8e0b14;--gold:#ffc61a;--gold2:#b06a00;--navy:#0d2257;position:relative;z-index:2;width:min(440px,100%);padding:18px 16px 16px;border-radius:24px;text-align:center;
+.cel-card{--red:#e01e2b;--red2:#8e0b14;--gold:#ffc61a;--gold2:#b06a00;--navy:#0d2257;position:relative;z-index:2;zoom:.85;width:min(440px,85%);padding:18px 16px 16px;border-radius:24px;text-align:center;
   background:linear-gradient(180deg,rgba(13,34,87,.55) 0,rgba(13,34,87,.25) 30%,rgba(255,247,226,.94) 52%,#fff7e2 100%),var(--cel-scene) center 30%/cover,var(--navy);
   border:4px solid var(--gold);box-shadow:inset 0 0 0 2px #fff1b8,0 0 0 3px var(--gold2),0 24px 60px rgba(0,0,0,.6);color:#1b1f3a;animation:cel-in .55s cubic-bezier(.2,1.3,.4,1) both}
 .cel-x{position:absolute;top:10px;inset-inline-end:10px;z-index:4;width:44px;height:44px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 40% 30%,#ff5a63,var(--red) 60%,var(--red2));box-shadow:0 3px 0 var(--red2),0 6px 12px rgba(0,0,0,.35);display:grid;place-items:center;cursor:pointer;padding:0}
@@ -83,7 +83,7 @@ dialog.celebration.fallback{z-index:2147483000}
 }
 /* wide landscape: message + rewards side by side */
 @media (orientation:landscape) and (min-width:620px){
-  .cel-card{width:min(760px,100%)}
+  .cel-card{width:min(760px,85%)}
   .cel-body{flex-direction:row;align-items:center;gap:18px}.cel-msg{flex:1}.cel-prize{flex:1;max-width:340px}
 }
 /* short landscape: compact hero, all in view */

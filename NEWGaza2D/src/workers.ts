@@ -1,7 +1,7 @@
 // Articulated construction-worker rig. Each frame is posed from joint angles (hip/knee/shoulder/elbow),
 // and the body is lowered so the lowest foot always touches the ground line.
 export const WK_W = 56, WK_H = 80, WK_FOOT = 72;
-export type WorkerRole = 'walk' | 'carry' | 'hammer' | 'sow' | 'water' | 'harvest' | 'pick';
+export type WorkerRole = 'walk' | 'carry' | 'hammer' | 'sow' | 'water' | 'harvest' | 'pick' | 'hoe';
 export const WK_FRAMES = 8;
 const SKIN = ['#b98862', '#8f6240', '#d1a37b'], SHIRT = ['#3f5f73', '#7a6a4a', '#8c4a3a'], VEST = ['#e0762a', '#d9b42a', '#e0762a'], HELM = ['#e8b020', '#e9e4d6', '#d95a24'];
 
@@ -10,7 +10,7 @@ const CIV_TOP = ['#6d7f5a', '#9a5a4a', '#4f6a86', '#b38a52', '#5d4e6e'], CIV_HEA
 export function drawWorker(ctx: CanvasRenderingContext2D, role: WorkerRole, frame: number, variant: number, outfit: Outfit = 'worker'): { x: number; y: number } {
   const civ = outfit === 'civilian', cv = variant % 5;
   const v = variant % 3; const p = (frame / WK_FRAMES) * Math.PI * 2;
-  const still = role === 'hammer' || role === 'harvest' || role === 'pick'; const ph = still ? 0 : p;
+  const still = role === 'hammer' || role === 'harvest' || role === 'pick' || role === 'hoe'; const ph = still ? 0 : p;
   const L1 = 15, L2 = 15, A1 = 12, A2 = 11;
   const leg = (s: number) => { // s=+1 or -1 phase offset
     const a = still ? s * 0.18 : Math.sin(ph + (s > 0 ? 0 : Math.PI)) * 0.62;
@@ -18,7 +18,7 @@ export function drawWorker(ctx: CanvasRenderingContext2D, role: WorkerRole, fram
     const bend = still ? 0.12 : 0.15 + (a < 0 ? 0 : 0) + lift * 0.9 * (Math.sin(ph + (s > 0 ? 0 : Math.PI)) < 0.2 ? 1 : 0.2);
     return { a, bend };
   };
-  const lean = role === 'carry' ? 0.1 : role === 'hammer' ? 0.2 : role === 'harvest' ? 0.55 : role === 'pick' ? 0.03 : role === 'sow' ? 0.22 : role === 'water' ? 0.08 : 0.06;
+  const lean = role === 'carry' ? 0.1 : role === 'hammer' ? 0.2 : role === 'harvest' ? 0.55 : role === 'hoe' ? 0.32 : role === 'pick' ? 0.03 : role === 'sow' ? 0.22 : role === 'water' ? 0.08 : 0.06;
   const bob = still ? 0 : Math.abs(Math.sin(ph)) * 1.5;
   const hipX = 28, torso = 25;
   const legs = [leg(1), leg(-1)].map(l => {
@@ -45,6 +45,7 @@ export function drawWorker(ctx: CanvasRenderingContext2D, role: WorkerRole, fram
     else if (role === 'sow') { const k = Math.sin(p); a = far ? 0.3 : 0.6 + k * 0.9; b = a + 0.4; }
     else if (role === 'pick') { const k = Math.sin(p); a = far ? 0.5 : 2.55 + k * 0.4; b = a + 0.2; }
     else if (role === 'harvest') { const k = Math.sin(p); a = far ? 1.4 : 1.2 + k * 0.6; b = a + 0.5 + (far ? 0 : Math.max(0, k) * 0.5); }
+    else if (role === 'hoe') { const k = Math.sin(p); a = far ? 1.0 + k * 0.5 : 1.3 + k * 0.9; b = a + 0.3; }
     else { const k = Math.sin(p); const strike = far ? 0.3 : (k > 0 ? -2.3 + k * 0.1 : 1.5 + k * 1.1); a = far ? 0.9 : strike; b = far ? 1.6 : a + 0.5; }
     const e = [sh[0] + Math.sin(a) * A1, sh[1] + Math.cos(a) * A1]; const h = [e[0] + Math.sin(b) * A2, e[1] + Math.cos(b) * A2];
     limb([sh, e, h], 5, civ ? CIV_TOP[cv] : SHIRT[v], '#aab7c2'); ctx.fillStyle = SKIN[v]; ctx.beginPath(); ctx.arc(h[0], h[1], 2.8, 0, Math.PI * 2); ctx.fill();
@@ -71,6 +72,7 @@ export function drawWorker(ctx: CanvasRenderingContext2D, role: WorkerRole, fram
   const h = arm(false);
   if (role === 'water') { ctx.fillStyle = '#6f7f86'; ctx.strokeStyle = 'rgba(25,18,12,.8)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.roundRect(h[0] - 6, h[1] - 2, 12, 10, 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(h[0] + 5, h[1]); ctx.lineTo(h[0] + 14, h[1] + 4); ctx.stroke(); }
   if (role === 'sow' && frame % 4 < 2) { ctx.fillStyle = '#d8c27a'; for (let i = 0; i < 3; i++) ctx.fillRect(h[0] + 3 + i * 3, h[1] + 4 + (i % 2) * 3, 1.6, 1.6); }
+  if (role === 'hoe') { const k = Math.sin(p); const ex = h[0] + 12 + k * 3, ey = h[1] + 9 - k * 6; ctx.strokeStyle = '#6a4a2c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(h[0] - 6, h[1] - 6); ctx.lineTo(ex, ey); ctx.stroke(); ctx.fillStyle = '#6d7276'; ctx.beginPath(); ctx.moveTo(ex - 1, ey - 1); ctx.lineTo(ex + 5, ey + 2); ctx.lineTo(ex + 1, ey + 4); ctx.closePath(); ctx.fill(); }
   if (role === 'harvest') { ctx.strokeStyle = '#c9ccd0'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(h[0] + 3, h[1] + 3, 6, -0.4, 2.0); ctx.stroke(); }
   if (role === 'carry') { // concrete block held at the chest
     ctx.fillStyle = '#9a958a'; ctx.strokeStyle = 'rgba(25,18,12,.8)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.roundRect(h[0] - 8, h[1] - 8, 17, 10, 1.5); ctx.fill(); ctx.stroke();

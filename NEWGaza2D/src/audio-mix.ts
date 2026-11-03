@@ -1,5 +1,6 @@
-export const AUDIO_CLIPS = ['excavator','bulldozer','truck','rubble','construction','industry','farm','neighborhood','coast','complete'] as const;
+export const AUDIO_CLIPS = ['excavator','bulldozer','truck','rubble','construction','industry','farm','neighborhood','coast','complete','celebration'] as const;
 export type AudioClip = typeof AUDIO_CLIPS[number];
+export const isOneShotClip=(clip:AudioClip)=>clip==='complete'||clip==='celebration';
 export interface AudioSource { id: string; clip: AudioClip; x: number; y: number; volume: number; ambient?: boolean }
 export interface AudioFocus { x: number; y: number; zoom: number }
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));

@@ -50,3 +50,11 @@ Do not assume a stalled late-game load is purely a memory problem: validate art 
 **Why:** A mixed full-city fixture exposed incomplete view families that stopped scene creation during shadow generation. Empty-city checks never visited those subjects/angles.
 
 **How to apply:** Distinguish recovery with an existing view of the same subject from genuinely completed four-face art. Report recovery explicitly, preserve the saved orientation and fixed sunlight, and never publish previously rejected staging images merely to fill missing slots.
+
+## Animation frame identity
+
+Keep atlas registration names and frame-change guard comparisons the same type.
+
+**Why:** Phaser 3 preserves numeric frame names rather than normalizing them to strings. Comparing a numeric current frame against its string equivalent makes an unchanged animation call its frame setter on every game tick.
+
+**How to apply:** Normalize frame names consistently and test repeated registration and unchanged-frame updates when implementing shared sprite atlases.

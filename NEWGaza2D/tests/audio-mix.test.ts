@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spatialMix, selectVoices, type AudioSource } from '../src/audio-mix';
+import { AUDIO_CLIPS, isOneShotClip, spatialMix, selectVoices, type AudioSource } from '../src/audio-mix';
+test('celebration and completion are finite one-shots, never ambient loops',()=>{
+  assert.ok(AUDIO_CLIPS.includes('celebration'));
+  assert.deepEqual(AUDIO_CLIPS.filter(isOneShotClip),['complete','celebration']);
+});
 const source:AudioSource={id:'machine',clip:'excavator',x:0,y:0,volume:.3};
 test('ground audio becomes silent far out and louder on zooming toward the same source',()=>{
   assert.equal(spatialMix(source,{x:0,y:0,zoom:.35}).gain,0);

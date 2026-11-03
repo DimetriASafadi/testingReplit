@@ -6,7 +6,7 @@ import { rotateLotPoint } from './orientation';
 import { SPR, builtKey } from './realart';
 import { builtScale } from './art-scale';
 import { WK_FOOT, WK_FRAMES, WK_H, WK_W, drawWorker, type WorkerRole } from './workers';
-import { isFarmDef, constructionStageFor, farmLattice } from './construction-art';
+import { isFarmDef, constructionStageFor, constructionCraneHeight, farmLattice, landCrewRole, usesLandCrew, landRouteRadius, landPoint, cropRowPoint, spotVisit } from './construction-art';
 import { createWorkerRoute, sampleWorkerRoute, type WorkerRoute } from './construction-worker-motion';
 
 /**
@@ -32,7 +32,6 @@ const TREE_KIND = ['citrus', 'olive', 'palms', 'protective_trees', 'ornamental_t
 const CROP_KIND: Record<string, string> = { wheat: 'wheat', corn: 'corn', vegetables: 'leaf', strawberry: 'straw' };
 const lerp = (a: Pt, b: Pt, k: number): Pt => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 const hash = (n: number) => { const s = Math.sin(n * 91.7) * 43758.5; return s - Math.floor(s); };
-const loc = (p: Plot, u: number, v: number, k = 1): Pt => [p.x + 1 + u * 0.77 * k, p.y + 1 + v * 0.77 * k];
 const ease = (k: number) => k * k * (3 - 2 * k);
 const clamp01 = (k: number) => Math.min(1, Math.max(0, k));
 
@@ -131,6 +130,7 @@ export class SiteAnimation {
 
   private mk(kind: string, nWorkers: number): PV {
     const sc = this.scene; const v: PV = { kind, workers: [], crops: [], trees: [], animals: [], drops: [], pulses: [], lastDrop: 0, nextPulse: 0 };
+    if (kind.startsWith('f:') || (kind.startsWith('b:') && usesLandCrew(kind.split(':')[1]))) for (let i = 0; i < Math.min(3, nWorkers); i++) for (const r of ['hoe', 'sow', 'water', 'carry', 'walk'] as WorkerRole[]) for (let f = 0; f < WK_FRAMES; f++) this.wTex(r, i, f);
     for (let i = 0; i < nWorkers; i++) v.workers.push({ w: sc.add.image(0, 0, this.wTex('walk', i, 0)).setOrigin(0.5, WK_FOOT / WK_H).setScale(0.3), last: 0 });
     return v;
   }
@@ -166,7 +166,7 @@ export class SiteAnimation {
         v = this.mk(identity, n); this.views.set(p.id, v);
       }
       this.setVis(v, true); budget -= v.workers.length; plotBudget--;
-      if (kind === 'b' && !isFarmDef(def)) this.site(p, v, now); else this.farm(p, v, now);
+      if (kind === 'b' && !usesLandCrew(def.id)) this.site(p, v, now); else this.farm(p, v, now);
       this.stepWater(v, now);
     }
     for (const [id, v] of this.views) if (!live.has(id)) { this.killPV(v); this.views.delete(id); }
@@ -210,7 +210,8 @@ export class SiteAnimation {
     if (tall) {
       if (!v.crane) { v.crane = this.scene.add.graphics(); v.load = this.scene.add.graphics(); }
       const mast = this.iso(...local(.62 * K, -.05 * K)); const B = { x: mast.x, y: mast.y };
-      const side = Math.sign(sp.x - B.x) || 1; const H = (Math.min(300, 80 + def.floors * 15) + 20) * K;
+      const side = Math.sign(sp.x - B.x) || 1;
+      const H = constructionCraneHeight(SPR[key].h * SPR[key].ay * builtScale(key, this.sc),unitX/64);
       const g = v.crane, ld = v.load!; g.clear(); ld.clear(); g.setDepth(B.y + 1); ld.setDepth(B.y + 3);
       const travel = Math.min(pp.y, sp.y) - 78;
       let hx: number, hy: number, carry = false, slack = false;
@@ -271,17 +272,19 @@ export class SiteAnimation {
     const ripe = bld ? 0 : clamp01(1 - (p.incomeAt + period - now) / period);
     const ready = !bld && now >= p.incomeAt + period;
     const lat = farmLattice(def.id); const spots = lat.spots; const K = this.artK(p);
+    const bk0 = builtKey(def.id, p.orientation); const R = landRouteRadius(SPR[bk0], builtScale(bk0, this.sc), Math.abs(this.iso(1, 0).x - this.iso(0, 0).x));
+    const loc = (_p: Plot, u: number, v: number): Pt => landPoint(p.x, p.y, u, v, R, p.orientation);
     const ck = CROP_KIND[def.id]; const treeKind = TREE_KIND.includes(def.id) ? def.id : '';
     const lvl = bld ? 0 : ready || ripe > 0.8 ? 2 : ripe > 0.4 ? 1 : 0;
     if (ck) {
       const idx = spots.map((_, i) => i).filter(i => i % 3 === 0);
       if (!v.crops.length) idx.forEach(() => v.crops.push(this.scene.add.image(0, 0, this.crop(ck, 0)).setOrigin(0.5, 1)));
       idx.forEach((si, n) => {
-        const im = v.crops[n]; const [lx, ly] = loc(p, spots[si][0] * 0.9, spots[si][1] * 0.9, K); const q = this.iso(lx, ly);
-        const g = bld ? Math.max(0, f * 1.4 - hash(si) * 0.4) : 1; im.setVisible(g > 0.1);
+        const im = v.crops[n]; const [lx, ly] = loc(p, spots[si][0] * 0.9, spots[si][1] * 0.9); const q = this.iso(lx, ly);
+        const g = bld ? (f < 0.25 ? 0 : Math.max(0, (f - 0.25) * 1.6 - hash(si) * 0.3)) : 1; im.setVisible(g > 0.1);
         const wind = Math.sin(now / 900 + q.x * 0.05 + q.y * 0.04) * 2.6 + Math.sin(now / 370 + si) * 0.8;
         im.setTexture(this.crop(ck, lvl)).setPosition(q.x, q.y).setDepth(q.y + 1).setAngle(wind).setAlpha(.48)
-          .setScale(0.48 * (0.3 + 0.7 * Math.min(1, g)) * K, 0.48 * (0.25 + 0.75 * Math.min(1, g)) * Math.max(K, 0.8));
+          .setScale(0.48 * (0.3 + 0.7 * Math.min(1, g)) * (R / 0.55), 0.48 * (0.25 + 0.75 * Math.min(1, g)) * Math.max(R / 0.55, 0.8));
       });
     }
     if (treeKind) {
@@ -289,7 +292,7 @@ export class SiteAnimation {
       if (!v.trees.length) pts.forEach(pt => v.trees.push(this.scene.add.image(0, 0, this.patchTex(bk, pt, treeKind, 0)).setOrigin(0.5, 1)));
       const fruit = bld ? 0 : ready ? 3 : ripe > 0.66 ? 2 : ripe > 0.33 ? 1 : 0;
       pts.forEach((pt, i) => {
-        const im = v.trees[i]; const g = bld ? clamp01(f * 1.5 - hash(i + p.id) * 0.5) : 1; im.setVisible(g > 0.08);
+        const im = v.trees[i]; const g = bld ? (f < 0.5 ? 0 : clamp01((f - 0.5) * 2.4 - hash(i + p.id) * 0.4)) : 1; im.setVisible(g > 0.08);
         const sway = Math.sin(now / 1400 + i * 1.9 + p.id) * 0.9; // <=1 degree; patch stays rooted on its photo position
         im.setTexture(this.patchTex(bk, pt, treeKind, fruit)).setPosition(c0.x + pt.ox * K * 0.88, c0.y + pt.oy * K * 0.88).setDepth(c0.y + 3 + i * 0.01).setAngle(sway).setScale(K * 0.88 * (0.3 + 0.7 * g));
       });
@@ -299,32 +302,30 @@ export class SiteAnimation {
       const n = def.id === 'zoo' ? 4 : 3;
       if (!v.animals.length) for (let i = 0; i < n; i++) v.animals.push(this.scene.add.image(0, 0, this.cow(i, 0)).setOrigin(0.5, 0.95).setScale(def.id === 'zoo' ? 0.7 : 0.85));
       v.animals.forEach((a, i) => {
-        const t = now / 1000 * (0.12 + i * 0.03) + i * 2.1 + p.id; const pos = (tt: number): Pt => [p.x + 1 + Math.sin(tt) * 0.4 * K, p.y + 1 + Math.cos(tt * 0.8 + i) * 0.36 * K];
+        const t = now / 1000 * (0.12 + i * 0.03) + i * 2.1 + p.id; const pos = (tt: number): Pt => loc(p, Math.sin(tt) * 0.55, Math.cos(tt * 0.8 + i) * 0.5);
         const q = this.iso(...pos(t)), q2 = this.iso(...pos(t + 0.05)); const grazing = Math.sin(t * 2.3 + i) > 0.5;
         a.setTexture(this.cow(i, grazing ? 0 : Math.floor(now / 160) % 4)).setPosition(q.x, q.y).setDepth(q.y + 2).setFlipX(q2.x < q.x);
       });
     }
     // work paths on the plot's own rows / tree lattice
-    const nS = spots.length; const R = lat.rows, C = lat.cols;
+    const nS = spots.length;
     v.workers.forEach((l, i) => {
       let role: WorkerRole, pos: Pt, dir = 1, frame: number;
       if (ck) {
-        role = bld ? (i === 0 ? 'sow' : 'water') : ready ? 'harvest' : 'water';
-        const row = (Math.floor(now / 6000) + i * 2) % R; const ph = (now / 6000) % 1; const k = row % 2 ? 1 - ph : ph;
-        const rowV = -0.82 + 1.64 * row / (R - 1); const off = i ? 0.1 : -0.06;
-        pos = ready ? loc(p, -0.5 + i * 0.9, rowV, K) : loc(p, -0.8 + k * 1.6, rowV + off, K); dir = row % 2 ? -1 : 1;
-        if (ready) { dir = 1; role = 'harvest'; }
+        role = landCrewRole(def.id, bld, f, ready, i);
+        const row = (Math.floor(now / 6000) + i * 2) % lat.rows; const lp = cropRowPoint(lat.rows, now, i, ready);
+        pos = loc(p, lp[0], lp[1]); dir = row % 2 ? -1 : 1;
+        if (ready) dir = 1;
         frame = role === 'water' || role === 'sow' ? Math.floor(now / 110) % WK_FRAMES : Math.floor(now / 140) % WK_FRAMES;
       } else {
         // trees / herd: visit lattice spots one by one (walk 30%, work 70%)
         const leg = 4200; const n = Math.floor(now / leg) + i * 4 + p.id; const tt = (now % leg) / leg;
-        const a = spots[n % nS], b = spots[(n + 1) % nS]; const prev: Pt = loc(p, a[0] + 0.18, a[1] + 0.2, K), cur: Pt = loc(p, b[0] + 0.18, b[1] + 0.2, K);
+        const a = spots[n % nS], b = spots[(n + 1) % nS]; const prev: Pt = loc(p, ...spotVisit(a)), cur: Pt = loc(p, ...spotVisit(b));
         const walking = tt < 0.3; pos = walking ? lerp(prev, cur, ease(tt / 0.3)) : cur; dir = Math.sign((cur[0] - prev[0]) - (cur[1] - prev[1])) || 1;
-        role = herd ? 'water' : bld ? (i === 0 ? 'harvest' : 'water') : ready ? 'pick' : (i === 0 ? 'water' : 'pick');
-        if (!bld && !ready && role === 'pick') role = 'water';
+        role = landCrewRole(def.id, bld, f, ready, i);
         if (walking) role = 'walk';
         frame = Math.floor(now / (walking ? 110 : 150)) % WK_FRAMES;
-        if (herd) { pos = loc(p, 0.95, -0.5 + i * 0.6, K); role = 'water'; dir = -1; }
+        if (herd && !bld) { pos = loc(p, 0.6, -0.5 + i * 0.6); role = 'water'; dir = -1; }
       }
       const q = this.place(l, pos, role, frame, dir, i);
       if (role === 'water') this.pour(v, l, role, i, frame, q, dir < 0, now);

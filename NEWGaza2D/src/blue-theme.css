@@ -10,7 +10,7 @@
 }
 html,body,.world{background:#091d35}
 #boot{background:radial-gradient(ellipse at 30% 20%,#224f82,#0c2442 60%,#07182e);color:var(--ink)}
-.map-title,.place{color:var(--ink)}
+.place{color:var(--ink)}
 .world-side{background:linear-gradient(145deg,#142e4d,#0b1e36);border-color:#37628e}
 .district-card,.cat-item,.item,.mat{background:var(--panel-top)}
 .sheet,dialog,.city-status-card{
@@ -37,12 +37,6 @@ dialog::backdrop{background:rgba(3,12,28,.65)}
 .cat-item:hover{background:#1c3d61}
 .preview{background:radial-gradient(ellipse at 50% 80%,#344e67,#182e47)}
 .preview .ori{background:#0d2644;color:var(--ink)}
-.pin .flag{background:#163654;color:var(--ink)}
-.pin .flag .n{background:#2c5e8e;color:var(--ink)}
-.pin.locked .flag{background:rgba(15,37,62,.88);color:var(--ink-2)}
-.pin.open .flag{background:#2c639b;color:var(--ink)}
-.pin.claimed .flag,.tag.olive{background:var(--olive);color:var(--ink)}
-.pin .stem{background:#bfd5ed}
 .ladder li.claimed button{color:#89d9ac}
 .tag.gold,.dock .badge{color:var(--on-gold)}
 .big-num{color:#a9d6ff}

@@ -9,6 +9,12 @@ Requested campaign order: الزيتون، الشجاعية، التفاح، ا�
 
 **How to apply:** Migrate by district identity, preserve earned access and balances, and resolve active work in removed districts without losing or permanently reserving machines.
 
+The playable campaign is in Gaza City only, not the entire Gaza Strip.
+
+**Why:** The user explicitly corrected the selection-map scope: «أنا ألعب فقط في مدينة غزة وليس كل قطاع غزة», and requested a closer view with no overlapping interface elements.
+
+**How to apply:** Frame the selection map around the city's active neighborhoods, keep every active district reachable, and separate map labels from titles and panels. Do not add other Strip cities or change neighborhood identities to fill the map.
+
 Keep removed districts archived with their original plots and pending work, rather than deleting or renaming them into active districts.
 
 **Why:** A global fleet can still be returning from a removed district; destroying its origin loses the mission's delivery/return context and may strand paid equipment.

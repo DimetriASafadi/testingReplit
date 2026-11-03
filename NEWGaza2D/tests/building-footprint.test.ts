@@ -18,7 +18,7 @@ test('compact houses leave usable land while apartments and factories keep their
 });
 test('published four-face sprites share parcel/scale across every family', () => {
   const sprites = manifest as Record<string, { w: number; h: number; ay: number; ground?: { w: number; h: number } }>;
-  const fronts = Object.keys(sprites).filter(k => k.endsWith('_front') && !['ind_front', 'shop_front'].includes(k));
+  const fronts = Object.keys(sprites).filter(k => k.endsWith('_front') && !['ind_front', 'shop_front', 'pflag_front'].includes(k));
   fronts.push('farm_cattle');
   assert.equal(fronts.length, 56); // Six new campaign building families.
   const pending: string[] = [];
@@ -45,6 +45,13 @@ test('published four-face sprites share parcel/scale across every family', () =>
     }
   }
   assert.deepEqual(pending, []);
+});
+test('palestine_flag is the ONLY intentionally rotation-invariant building (vertical pole, round plaza)', () => {
+  const sprites = manifest as Record<string, { w: number; h: number; ay: number; ground?: { w: number; h: number } }>;
+  assert.ok(sprites.pflag_front && sprites.pflag_site, 'flag final + foundation art');
+  for (const face of ['right', 'back', 'left']) assert.equal(sprites[`pflag_${face}`], undefined, 'single shared face, not duplicate decodes');
+  assert.equal(sprites.pflag_preview, undefined, 'catalog preview with static cloth is never preloaded/rendered in the city');
+  assert.deepEqual(sprites.pflag_front.ground, { w: 196, h: 98 });
 });
 test('single-floor retail has modest roof height and furnished land in both orientations',()=>{
   for(const stem of ['foodshop','clothes','shoe','falafel','shawarma','western','cafe','kiosk']){

@@ -160,7 +160,7 @@ export class RoadAnimation {
    this.reset();this.did=d.id;this.work=this.scene.add.graphics().setDepth(-798900);this.fx=this.scene.add.graphics().setDepth(4e5);
    const max=cityLayout(d.id).extent;
     for(let i=0;i<28;i++){
-     const point=iso(...tentSpot(i,max,28,districtEnvironment(d.id).style==='coastal'));
+     const point=iso(...tentSpot(i,max,28,districtEnvironment(d.id).style==='coastal',cityLayout(d.id).roadY));
     const img=this.scene.add.image(point.x,point.y,tentTexture(this.scene,i)).setOrigin(TENT_ORIGIN.x,TENT_ORIGIN.y).setScale(.85+(i%3)*.08).setDepth(point.y);
     this.tents.push(img);
    }

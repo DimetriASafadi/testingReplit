@@ -21,6 +21,18 @@ Final gameplay durations must be stored separately from temporary testing overri
 
 **How to apply:** Do not overwrite production durations with test values or activate production timings until requested. Income never accumulates multiple payouts and restarts only on collection. Preserve completed progress and keep migration from restarting timers on each launch.
 
+As confirmed on 2026-11-03, easy pays 100% of the listed building income, medium 80%, and hard 60%. Production work durations are ×1, ×1.2 and ×1.4 respectively. Difficulty affects only income and work duration, never the community-need targets. The 30-second testing override remains active until the user requests final timings.
+
+**Why:** The user explicitly selected full income for easy and requested 20%/40% harder income/time relative to easy.
+
+**How to apply:** Use the same policy for construction, clearing and street work. Preserve acceptance of historical active-work durations when updating save validation; a new timing policy must not make an existing queued job unloadable.
+
+District replay clears that district's construction, projects, roads and active work after explicit confirmation. Keep the global wallet, materials, owned fleet and other districts; do not refund costs or repeat already-earned district/project rewards.
+
+**Why:** The user asked to restart individual districts with a different difficulty. These defaults avoid destroying shared assets or making repeated resets a source of unlimited rewards.
+
+**How to apply:** Describe the deletion and preserved assets before confirmation. Keep cancellation non-destructive and persist the selected difficulty and replay identity across reopening.
+
 Neighborhood completion should award its one-time reward and show the celebration when reconstruction reaches completion, not only after pressing handover.
 
 **Why:** The user specifically asked for the completion screen followed by an animated reward. Handover still serves to move to the next district.
@@ -45,8 +57,36 @@ Any newly requested object that needs artwork must receive appropriate bespoke a
 
 **How to apply:** Audit both construction and completed states, catalog/project previews and scene mappings; generate missing professional sprites consistent with the game's accepted identity and integrate them into gameplay. Existing high-quality matching artwork may be retained; never silently fall back to an industrial building for an unknown project.
 
+Every building must visibly construct the selected building itself, with a consistent footprint and chosen orientation through handover, rather than starting as a different building.
+
+**Why:** The user explicitly reported that some construction animations begin with another building's image and requested an audit of all buildings.
+
+**How to apply:** Compare beginning, intermediate and completed stages across all catalog types and faces. Foundations, frames and props may be unfinished, but must not introduce another recognizable building or a layout jump at completion.
+
+Agricultural land preparation must visibly be agriculture: soil clearing, ploughing, sowing or planting, irrigation and growth. Tree plots and other planted land must not begin as a building site.
+
+**Why:** The user repeated that farms still looked like building construction after the general staging update, explicitly requesting «زراعة حراثة تحضير الأرض».
+
+**How to apply:** Audit both the baked stage image and the live crew/tool animation, including the first frame. Avoid concrete slabs, rebar, scaffolds, cranes and construction-material piles on planted land; reserve harvest actions for completed crops.
+
 The user requested hiding payment/purchase options in monetization interfaces in favor of watching ads.
 
 **Why:** This replaces the previous direction to expose future cash-purchase offers.
 
 **How to apply:** Do not remove ordinary coin purchases of equipment/buildings or invent successful ad views when no provider is connected.
+
+## Buildable flagpole and automatic project completion
+
+The Palestinian flagpole is a public-services building the player can place on any suitable city plot. Keep its district project as a milestone, without a separate start button: completing the first placed flagpole completes that district's project. Additional flagpoles must not repeat the project reward.
+
+**Why:** The user explicitly changed the flag from an independently started exterior project to a player-placed building that also fulfills the existing project.
+
+**How to apply:** Use the actual flagpole's construction completion, including offline completion and acceleration. Never complete the milestone at placement time or from a separate project timer, and do not render an extra automatic flagpole outside the city.
+
+## Junction-only street lighting
+
+Streetlight poles belong only at actual road junctions, arranged regularly at curb corners rather than randomly or along mid-street spans. Neither poles nor lights appear before the district electricity project is complete.
+
+**Why:** The user explicitly replaced progressive installation during construction with completion-only visibility, and asked for an engineered junction-only distribution.
+
+**How to apply:** Keep positions deterministic, outside traffic and door approaches, and derive visibility from the saved electricity completion state. Do not use an elapsed project timer alone to reveal lights.

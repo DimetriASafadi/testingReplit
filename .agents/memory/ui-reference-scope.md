@@ -88,3 +88,15 @@ For the standalone 2D game, menus and windows should use dark navy-blue surfaces
 **Why:** المستخدم حدّد هذه المؤشرات في صور القوائم وطلب تحويلها إلى الأخضر؛ اللون الأخضر وحده لا يعني اكتمال الشرط.
 
 **How to apply:** استخدم أخضر هادئًا للشروط غير المكتملة وأخضر أوضح مع علامة التأكيد للمكتملة، دون تغيير شروط التقدم أو تحويل خلفيات القوائم إلى الأخضر.
+
+Before buying a building, players must see written names and numeric values for its community-needs contributions, not merely unlabeled icons or screen-reader descriptions.
+
+**Why:** The user wants purposeful building choices and explicitly asked to know each residence's capacity and what food and other buildings contribute before construction.
+
+**How to apply:** Preserve readable contribution labels on catalog cards and selected-building statistics. Keep residential capacity, jobs, food, leisure and public services distinct from financial income, and derive displayed quantities from the actual gameplay benefits.
+
+شريط تقدم الحي له خلفية شفافة بلون أزرق داكن، وتعبئة خضراء، وصندوق هدية عند نهاية مسار التقدم، بألوان هوية اللعبة.
+
+**Why:** المستخدم طلب هذه العناصر تحديدًا بعد معاينة الشريط الذهبي السابق، وليس تغييرًا في طريقة حساب إنجاز الحي.
+
+**How to apply:** حافظ على وضوح النسبة فوق الخريطة، وحركة تعبئة هادئة، وهدية واضحة دون تحويلها إلى مكافأة إضافية أو تغيير شروط الاستلام. راجع مساحة الهاتف والوضع الأفقي مع بقية عدادات الواجهة.

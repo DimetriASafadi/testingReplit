@@ -7,6 +7,7 @@ import { roadsFor, streetFor } from './roads';
 import { isDifficulty, PAVER_COST } from './economy';
 import { WHEEL_COOLDOWN, WHEEL_PRIZES } from './rewards';
 import { isAdPlacement } from './ads/config';
+import { validClearingDuration } from './construction-rules';
 
 /** Reject damaged domain data; leave the original storage entry untouched. */
 export function validateSave(value: unknown): asserts value is GameState {
@@ -17,6 +18,7 @@ export function validateSave(value: unknown): asserts value is GameState {
   require(s.version === 1 && integer(s.coins) && integer(s.lastSeen) && integer(s.sequence));
   require(s.gems === undefined || integer(s.gems));
   require(s.expansionVersion===undefined || s.expansionVersion===1);
+  require(s.flagBuildingVersion===undefined || s.flagBuildingVersion===1);
   require(s.reconstructionVersion===undefined || s.reconstructionVersion===1);
   require(s.timerProfile===undefined || ['normal','minute-test','test-30s','production-v2'].includes(s.timerProfile));
   require(s.exchanges===undefined || (Array.isArray(s.exchanges)&&s.exchanges.every(x=>typeof x==='string'&&x.length>=8&&x.length<=100)&&new Set(s.exchanges).size===s.exchanges.length));
@@ -61,6 +63,8 @@ export function validateSave(value: unknown): asserts value is GameState {
     require(d.difficultyChosen===undefined || typeof d.difficultyChosen==='boolean');
     require(d.celebrated===undefined || typeof d.celebrated==='boolean');
     require(d.completionRewarded===undefined || typeof d.completionRewarded==='boolean');
+    require(d.restartCount===undefined || Number.isSafeInteger(d.restartCount) && d.restartCount>=0);
+    require(d.replayRewardClaimed===undefined || typeof d.replayRewardClaimed==='boolean');
     const roadIds=new Set(roadsFor(d.id).map(r=>r.id));
     if(d.pavedRoads!==undefined)require(Array.isArray(d.pavedRoads)&&new Set(d.pavedRoads).size===d.pavedRoads.length&&d.pavedRoads.every(id=>roadIds.has(id)));
     if(d.roadWorks!==undefined){
@@ -86,7 +90,7 @@ export function validateSave(value: unknown): asserts value is GameState {
     if (!legacy) require([cityLayout(d.id), cityLayout(d.id,1)].some(layout =>
       d.plots.every((p,j) => p && p.x === layout.cells[j].x && p.y === layout.cells[j].y)));
     for (const [j,p] of d.plots.entries()) {
-      require(p.incomeFactor===undefined || [1,.7,.45,.25].includes(p.incomeFactor));
+      require(p.incomeFactor===undefined || [1,.7,.45,.25,.56,.42,.8,.6].includes(p.incomeFactor));
       require(p.accelerated === undefined || typeof p.accelerated === 'boolean');
       require(p && p.id === j && (legacy
         ? p.layoutId === undefined && p.x === (j % 8) * 2 && p.y === Math.floor(j / 8) * 2
@@ -145,7 +149,7 @@ export function validateSave(value: unknown): asserts value is GameState {
     require(team.every(u => u!.depotIds?.[d!.id] === undefined || u!.depotIds[d!.id] === (j.recyclingPlotId ?? j.originPlotId) ||
       (u!.kind !== 'truck' && j.toolsReturnEnd !== undefined && s.lastSeen >= j.toolsReturnEnd)));
     require([j.start,j.arrival,j.workEnd,j.returnEnd,j.value].every(integer));
-    require(j.start <= s.lastSeen && j.start < j.arrival && [30000,60000,69000,78000,120000,138000,156000,180000,207000,234000].includes(j.workEnd - j.arrival) && j.returnEnd > j.workEnd);
+    require(j.start <= s.lastSeen && j.start < j.arrival && validClearingDuration(j.workEnd - j.arrival) && j.returnEnd > j.workEnd);
     require(j.departureAt === undefined || (integer(j.departureAt) && j.departureAt >= j.start && j.departureAt < j.arrival));
     require(j.returnStartAt === undefined || (integer(j.returnStartAt) && j.returnStartAt >= j.workEnd && j.returnStartAt < j.returnEnd));
     require(typeof j.cleared === 'boolean' && (j.cleared || d!.plots[j.plotId].status === 'rubble'));

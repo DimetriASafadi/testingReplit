@@ -9,6 +9,9 @@ const COMPACT: Record<string, Readonly<BuildingFootprint>> = {
   house: { factor: .78, yard: 'garden' },
   villa: { factor: .84, yard: 'garden' },
   tourist: { factor: .84, yard: 'garden' },
+  // Gaza 3-storey family apartment: physically calibrated narrow core + its own
+  // walled entry yard; the rest of the parcel is a residential paved garden court.
+  trad: { factor: .84, yard: 'garden' },
   kiosk: { factor: .62, yard: 'patio' },
   wood: { factor: .78, yard: 'service' }, hshop: { factor: .64, yard: 'patio' },
   foodshop: { factor: .64, yard: 'patio' },
@@ -60,7 +63,10 @@ const LAND_COVERAGE: Record<string,number> = {
   palms:.82, corn:.82, trees:.82, orn:.82, grapes:.82,
   western:.66, luxury:.74, cafe:.56,
   tower:.92,
-  water:.76, glass:.72, cement:.76, steel:.74, asphalt:.72,
+  // walled desalination parcel reaches the kerb like farmland
+  // Civic flag plaza (tools/pack_flag.py): paved square reaches the kerb like farmland.
+  pflag:.82,
+  water:.82, glass:.72, cement:.76, steel:.74, asphalt:.72,
 };
 const stemOf = (key:string) => key === 'farm_cattle' ? 'cattle' : key.replace(/_(front|back|right|left)$/, '');
 /** Public/pure dimensions also used to test every catalog family's parcel fit.

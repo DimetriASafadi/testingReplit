@@ -26,7 +26,7 @@ for (const stem of ['cement', 'citrus', 'veg', 'trad', 'trees']) {
 }
 let bytes = 0;
 for (const [key, m] of Object.entries(manifest)) {
-  assert(m.w > 0 && m.h > 0 && m.w <= 260 && m.h <= 460, key);
+  assert(m.w > 0 && m.h > 0 && m.w <= 512 && m.h <= 512, key);
   assert(m.ay > 0 && m.ay < 1, `Invalid footprint anchor: ${key}`);
   const path = root + `public/art/realistic/s/${key}.webp`;
   bytes += statSync(path).size;

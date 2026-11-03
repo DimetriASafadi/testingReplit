@@ -32,7 +32,7 @@ test('construction, projects and income all use the 30-second testing profile', 
       store.tick(p.incomeAt + 30000);
       const coins = store.state.coins;
       store.dispatch({ type: 'collectBuilding', plotId: p.id });
-      assert.equal(store.state.coins - coins, Math.floor(b.income*.7));
+      assert.equal(store.state.coins - coins, b.income);
     }
     validateSave(store.state);
   }
@@ -42,6 +42,14 @@ test('construction, projects and income all use the 30-second testing profile', 
       assert.equal(activityDuration(def.duration * 1000), 30000);
       if (def.period) assert.equal(activityDuration(def.period * 1000), 30000);
       if (finale) continue; // Coastal catalog uses the same centralized override.
+      if (def.id === 'flag') {
+        const plot = d.plots.find(p => p.status === 'empty')!;
+        store.dispatch({ type: 'place', plotId: plot.id, buildingId: 'palestine_flag', orientation: 0 });
+        assert.equal(plot.endsAt - plot.startedAt, 30000);
+        store.tick(plot.endsAt);
+        assert.equal(d.projects.find(p => p.id === 'flag')!.status, 'complete');
+        continue;
+      }
       store.dispatch({ type: 'project', projectId: def.id });
       const p = d.projects.find(x => x.id === def.id)!;
       assert.equal(p.endsAt - p.startedAt, 30000);
@@ -101,7 +109,7 @@ test('existing counters retain deadlines and earned income without resetting on 
   assert.equal(mp.endsAt - now, 29750);
   const coins = migrated.state.coins;
   migrated.dispatch({ type: 'collectBuilding', plotId: 0 });
-  assert.equal(migrated.state.coins - coins, Math.floor(building('food_shop').income*.7));
+  assert.equal(migrated.state.coins - coins, building('food_shop').income);
   const reloaded = new GameStore(storage, now + 1000);
   assert.equal(reloaded.state.districts[0].projects.find(p => p.id === 'water')!.endsAt, mp.endsAt);
   validateSave(reloaded.state);

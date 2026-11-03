@@ -1,7 +1,7 @@
 import { BUILDINGS } from './catalog';
 import type { DistrictState } from './model';
 
-/** Independent, fixed district targets: population never raises demand.
+/** Required, fixed district targets: population never raises demand.
  * Only the public-services target changes, from the residential BUILDING count. */
 export const NEED_TARGETS=Object.freeze({housing:15000,jobs:2500,food:1000,leisure:1000});
 export interface BuildingBenefits{residents:number;jobs:number;food:number;leisure:number;services:number}
@@ -24,6 +24,7 @@ const BENEFITS=new Map(BUILDINGS.map(b=>{
     services:b.category==='services'||b.id==='municipality'||b.id==='water_treatment'?1:0,
   };
   if(b.id==='protective_trees'||b.id==='ornamental_trees'){v.jobs=15;v.leisure=35;}
+  if(b.id==='palestine_flag'){v.jobs=0;v.services=1;}
   if(b.id==='sports_club')v.leisure=160;
   if(b.id==='recreation_park'||b.id==='zoo')v.leisure=200;
   if(b.id==='toy_shop')v.leisure=60;
@@ -36,6 +37,8 @@ export interface NeedMeter{value:number;target:number;percent:number}
 export interface CommunityNeeds{
   housing:NeedMeter;jobs:NeedMeter;services:NeedMeter;food:NeedMeter;leisure:NeedMeter;residentialBuildings:number;
 }
+export const NEED_KEYS = ['housing','jobs','services','food','leisure'] as const;
+export const needsSatisfied = (needs: CommunityNeeds) => NEED_KEYS.every(k => needs[k].value >= needs[k].target);
 const meter=(value:number,target:number):NeedMeter=>({value,target,percent:target?Math.min(100,Math.max(0,value/target*100)):100});
 export function districtNeeds(d:DistrictState):CommunityNeeds{
   let residents=0,jobs=0,food=0,leisure=0,services=0,residentialBuildings=0;

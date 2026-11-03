@@ -59,7 +59,7 @@ test('legacy expansion retains money, buildings, job deadlines, equipment and ea
   for (let i=0;i<64;i++) {
     const { x:_,y:__,layoutId:___,...p } = store.state.districts[0].plots[i];
     const { x:____,y:_____,...previous } = old.districts[0].plots[i];
-    assert.deepEqual(p,previous);
+    assert.deepEqual(p,{...previous,...(p.status==='built'||p.status==='building'?{incomeFactor:.8}:{})});
   }
   assert.equal(store.state.districts[0].plots[143].status,'rubble');
   const reloaded = new GameStore(storage,now);
@@ -70,7 +70,7 @@ test('legacy expansion retains money, buildings, job deadlines, equipment and ea
 
 test('expanded progress requires rebuilt parcels and validates new edge plots', () => {
   const s=newGame(100000),d=s.districts[0];
-  assert.ok(districtProgress(d)<2);
+  assert.ok(districtProgress(d)<6); // No current services demand contributes one satisfied need.
   for(const p of d.plots) p.status='empty';
   for(const p of d.projects) p.status='complete';
   assert.ok(districtProgress(d)<100);

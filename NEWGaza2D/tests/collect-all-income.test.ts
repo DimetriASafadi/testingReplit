@@ -9,10 +9,59 @@ import { validateSave } from '../src/save';
 import { buildingIncomeDetails } from '../src/building-income';
 import { buildingAccruedIncome } from '../src/building-disposal';
 
+test('factory, farm, commercial and leisure payouts stay within their new base ranges', () => {
+  const groups = [
+    { ids: ['glass','cement','steel','asphalt','food_factory','water_treatment','wood_factory','drinks_factory','juice_factory','recycling'], min: 900, max: 1200 },
+    { ids: ['wheat','citrus','olive','vegetables','strawberry','cattle','palms','corn','grapes'], min: 200, max: 400 },
+    { ids: ['food_shop','clothes_shop','shoe_shop','traditional_mall','modern_mall','zoo','falafel','shawarma','western_food','luxury_restaurant','cafe','snack_kiosk','sports_club','recreation_park','household_shop','supermarket','toy_shop','juice_shop'], min: 300, max: 500 },
+  ];
+  for (const group of groups) {
+    const values = group.ids.map(id => building(id).income);
+    assert.equal(Math.min(...values), group.min);
+    assert.equal(Math.max(...values), group.max);
+    assert.ok(values.every(value => value >= group.min && value <= group.max));
+  }
+  for (const id of ['protective_trees','ornamental_trees','school','hospital','mosque','church','palestine_flag','municipality','work','equipment_store']) {
+    assert.equal(building(id).income, 0, `${id} remains non-income-generating`);
+  }
+});
+
 class Storage {
   value: string | null = null;
   getItem() { return this.value; }
   setItem(_key: string, value: string) { this.value = value; }
+}
+for(const testMode of [true,false]){
+  test(`desalination income survives reload, waits for collection, and never accumulates cycles (${testMode?'test':'final'} timers)`,()=>{
+    setMinuteTestTimers(testMode);
+    const now=Date.now()+600000,storage=new Storage(),store=new GameStore(storage,now);
+    store.dispatch({type:'enter',districtId:'zeitoun'});
+    const d=store.state.districts[0],p=d.plots[0],def=building('water_treatment'),period=buildingIncomePeriod();
+    assert.equal(def.name,'محطة تحلية المياه');
+    assert.ok(def.income>0);
+    assert.equal(projects(false).find(p=>p.id==='water')!.income,0,'network remains distinct from the revenue-producing plant');
+    Object.assign(p,{status:'building',buildingId:def.id,startedAt:now,endsAt:now+period,incomeAt:0});
+    assert.equal(buildingIncomeDetails(p,now+period*100).amount,0,'no income during construction');
+    Object.assign(p,{status:'built',startedAt:now-period*200,endsAt:now-period*199,
+      incomeAt:now-period*100,incomeFactor:.8});
+    const payout=Math.floor(def.income*.8);
+    assert.equal(buildingIncomeDetails(p,now).amount,payout);
+    assert.equal(buildingIncomeDetails(p,now+period*100).amount,payout);
+    storage.setItem('newgaza2d-save-v1',JSON.stringify(store.state));
+    const restored=new GameStore(storage,now),coins=restored.state.coins;
+    assert.equal(districtIncome(restored.state.districts[0],now).total,payout);
+    restored.dispatch({type:'collectBuilding',plotId:p.id});
+    assert.equal(restored.state.coins,coins+payout);
+    assert.throws(()=>restored.dispatch({type:'collectBuilding',plotId:p.id}),/يجهز الدخل/);
+    const again=new GameStore(storage,now);
+    assert.equal(buildingIncomeDetails(again.state.districts[0].plots[0],now).nextAt,now+period);
+    again.tick(now+period-1);
+    assert.equal(districtIncome(again.state.districts[0],again.state.lastSeen).total,0);
+    again.tick(now+period);
+    again.dispatch({type:'collectAllIncome'});
+    assert.equal(again.state.coins,coins+payout*2);
+    validateSave(again.state);
+  });
 }
 for (const testMode of [true, false]) {
   test(`displayed building payout equals single, bulk and disposal calculation (${testMode ? 'minute' : 'normal'})`, () => {
@@ -35,7 +84,7 @@ for (const testMode of [true, false]) {
     assert.equal(buildingIncomeDetails(plot, now).amount, 0);
     assert.equal(buildingIncomeDetails(plot, now).nextAt, now + period);
     assert.equal(buildingIncomeDetails(plot, now + period - 1).amount, 0);
-    assert.equal(buildingIncomeDetails(plot, now + period).amount, Math.floor(shown.perPeriod*.45));
+    assert.equal(buildingIncomeDetails(plot, now + period).amount, Math.floor(shown.perPeriod*.8));
     assert.equal(buildingIncomeDetails({ ...plot, status: 'building' }, now + period).amount, 0);
     validateSave(store.state);
   });
@@ -88,11 +137,11 @@ for (const testMode of [true, false]) {
 }
 test('only economic producers earn income; saved homes cannot pay through any collection path', () => {
   const producers = [
-    'glass','cement','steel','asphalt','food_factory',
+    'glass','cement','steel','asphalt','food_factory','water_treatment','recycling',
     'wheat','citrus','olive','vegetables','strawberry','cattle','palms','corn',
     'food_shop','clothes_shop','shoe_shop','traditional_mall','modern_mall',
     'falafel','shawarma','western_food','luxury_restaurant','cafe','snack_kiosk',
-    'sports_club','recreation_park','wood_factory','household_shop',
+    'sports_club','recreation_park','wood_factory','household_shop','zoo',
     'supermarket','toy_shop','juice_shop','drinks_factory','juice_factory','grapes',
   ];
   assert.deepEqual(BUILDINGS.filter(b => b.income > 0).map(b => b.id).sort(), producers.sort());

@@ -10,6 +10,18 @@ Each building's entire parcel should be professionally landscaped for its purpos
 
 **How to apply:** Treat the surroundings as part of each building's art, preserving functional entrances and street access. This is requested direction, not a statement that all art has been implemented.
 
+The neighborhood **project park** should be a large landscaped destination outside the buildable grid, not a small ornamental-tree parcel. Water, sewer, electricity and the flagpole must each have recognizable project-specific artwork and construction animation.
+
+**Why:** The user explicitly distinguished the project park from ordinary building plots and asked for a substantial park with varied life inside it, appropriately spaced projects, and bespoke construction rather than unrelated buildings.
+
+**How to apply:** Keep the park expansion outside residential parcels and out of the sea; coordinate all project footprints, ground perspective and construction states. Preserve the separate catalog recreation-park building and keep animation pools bounded for phones.
+
+شبكة المياه ومحطة التحلية شيئان مختلفان بالشكل وبأنيميشن البناء؛ محطة التحلية تحقق دخلًا. شكل المحطة مستوحى من مبنى محطة تحلية حقيقية في غزة، وتملأ ساحتها بعناصر تناسب التحلية لا أحواض الصرف.
+
+**Why:** المستخدم أوضح «الإثنين شبكة المياه ومحطة التحلية مختلفتين بالشكل والانيميشن ومحطة التحلية يكون هناك عائد منها».
+
+**How to apply:** لا تستخدم نفس المبنى والمراحل لكلا الكيانين، ولا تضف دخلًا لشبكة المياه تلقائيًا عند تعديل دخل المحطة. حافظ على جمع دفعة واحدة فقط وعلى المؤقتات التجريبية المعتمدة.
+
 District completion must not reach 100% while any buildable parcel remains empty or unfinished. The requested street system lets players pave individual roughly parcel-length segments using a paving machine departing from an asphalt factory. Completion triggers fireworks; claiming moves directly into the next district.
 
 **Why:** The user wants full reconstruction, not merely rubble removal, to define completion.

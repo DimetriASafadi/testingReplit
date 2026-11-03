@@ -1,5 +1,6 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { meetNeeds } from './needs-fixture';
 import { GameStore, newGame, SAVE_KEY, UPGRADE_BACKUP_KEY, districtComplete } from '../src/engine';
 import { building, legacyProjects, projects, DISTRICTS } from '../src/catalog';
 import { validateSave } from '../src/save';
@@ -105,6 +106,7 @@ test('completed neighborhoods reward automatically once and claiming only unlock
   const {store,storage,d}=fixture();
   for(const p of d.plots)p.status='built';
   for(const p of d.projects){p.status='complete';p.gemRewarded=true;}
+  meetNeeds(d);
   d.pavedRoads=roadsFor(d.id).map(r=>r.id);
   assert.ok(districtComplete(d));const coins=store.state.coins;
   store.tick(store.state.lastSeen);
@@ -125,7 +127,7 @@ test('test work is 30 seconds for every difficulty; production configuration ret
   assert.equal(projects().find(p=>p.id==='power')!.duration,18000);
   assert.equal(projects().find(p=>p.id==='flag')!.duration,14400);
   setTestTimers(false);assert.equal(buildingIncomePeriod(),600000);
-  d.difficulty='hard';assert.equal(actualWorkDuration(d,STREET_WORK_MS),624000);
+  d.difficulty='hard';assert.equal(actualWorkDuration(d,STREET_WORK_MS),672000);
   assert.equal(FINAL_TIMING.wheelMs,7200000);
   for(const finale of [false,true]){
     const defs=projects(finale);assert.equal(defs.length,7);
@@ -143,6 +145,7 @@ test('old clearing and paving timelines retain the current stage and uncompresse
     const before=paving?d.roadWorks![0]:store.state.jobs[0];
     const now=before.arrival+5000;
     store.tick(now);
+    validateSave(JSON.parse(storage.getItem(SAVE_KEY)!));
     setTestTimers(true);const loaded=new GameStore(storage,now);
     if(paving) {
       const w=loaded.state.districts[0].roadWorks![0],p=w.preparation!;

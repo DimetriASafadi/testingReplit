@@ -3,6 +3,8 @@ import { setMinuteTestTimers } from '../src/game-timing';
 setMinuteTestTimers(false);
 beforeEach(()=>setMinuteTestTimers(false));
 import assert from 'node:assert/strict';
+import { meetNeeds, completionBuilding } from './needs-fixture';
+import { districtIncome } from '../src/district-income';
 import { GameStore, newGame, rubbleYield, SAVE_KEY } from '../src/engine';
 import { BUILDINGS, DISTRICTS, LEGACY_DISTRICTS, projects } from '../src/catalog';
 import { cityLayout } from '../src/city-layout';
@@ -89,6 +91,7 @@ test('district gem reward is granted only on explicit first claim', () => {
   for (const p of d.plots) p.status = 'built';
   d.pavedRoads=roadsFor(d.id).map(r=>r.id);
   for (const p of d.projects) { p.status = 'complete'; p.gemRewarded = true; }
+  meetNeeds(d);
   store.dispatch({ type: 'claim' });
   assert.equal(store.state.gems, DISTRICT_GEMS);
   store.dispatch({type:'enter',districtId:d.id});
@@ -111,6 +114,113 @@ class MemoryStorage {
   getItem(k:string) { return this.data.get(k) ?? null }
   setItem(k:string,v:string) { this.data.set(k,v) }
 }
+
+function flagFixture() {
+  const now = Date.now() + 1000000, saved = newGame(now), storage = new MemoryStorage();
+  saved.currentDistrict = saved.districts[0].id;
+  saved.districts[0].difficultyChosen = true;
+  saved.gems = 20;
+  storage.setItem(SAVE_KEY, JSON.stringify(saved));
+  return { now, saved, storage };
+}
+const flagProject = (s: GameStore) => s.state.districts[0].projects.find(p => p.id === 'flag')!;
+
+test('flag: public-service catalog building has the original price and no income', () => {
+  const def = building('palestine_flag');
+  assert.equal(def.category, 'services');
+  assert.equal(def.cost, projects(false).find(p => p.id === 'flag')!.cost);
+  assert.equal(def.duration, 4 * 60 * 60);
+  assert.equal(def.income, 0);
+});
+test('flag: manual project start is rejected without charging coins or gems', () => {
+  const { storage, now } = flagFixture(), store = new GameStore(storage, now);
+  const coins = store.state.coins, gems = store.state.gems;
+  assert.throws(() => store.dispatch({ type: 'project', projectId: 'flag' }), /الخدمات العامة/);
+  assert.equal(store.state.coins, coins); assert.equal(store.state.gems, gems);
+  assert.equal(flagProject(store).status, 'idle');
+});
+test('flag: only a finished placed flag completes the project, not its construction start', () => {
+  const { storage, now } = flagFixture(), store = new GameStore(storage, now);
+  const plot = store.state.districts[0].plots.find(p => p.status === 'empty')!;
+  const coins = store.state.coins, gems = store.state.gems;
+  store.dispatch({ type: 'place', plotId: plot.id, buildingId: 'palestine_flag', orientation: 2 });
+  assert.equal(store.state.coins, coins - building('palestine_flag').cost);
+  assert.equal(flagProject(store).status, 'idle');
+  store.tick(plot.endsAt - 1);
+  assert.equal(flagProject(store).status, 'idle'); assert.equal(store.state.gems, gems);
+  store.tick(plot.endsAt);
+  assert.equal(flagProject(store).status, 'complete');
+  assert.equal(store.state.gems, gems + PROJECT_GEMS);
+  assert.equal(store.state.districts[1].projects.find(p => p.id === 'flag')!.status, 'idle');
+  validateSave(store.state);
+});
+test('flag: additional flags, repeated ticks, and reload never duplicate the project gem', () => {
+  const { storage, now } = flagFixture(), store = new GameStore(storage, now);
+  const plots = store.state.districts[0].plots.filter(p => p.status === 'empty').slice(0, 2);
+  for (const p of plots) store.dispatch({ type: 'place', plotId: p.id, buildingId: 'palestine_flag', orientation: 0 });
+  const end = Math.max(...plots.map(p => p.endsAt));
+  store.tick(end); store.tick(end + 10000);
+  assert.equal(store.state.gems, 20 + PROJECT_GEMS);
+  assert.equal(new GameStore(storage, end + 20000).state.gems, 20 + PROJECT_GEMS);
+});
+test('flag: offline construction completion settles the same project and reward once', () => {
+  const { storage, now } = flagFixture(), store = new GameStore(storage, now);
+  const plot = store.state.districts[0].plots.find(p => p.status === 'empty')!;
+  store.dispatch({ type: 'place', plotId: plot.id, buildingId: 'palestine_flag', orientation: 3 });
+  const reloaded = new GameStore(storage, plot.endsAt + 1000);
+  assert.equal(flagProject(reloaded).status, 'complete');
+  assert.equal(reloaded.state.gems, 20 + PROJECT_GEMS);
+  assert.equal(new GameStore(storage, plot.endsAt + 2000).state.gems, 20 + PROJECT_GEMS);
+});
+test('flag: demolition before completion cannot complete the project', () => {
+  const { storage, now } = flagFixture(), store = new GameStore(storage, now);
+  const plot = store.state.districts[0].plots.find(p => p.status === 'empty')!;
+  store.dispatch({ type: 'place', plotId: plot.id, buildingId: 'palestine_flag', orientation: 1 });
+  const end = plot.endsAt;
+  store.dispatch({ type: 'removeBuilding', plotId: plot.id });
+  store.tick(end + 1);
+  assert.equal(flagProject(store).status, 'idle'); assert.equal(store.state.gems, 20);
+});
+test('flag: building acceleration completes the project only at the adjusted deadline', () => {
+  const { storage, now } = flagFixture(), store = new GameStore(storage, now);
+  const plot = store.state.districts[0].plots.find(p => p.status === 'empty')!;
+  store.dispatch({ type: 'place', plotId: plot.id, buildingId: 'palestine_flag', orientation: 0, accelerate: true });
+  assert.equal(store.state.gems, 20 - HALF_TIME_GEMS);
+  store.tick(plot.endsAt - 1); assert.equal(flagProject(store).status, 'idle');
+  store.tick(plot.endsAt);
+  assert.equal(flagProject(store).status, 'complete');
+  assert.equal(store.state.gems, 20 - HALF_TIME_GEMS + PROJECT_GEMS);
+});
+test('flag: a standalone expired project timer cannot finish the placement objective', () => {
+  const { storage, now, saved } = flagFixture();
+  Object.assign(saved.districts[0].projects.find(p => p.id === 'flag')!, { status: 'building', startedAt: now, endsAt: now + 100 });
+  storage.setItem(SAVE_KEY, JSON.stringify(saved));
+  const store = new GameStore(storage, now);
+  store.tick(now + 10000);
+  assert.notEqual(flagProject(store).status, 'complete'); assert.equal(store.state.gems, 20);
+});
+test('flag: migrating an old active flag timer refunds its price once and requires a placed flag', () => {
+  const { storage, now, saved } = flagFixture();
+  delete saved.flagBuildingVersion;
+  Object.assign(saved.districts[0].projects.find(p => p.id === 'flag')!, { status: 'building', startedAt: now, endsAt: now + 30000 });
+  storage.setItem(SAVE_KEY, JSON.stringify(saved));
+  const store = new GameStore(storage, now), price = projects(false).find(p => p.id === 'flag')!.cost;
+  assert.equal(store.state.flagBuildingVersion, 1);
+  assert.equal(store.state.coins, saved.coins + price);
+  assert.equal(flagProject(store).status, 'idle');
+  const reloaded = new GameStore(storage, now + 60000);
+  assert.equal(reloaded.state.coins, saved.coins + price);
+  assert.equal(flagProject(reloaded).status, 'idle'); assert.equal(reloaded.state.gems, 20);
+});
+test('flag: previously earned completion survives migration without a second gem', () => {
+  const { storage, now, saved } = flagFixture();
+  delete saved.flagBuildingVersion;
+  Object.assign(saved.districts[0].projects.find(p => p.id === 'flag')!, { status: 'complete', gemRewarded: true });
+  storage.setItem(SAVE_KEY, JSON.stringify(saved));
+  const store = new GameStore(storage, now);
+  assert.equal(flagProject(store).status, 'complete');
+  assert.equal(store.state.gems, 20);
+});
 test('overview zoom fits a large district on phones and survives save/reload below the old limit', () => {
   for (const [width,height,insets] of [
     [390,844,{top:112,right:14,bottom:112,left:14}],
@@ -238,11 +348,11 @@ test('disposal requires explicit income collection, rejects changed targets and 
     assert.equal(store.state.coins,before);
     store.dispatch({type:'collectBuilding',plotId:0});
     store.dispatch({type,plotId:0});
-    assert.equal(store.state.coins,before+Math.floor(def.income*.7)+(type==='sellBuilding'?Math.floor(def.cost/2):0));
+    assert.equal(store.state.coins,before+def.income+(type==='sellBuilding'?Math.floor(def.cost/2):0));
     assert.equal(JSON.stringify(store.state.districts[0].plots[1]),unrelated);
     store.tick(store.state.lastSeen+7200000);
     assert.equal(new GameStore(storage,store.state.lastSeen).state.coins,store.state.coins);
-    assert.equal(store.state.coins,before+Math.floor(def.income*.7)+(type==='sellBuilding'?Math.floor(def.cost/2):0));
+    assert.equal(store.state.coins,before+def.income+(type==='sellBuilding'?Math.floor(def.cost/2):0));
     const rubble=store.state.districts[0].plots.find(p=>p.status==='rubble')!;
     assert.throws(()=>store.dispatch({type,plotId:rubble.id}),/للمباني فقط/);
   }
@@ -616,6 +726,7 @@ test('district equipment retains its owned home rather than duplicating capacity
   for (const p of first.plots) p.status = 'built';
   first.pavedRoads=roadsFor(first.id).map(r=>r.id);
   for (const p of first.projects) p.status = 'complete';
+  meetNeeds(first);
   store.dispatch({ type:'claim' });
   store.dispatch({ type:'enter', districtId:store.state.districts[1].id });
   store.dispatch({ type:'place', plotId:0, buildingId:'recycling', orientation:0 });
@@ -705,7 +816,7 @@ test('all catalog entries support building and income, costs use money only', ()
     store.tick(store.state.districts[0].plots[0].endsAt+3600000);
     if(def.income) {
       store.dispatch({type:'collectBuilding',plotId:0});
-      assert.equal(store.state.coins,1000000-def.cost+Math.floor(def.income*.7));
+      assert.equal(store.state.coins,1000000-def.cost+def.income);
       assert.throws(()=>store.dispatch({type:'collectBuilding',plotId:0}));
     }
     validateSave(store.state);
@@ -781,6 +892,7 @@ test('district completion reward only once, ordered unlocking, finale present', 
   for(const p of d.plots)p.status='built';
   d.pavedRoads=roadsFor(d.id).map(r=>r.id);
   for(const p of d.projects)p.status='complete';
+  meetNeeds(d);
   store.dispatch({type:'claim'});
   assert.equal(store.state.coins,1100000);
   assert.equal(store.state.districts[1].unlocked,true);
@@ -878,6 +990,12 @@ test('complete fourteen-district campaign via real actions and timers, hourly tr
     }
     store.dispatch({type:'sell'});
     for(const def of projects(district.id==='rashid')) {
+      if (def.id === 'flag') {
+        const plot = store.state.districts[i].plots.find(p => p.status === 'empty')!;
+        store.dispatch({ type: 'place', plotId: plot.id, buildingId: 'palestine_flag', orientation: 0 });
+        store.tick(plot.endsAt);
+        continue;
+      }
       store.dispatch({type:'project',projectId:def.id});
       const p=store.state.districts[i].projects.find(p=>p.id===def.id)!;
       store.tick(p.endsAt);
@@ -892,7 +1010,8 @@ test('complete fourteen-district campaign via real actions and timers, hourly tr
     }
     // The old clearing campaign now also requires rebuilt parcels and local roads.
     for(const p of store.state.districts[i].plots.filter(p=>p.status==='empty')){
-      store.dispatch({type:'place',plotId:p.id,buildingId:'wheat',orientation:0});store.tick(p.endsAt);
+      store.dispatch({type:'place',plotId:p.id,buildingId:completionBuilding(p.id),orientation:0});store.tick(p.endsAt);
+      if(districtIncome(store.state.districts[i],store.state.lastSeen).total>0)store.dispatch({type:'collectAllIncome'});
     }
     store.state.districts[i].pavedRoads=roadsFor(district.id).map(r=>r.id);
     const balance=store.state.coins;

@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import './style.css';
 import './navigation-icons.css';
 import './blue-theme.css';
+import './world-map.css';
 import './typography.css';
 import { activityDuration, buildingIncomePeriod, incomeIntervalLabel, MINUTE_TEST_TIMERS } from './game-timing';
 import { BUILDINGS, DISTRICTS, EQUIPMENT, building, projects } from './catalog';
@@ -18,8 +19,11 @@ import { equipmentWarehouses, unitInJob } from './fleet-depots';
 import { actualWorkDuration, clearingSeconds } from './construction-rules';
 import { roadUnitBusy } from './warehouse-capacity';
 import { needsHudHtml,needsPanelHtml,buildingBenefitsHtml,secondarySummaryHtml } from './community-needs-ui';
+import { catalogCardHtml, catalogGridHtml } from './catalog-card-ui';
 import { watchHudLayout } from './hud-layout';
 import './community-needs.css';
+import './district-progress.css';
+import { districtProgressHtml } from './district-progress-ui';
 import { fleetPurchaseHtml, streetsHtml } from './reconstruction-ui';
 import { previewUrl, SPR, builtKey } from './realart';
 import { ORIENTATION_CYCLE, ORIENTATION_LABELS, nextOrientation } from './orientation';
@@ -37,6 +41,9 @@ import { connectDiagnostics, diagnosticEvent, openDiagnostics } from './performa
 import { progressFingerprint } from './performance-samples';
 import { gemIconHtml } from './gem-icon';
 import { closeCelebration } from './expansion-ui';
+import { cityView, worldMapHtml, attachLabelLayout } from './world-map-layout';
+const CITY_VIEW = cityView(DISTRICTS.map(d => d.id));
+let worldLayoutCleanup: (() => void) | null = null;
 
 const app = document.getElementById('app')!;
 const stage = document.getElementById('stage')!;
@@ -78,7 +85,6 @@ const IC = {
   plus: I('<path d="M12 5v14M5 12h14"/>'), minus: I('<path d="M5 12h14"/>'), rotate: I('<path d="M4 12a8 8 0 0114-5l2 2M20 4v5h-5M20 12a8 8 0 01-14 5l-2-2M4 20v-5h5"/>'),
 };
 const CAT: Record<string, string> = { equipment: 'معدات وورش', industry: 'مصانع', services: 'خدمات عامة', housing: 'سكن', farm: 'زراعة', commerce: 'تجارة', leisure: 'ترفيه ومطاعم' };
-const PIN: Record<string, [number, number]> = { karama: [80, 12], 'sheikh-radwan': [70, 22], shati: [64, 21], nasr: [60, 30], tuffah: [80, 34], shujaiya: [88, 48], daraj: [66, 44], 'old-city': [56, 54], rimal: [47, 40], sabra: [44, 62], zeitoun: [60, 72], 'tel-al-hawa': [34, 64], 'sheikh-ijlin': [24, 76], rashid: [12, 82] };
 const PHASE = { travel: 'في الطريق عبر الشوارع', work: 'تعمل في الموقع', return: 'عائدة إلى المصنع محمّلة' };
 
 // ---------- store (with explicit recovery) ----------
@@ -105,7 +111,7 @@ function showRecovery(msg: string) {
 function download(text: string, name: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 
 // ---------- UI state ----------
-const ui = { selDistrict: null as string | null, plot: null as number | null, cat: 'all' as Category | 'all', catPage: 0, dialogTab: 0, dialogPage: 0, pick: null as string | null, orient: 0 as Orientation, dialog: null as null | 'needs' | 'fleet' | 'mats' | 'projects' | 'progress' | 'save' | 'audio' | 'building-disposal' | 'difficulty' | 'wheel' | 'coins' | 'gems' | 'exchange' | 'accelerate' | 'road', objectiveHidden: false, road: null as string | null, diffPick: '' as string, exchangePack: 0, exchangeReq: '' };
+const ui = { selDistrict: null as string | null, plot: null as number | null, cat: 'all' as Category | 'all', catPage: 0, dialogTab: 0, dialogPage: 0, pick: null as string | null, orient: 0 as Orientation, dialog: null as null | 'needs' | 'fleet' | 'mats' | 'projects' | 'progress' | 'save' | 'audio' | 'building-disposal' | 'difficulty' | 'restart' | 'wheel' | 'coins' | 'gems' | 'exchange' | 'accelerate' | 'road', objectiveHidden: false, road: null as string | null, diffPick: '' as string, restartRun: 0, exchangePack: 0, exchangeReq: '' };
 const announcedSpin = new Set<number>(); const celebratedNow = new Set<string>();
 let needsCollapsed=false;
 const hudLayout=watchHudLayout(()=>document.getElementById('hud'));
@@ -149,17 +155,15 @@ function renderWorld() {
   const st = S(); const base = import.meta.env.BASE_URL;
   const sel = DISTRICTS.some(d=>d.id===ui.selDistrict) ? ui.selDistrict! : DISTRICTS.find(def=>st.districts.some(d=>d.id===def.id && d.unlocked && !d.claimed))?.id ?? DISTRICTS[0].id;
   ui.selDistrict = sel;
-  const order = DISTRICTS.map(d => PIN[d.id]).filter(Boolean);
-  const pins = DISTRICTS.map((d, i) => { const ds = st.districts.find(x => x.id === d.id); const s = !ds ? 'locked' : ds.claimed ? 'claimed' : ds.unlocked ? 'open' : 'locked'; const [x, y] = PIN[d.id] ?? [50, 50];
-    return `<button class="pin ${s} ${sel === d.id ? 'sel' : ''}" style="left:${x}%;top:${y}%;animation-delay:${i * 60}ms" data-a="pick-d" data-id="${d.id}" data-k="pin-${d.id}" aria-label="${esc(d.name)}، ${s === 'claimed' ? 'مكتمل' : s === 'open' ? 'متاح' : 'مقفل'}"><span class="flag"><span class="n">${fmt(i + 1)}</span>${esc(d.name)}</span><span class="stem"></span><span class="dot"></span></button>`; }).join('');
+  const pins = DISTRICTS.map((d, i) => { const ds = st.districts.find(x => x.id === d.id); const s = !ds ? 'locked' as const : ds.claimed ? 'claimed' as const : ds.unlocked ? 'open' as const : 'locked' as const;
+    return { id: d.id, name: d.name, n: fmt(i + 1), state: s, sel: sel === d.id, label: `${fmt(i + 1)}. ${d.name}، ${s === 'claimed' ? 'مكتمل' : s === 'open' ? 'متاح' : 'مقفل'}` }; });
   const ds = st.districts.find(x => x.id === sel); const def = DISTRICTS.find(d => d.id === sel)!; const idx = DISTRICTS.indexOf(def);
   const status = (!ds?.unlocked ? `مقفل. يُفتح بعد استلام حي ${esc(DISTRICTS[idx - 1]?.name ?? '')}.` : ds.claimed ? 'تم استلامه. يمكنك العودة إليه وجمع الدخل.' : 'متاح للإعمار الآن.') + (def.id === 'shati' ? '<br>حي ساحلي شمال غرب مدينة غزة.' : '');
-  region('world', `<section class="world" aria-label="خريطة غزة">
-    <div class="world-map"><div class="map-frame">
-      <img src="${base}art/world-map.jpg" alt="خريطة مرسومة لساحل غزة وأحيائها" onerror="this.style.background='#16747a'" />
-      <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${order.map(([x, y]) => `${x},${y}`).join(' ')}" fill="none" stroke="#f1e6d0" stroke-width=".35" stroke-dasharray="1 1" opacity=".8"/></svg>
-      ${pins}</div>
-      <div class="map-title"><h1>نيو غزة</h1><p>اختر حيًا على الخريطة. يُستلم الحي بعد بناء كل قطعه وسفلتة شوارعه وإكمال مشاريعه، فيُفتح الحي التالي حتى حي الكرامة.</p></div>
+  if (!worldLayoutCleanup) queueMicrotask(() => { const w = document.getElementById('world'); if (w && !worldLayoutCleanup) worldLayoutCleanup = attachLabelLayout(w); });
+  region('world', `<section class="world" aria-label="خريطة أحياء مدينة غزة">
+    <div class="world-map">
+      <header class="cm-head"><h1>مدينة غزة</h1><p>أحياء مدينة غزة · اختر حيًا. يُستلم الحي بعد بناء كل قطعه وسفلتة شوارعه وإكمال مشاريعه، فيُفتح الحي التالي حتى الكرامة.</p></header>
+      <div class="cm-stage">${worldMapHtml(base, CITY_VIEW, pins, esc)}</div>
     </div>
     <aside class="world-side" data-sk="world">
       <div class="chip-row"><button class="chip" data-a="dlg" data-id="coins" data-k="w-coins" aria-label="الرصيد: ${fmt(st.coins)}، فتح متجر المال">${resourceIcon('coins')} <b class="num">${fmt(st.coins)}</b></button><button class="chip gem-wallet" data-a="dlg" data-id="gems" data-k="w-gems" aria-label="الجواهر: ${fmt(st.gems)}، فتح متجر الجواهر">${gemIcon}<b class="num">${fmt(st.gems)}</b></button><span class="chip">أحياء مستلمة <b class="num">${fmt(DISTRICTS.filter(def=>st.districts.some(d=>d.id===def.id&&d.claimed)).length)}/${fmt(DISTRICTS.length)}</b></span></div>
@@ -195,11 +199,12 @@ function renderCity() {
   const compactIncome = formatCompactNumber(income.total);
   region('hud', `<header class="hud-top">
     <button class="icon-btn" data-a="map" data-k="tomap" aria-label="العودة إلى خريطة غزة">${IC.map}</button>
-    <div class="place"><h1>${esc(def.name)}</h1><small>تقدم الحي <span class="num">${fmt(districtProgress(d))}٪</span></small></div>
+    <div class="place"><h1>${esc(def.name)}</h1>${districtProgressHtml(districtProgress(d), def.name)}</div>
     <div class="wallet"><button class="pill" data-a="dlg" data-id="coins" data-k="h-coins" aria-label="الرصيد: ${fmt(st.coins)}، فتح متجر المال">${resourceIcon('coins')}<b class="num">${fmt(st.coins)}</b></button>
       <button class="pill gem-wallet" data-a="dlg" data-id="gems" data-k="h-gems" aria-label="الجواهر: ${fmt(st.gems)}، فتح متجر الجواهر">${gemIcon}<b class="num">${fmt(st.gems)}</b></button>
       <span class="pill m">${resourceIcon('concrete')}إسمنت <b class="num">${fmt(inv.concrete)}</b></span>
-      <span class="pill m">${resourceIcon('iron')}حديد <b class="num">${fmt(inv.iron)}</b></span></div>
+      <span class="pill m">${resourceIcon('iron')}حديد <b class="num">${fmt(inv.iron)}</b></span>
+      <span class="pill m">${resourceIcon('wood')}خشب <b class="num">${fmt(inv.wood)}</b></span></div>
   </header>
   <div class="cn-hud">${needsHudHtml(d,import.meta.env.BASE_URL,needsCollapsed)}</div>
   ${wheelButton(st, now)}
@@ -247,6 +252,17 @@ const nextVisibleFace = (id: string, o: Orientation): Orientation => fourFacesRe
 const rotateLabel = (id: string) => fourFacesReady(id) ? 'تدوير ربع دورة' : 'تبديل أمام / خلف';
 const pendingFaceNote = (id: string) => fourFacesReady(id) ? '' : '<p class="note">الأمام والخلف متاحان. رسومات اليمين واليسار لهذا النوع لم تُعتمد بعد، حتى لا يظهر بزاوية أو شكل غير صحيح.</p>';
 
+/** Project 'flag' completes automatically when a 'palestine_flag' services plot finishes (engine-owned).
+ * No start button, no price/timer charge; only a shortcut to the services catalog. */
+function flagProjectRow(d: DistrictState, name: string, status: string, rewarded: boolean, now: number) {
+  const building = d.plots.filter(p => p.buildingId === 'palestine_flag' && p.status === 'building').sort((a, b) => a.endsAt - b.endsAt)[0];
+  let info: string, btn = '<span></span>';
+  if (status === 'complete') info = 'مكتمل';
+  else if (building) info = `قيد بناء السارية · متبقٍ <span class="num">${dur(building.endsAt - now)}</span>`;
+  else { info = 'يُنجز تلقائيًا بعد اكتمال بناء سارية علم فلسطين من مباني الخدمات العامة'; btn = `<button class="btn ghost sm" data-a="flag-catalog" data-k="p-flag-catalog">مباني الخدمات</button>`; }
+  return `<div class="item ${status === 'complete' ? 'complete' : building ? 'building' : 'idle'}"><span class="st"></span><div><h3>${esc(name)}</h3><p>${info}</p><small class="project-gems">${gemIcon} <span class="num">3</span> جواهر · ${rewarded ? 'تمت مكافأة الإنجاز الأول' : 'مكافأة أول إنجاز فقط'}</small></div>${btn}</div>`;
+}
+
 function plotSheet(st: GameState, d: DistrictState, now: number) {
   const p = d.plots.find(x => x.id === ui.plot); if (!p) return '';
   const b = building(p.buildingId);
@@ -270,14 +286,14 @@ function plotSheet(st: GameState, d: DistrictState, now: number) {
     bodyCls = 'build' + (pick ? ' has-pick' : '');
     const detail = pick ? `<button class="btn ghost catalog-back" data-a="back-catalog" data-k="back-catalog">رجوع إلى المباني والتصنيفات</button><div class="bd-top" data-sk="detail-top"><div class="preview"><span class="ori">${ORIENTATION_LABELS[ui.orient]}</span><img src="${prev(pick.id, ui.orient)}" alt="معاينة ${esc(pick.name)}: ${ORIENTATION_LABELS[ui.orient]}"/></div>
         <div class="bd-info"><h3>${esc(pick.name)}</h3><small>${CAT[pick.category]}</small><dl class="kv"><dt>التكلفة</dt><dd class="num">${fmt(pick.cost)}</dd><dt>المدة</dt><dd>${secs(pick.duration)}</dd><dt>الطوابق</dt><dd class="num">${fmt(pick.floors)}</dd><dt>الدخل</dt><dd>${pick.income ? `<span class="num">${fmt(Math.floor(pick.income * difficultyOf(d).income))}</span> كل ${incomeIntervalLabel()}` : 'لا يوجد'}</dd></dl></div></div>
-        ${buildingBenefitsHtml(pick.id)}
+        ${buildingBenefitsHtml(pick.id,{assetBase:import.meta.env.BASE_URL})}
         <div class="row bd-actions"><button class="btn ghost" data-a="rot" data-k="rot" aria-label="${rotateLabel(pick.id)}">${IC.rotate} ${rotateLabel(pick.id)}</button><button class="btn gold" data-a="place" data-k="place" ${st.coins >= pick.cost ? '' : 'disabled'}>${st.coins >= pick.cost ? 'بناء عادي' : 'الرصيد غير كافٍ'}</button></div>
         <button class="btn gem-build" data-a="place-half" data-k="place-half" ${st.coins >= pick.cost && st.gems >= 2 ? '' : 'disabled'}>${gemIcon} بناء بنصف الوقت · <span class="num">2</span> جواهر · <span class="num">${dur(actualWorkDuration(d,pick.duration * 1000) / 2)}</span></button>
         <small class="gem-help">الجواهر إضافية لسعر البناء. رصيدك: <span class="num">${fmt(st.gems)}</span> · كل مشروع أول مرة: <span class="num">3</span> جواهر.</small>${pendingFaceNote(pick.id)}`
       : '<p class="note">اختر مبنى لمعاينة جهاته المتوفرة ثم ابنِه.</p>';
     body = `<div class="build-detail" data-sk="detail">${!recyclerStarted(st) ? '<p class="note">ابدأ بمصنع إعادة التدوير لاستلام الركام، ثم ابنِ مخزن المعدات لانطلاق الآليات.</p>' : ''}${detail}</div>
       <div class="build-list"><div class="cat-filters" role="tablist" aria-label="فئات المباني">${cats.map(c => `<button role="tab" aria-selected="${ui.cat === c}" data-a="cat" data-id="${c}" data-k="t-${c}">${c === 'all' ? 'كل المباني' : CAT[c]} <span class="cnt num">${fmt(cnt(c))}</span></button>`).join('')}</div>
-      <div class="cat-scroll" data-sk="cat"><div class="cat-grid" aria-label="عدد المباني ${fmt(list.length)}">${visible.map(x => `<button class="cat-item" aria-pressed="${ui.pick === x.id}" title="${esc(x.name)}" data-a="pickb" data-id="${x.id}" data-k="b-${x.id}"><img src="${prev(x.id, 0)}" alt="" loading="lazy"/><b>${esc(x.name)}</b><small><span class="num">${fmt(x.cost)}</span> · ${secs(x.duration)}</small></button>`).join('')}</div></div>${pageControls(page,pages,'catalog-page',list.length)}</div>`;
+      ${catalogGridHtml(visible.map(x => catalogCardHtml(x,{picked:ui.pick === x.id,previewSrc:prev(x.id, 0),timeLabel:secs(x.duration),assetBase:import.meta.env.BASE_URL})).join(''),list.length)}${pageControls(page,pages,'catalog-page',list.length)}</div>`;
   } else if (p.status === 'building') {
     title = b.name; sub = `قيد الإنشاء · ${ORIENTATION_LABELS[p.orientation]}`;
     const f = Math.min(1, (now - p.startedAt) / Math.max(1, p.endsAt - p.startedAt));
@@ -301,7 +317,7 @@ function plotSheet(st: GameState, d: DistrictState, now: number) {
     body += `<div class="row"><button class="btn" data-a="dispose-building" data-id="sellBuilding" data-k="sell-building" ${blocked ? 'disabled' : ''}>بيع · <span class="num">${fmt(buildingSaleValue(p))}</span></button><button class="btn sumac" data-a="dispose-building" data-id="removeBuilding" data-k="remove-building" ${blocked ? 'disabled' : ''}>إزالة المبنى</button></div><p class="note">البيع يعيد 50% من سعر البناء؛ الإزالة دون تعويض. ${blocked ? 'انتظر عودة جميع آليات المصنع أولًا.' : 'تعود القطعة نظيفة ومتاحة للبناء.'}</p>`;
   }
   const layout = splitActions(body);
-  if(p.status==='built'||p.status==='building')layout.body+=`${p.status==='building'?'<p class="note">تُضاف المساهمة التالية بعد اكتمال البناء.</p>':''}${buildingBenefitsHtml(b.id)}`;
+  if(p.status==='built'||p.status==='building')layout.body+=`${p.status==='building'?'<p class="note">تُضاف المساهمة التالية بعد اكتمال البناء.</p>':''}${buildingBenefitsHtml(b.id,{assetBase:import.meta.env.BASE_URL})}`;
   return `<aside class="sheet" aria-labelledby="sh-t"><div class="sheet-head"><div><h2 id="sh-t">${esc(title)}</h2><p>${esc(sub)} · قطعة <span class="num">${fmt(p.id + 1)}</span></p></div><button class="icon-btn" data-a="close-sheet" data-k="close-sheet" aria-label="إغلاق اللوحة">${IC.close}</button></div><div class="sheet-body ${bodyCls}" data-sk="body">${layout.body}</div>${layout.footer ? `<footer class="sheet-footer">${layout.footer}</footer>` : ''}</aside>`;
 }
 
@@ -316,7 +332,7 @@ dlg.addEventListener('close', () => { ui.dialog = null; resetScroll('dlg'); regi
 function dialogHtml(st: GameState, now: number): [string, string] {
   if(ui.dialog==='needs'){
     const district=st.districts.find(d=>d.id===st.currentDistrict);
-    return ['الأهداف الثانوية',district?needsPanelHtml(district,import.meta.env.BASE_URL):'<p class="note">اختر حيًا أولًا.</p>'];
+    return ['متطلبات إنجاز الحي',district?needsPanelHtml(district,import.meta.env.BASE_URL):'<p class="note">اختر حيًا أولًا.</p>'];
   }
   if (ui.dialog === 'building-disposal') {
     const choice = disposal, d = st.districts.find(d => d.id === choice?.districtId);
@@ -336,6 +352,7 @@ function dialogHtml(st: GameState, now: number): [string, string] {
       <div class="row"><button class="btn ghost" data-a="close-dlg" data-k="cancel-disposal">إلغاء</button><button class="btn ${selling ? 'gold' : 'sumac'}" data-a="confirm-disposal" data-k="confirm-disposal" ${blocked ? 'disabled' : ''}>${selling ? 'تأكيد البيع' : 'تأكيد الإزالة'}</button></div>`];
   }
   if (ui.dialog === 'difficulty') { const d = cur(); if (!d) return ['', '']; return ['مستوى صعوبة الحي', difficultyHtml(d, dName(d.id), ui.diffPick)]; }
+  if (ui.dialog === 'restart') { const d=cur(); if(!d)return['','']; return ['إعادة بدء الحي',difficultyHtml(d,dName(d.id),ui.diffPick,true)]; }
   if (ui.dialog === 'wheel') return ['دولاب الحظ', wheelHtml(st, now)];
   if (ui.dialog === 'coins') return ['متجر المال', coinStoreHtml(st)];
   if (ui.dialog === 'gems') return ['متجر الجواهر', gemStoreHtml(st)];
@@ -375,6 +392,7 @@ function dialogHtml(st: GameState, now: number): [string, string] {
     const defs = projects(d.id === 'rashid');
     return ['مشاريع الحي', `<button class="btn gold" data-a="roads" data-k="main-road">تطوير الشوارع · تجهيز وسفلتة</button><p class="note">${MINUTE_TEST_TIMERS ? 'وضع الاختبار: كل نشاط 30 ثانية دون زيادة حسب الصعوبة. المدد النهائية محفوظة لتفعيلها لاحقًا.' : 'مدد العمل الأساسية تزيد حسب الصعوبة.'} لا تنتج مشاريع الخدمات دخلًا؛ الدخل من المباني المنتجة فقط، دفعة واحدة كل ${incomeIntervalLabel()}.</p><div class="list">${defs.map(def => { const ps = d.projects.find(x => x.id === def.id)!; const pre = def.prerequisite ? d.projects.find(x => x.id === def.prerequisite) : null; const locked = pre && pre.status !== 'complete';
       const repeat = def.id === 'farm' || def.id === 'industry'; let btn = '', info = '';
+      if (def.id === 'flag') return flagProjectRow(d, def.name, ps.status, !!ps.gemRewarded, now);
       if (ps.status === 'idle') { info = locked ? `يتطلب: ${esc(defs.find(x => x.id === def.prerequisite)!.name)}` : `<span class="num">${fmt(def.cost)}</span> · ${dur(workDuration(d,def.duration*1000))}${def.income ? ` · عائد <span class="num">${fmt(projectIncome(d, def))}</span>` : ''}`; btn = `<button class="btn sm" data-a="proj" data-id="${def.id}" data-k="p-${def.id}" ${locked || st.coins < def.cost ? 'disabled' : ''}>بدء</button>`; }
       else if (ps.status === 'building') { info = `قيد التنفيذ · متبقٍ <span class="num">${dur(ps.endsAt - now)}</span>`; }
       else if (ps.status === 'ready') { info = `جاهز · عائد <span class="num">${fmt(projectIncome(d, def))}</span>`; btn = `<button class="btn gold sm" data-a="cproj" data-id="${def.id}" data-k="c-${def.id}">جمع</button>`; }
@@ -396,8 +414,10 @@ function dialogHtml(st: GameState, now: number): [string, string] {
       <div class="check ${paved >= roads ? 'ok' : ''}"><i></i>مقاطع الشوارع المسفلتة: <span class="num">${fmt(paved)}/${fmt(roads)}</span></div>
       <div class="check ${done === d.projects.length ? 'ok' : ''}"><i></i>المشاريع المكتملة: <span class="num">${fmt(done)}/${fmt(d.projects.length)}</span></div>
       <div class="check ${!jobs ? 'ok' : ''}"><i></i>لا مهام إزالة أو سفلتة جارية في الحي</div>
-      <p>${d.completionRewarded ? 'أُضيفت مكافأة الإنجاز إلى رصيدك:' : 'مكافأة الإنجاز:'} <b class="num">${fmt(def.reward)}</b> عملة + ${gemIcon} <b class="num">10</b> جواهر</p>
+      <p>${d.replayRewardClaimed?'مكافأة مستلمة سابقًا، لا تُكرر عند إعادة اللعب:':d.completionRewarded ? 'أُضيفت مكافأة الإنجاز إلى رصيدك:' : 'مكافأة الإنجاز:'} <b class="num">${fmt(def.reward)}</b> عملة + ${gemIcon} <b class="num">10</b> جواهر</p>
       ${secondarySummaryHtml(d,false)}
+      <p class="note">إكمال عدادات الإسكان والعمل والخدمات والغذاء والترفيه شرط لاستلام الحي، مع إنهاء الإعمار والمشاريع والطرق.</p>
+      <button class="btn" data-a="restart-open" data-k="restart-open">إعادة بدء الحي واختيار الصعوبة</button>
       <p class="note">${last ? 'هذا الحي الختامي: يعرض الاستلام خاتمة الرحلة.' : `بعد الاستلام تنتقل مباشرة إلى حي ${esc(DISTRICTS[idx + 1].name)}.`}</p>
       <button class="btn gold" data-a="claim" data-k="claim" ${ok ? '' : 'disabled'}>${d.claimed ? 'تم الاستلام' : last ? 'استلام الحي الختامي' : 'استلام الحي والانتقال للتالي'}</button>`];
   }
@@ -457,7 +477,7 @@ function render() {
   soundControl.dataset.muted=String(!gameAudio.prefs.enabled);
   soundControl.setAttribute('aria-expanded',String(ui.dialog==='audio'));
   expansionChecks();
-  if (st.currentDistrict) { stage.classList.remove('hidden'); region('world', ''); renderCity(); scene?.sync(); }
+  if (st.currentDistrict) { stage.classList.remove('hidden'); region('world', ''); worldLayoutCleanup?.(); worldLayoutCleanup = null; renderCity(); scene?.sync(); }
   else { cityStatus.hidden = true; stage.classList.add('hidden'); region('hud', ''); region('sheet', ''); ui.plot = null; renderWorld(); }
   hudLayout.sync();
   renderDialog();
@@ -487,6 +507,12 @@ document.addEventListener('click', e => {
     case 'map': resetScroll('body', 'cat', 'detail', 'world'); ui.plot = null; scene?.select(null); act({ type: 'map' }); break;
     case 'close-sheet': closePlotSheet(); break;
     case 'cat': ui.cat = id as Category | 'all'; ui.catPage = 0; ui.pick = null; resetScroll('cat', 'detail', 'detail-top'); break;
+    case 'flag-catalog': {
+      ui.cat = 'services'; ui.catPage = 0; ui.orient = 0; resetScroll('cat', 'detail', 'detail-top');
+      const dd = cur(), plot = ui.plot != null ? dd?.plots.find(x => x.id === ui.plot) : undefined;
+      if (plot?.status === 'empty') ui.pick = 'palestine_flag'; else { ui.pick = null; toast('اختر أرضًا نظيفة لتظهر مباني الخدمات العامة وسارية علم فلسطين.'); }
+      dlg?.close(); break;
+    }
     case 'catalog-page': ui.catPage = Math.max(0, Number(id)); resetScroll('cat'); break;
     case 'dialog-tab': ui.dialogTab = Number(id); ui.dialogPage = 0; resetScroll('dlg'); break;
     case 'dialog-page': ui.dialogPage = Math.max(0, Number(id)); resetScroll('dlg'); break;
@@ -566,6 +592,8 @@ document.addEventListener('click', e => {
       break;
     }
     case 'diff-pick': ui.diffPick = id; break;
+    case 'restart-open': if(cur()){ui.restartRun=cur()!.restartCount??0;ui.diffPick='';ui.dialog='restart';} break;
+    case 'restart-confirm': if(cur() && ui.diffPick && act({type:'restartDistrict',districtId:cur()!.id,expectedRun:ui.restartRun,difficulty:ui.diffPick as 'easy'|'medium'|'hard'},'بدأ الحي من جديد')){ui.dialog=null;ui.diffPick='';ui.plot=null;ui.pick=null;ui.road=null;} break;
     case 'diff-confirm': if (ui.diffPick && act({ type: 'difficulty', difficulty: ui.diffPick as 'easy' | 'medium' | 'hard' }, 'تم حفظ مستوى الصعوبة لهذا الحي')) { ui.dialog = null; ui.diffPick = ''; } break;
     case 'spin': { if (act({ type: 'spin' }) && S().wheel?.startedAt) announcedSpin.add(-S().wheel!.startedAt); break; }
     case 'exch-ask': ui.exchangePack = Number(id); ui.exchangeReq = uuid(); ui.dialog = 'exchange'; ui.dialogTab = 0; ui.dialogPage = 0; resetScroll('dlg'); break;

@@ -19,7 +19,7 @@ test('explicit production building and clearing bands are independent of income 
  for(const [id,seconds] of [['small_house',300],['medium_house',600],['housing_complex',1800],['wood_factory',1800],['asphalt',1800],['recycling',120],['equipment_store',120]] as const)assert.equal(building(id).duration,seconds);
  assert.equal(clearingSeconds(2),120);assert.equal(clearingSeconds(6),180);
  const d=newGame().districts[0];d.difficulty='hard';
- setMinuteTestTimers(false);assert.equal(actualWorkDuration(d,STREET_WORK_MS),624000);setMinuteTestTimers(true);
+ setMinuteTestTimers(false);assert.equal(actualWorkDuration(d,STREET_WORK_MS),672000);setMinuteTestTimers(true);
 });
 test('global fleet purchases are not capped by warehouse capacity',()=>{
  const {store,d}=fixture();

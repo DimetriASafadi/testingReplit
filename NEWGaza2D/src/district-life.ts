@@ -1,6 +1,6 @@
 // District life layer: factory staff stepping out of their workplace, displaced families
 // around the peripheral tent camp who move into finished housing after 40% progress,
-// progressive street lighting tied to the power project, the Palestinian flag pole,
+// junction street lighting enabled only after the completed power project, the Palestinian flag pole,
 // and per-district fringe dressing (Rashid coast road, boats, greenhouses, low-rise).
 // Every collection is bounded; nothing grows with time or save size.
 import Phaser from 'phaser';
@@ -11,11 +11,13 @@ import { districtProgress } from './engine';
 import type { DistrictState, Plot } from './model';
 import { rotateLotPoint } from './orientation';
 import { pavingRoute, pathLength, type RoadSegment } from './roads';
+import { clearOfPark, flagRig, tentSpot } from './project-site-layout';
 import { WK_FOOT, WK_FRAMES, WK_H, WK_W, drawWorker } from './workers';
+import { intersectionLampSpots, streetLightsOn } from './street-lighting';
 
 type P2 = [number, number];
 const iso = (lx: number, ly: number) => ({ x: (lx - ly) * U, y: (lx + ly) * U / 2 });
-const MAX_STAFF = 8, MAX_RESIDENTS = 16, MAX_LAMPS = 96, MAX_BOATS = 4;
+const MAX_STAFF = 8, MAX_RESIDENTS = 16, MAX_BOATS = 4;
 const STAFF_IDS = new Set(['work', 'equipment_store', 'recycling', 'glass', 'cement', 'steel', 'asphalt', 'food_factory', 'water_treatment', 'wood_factory', 'household_shop']);
 const HOUSING_IDS = new Set(['small_house', 'medium_house', 'villa', 'housing_4', 'housing_6', 'housing_complex', 'modern_housing', 'traditional_housing', 'housing_tower', 'tourist_villa']);
 const PERSON_SCALE = .3;
@@ -39,12 +41,8 @@ export function preloadLifeArt(scene: Phaser.Scene) {
 }
 const hash = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
-/** Shared exterior tent placement (lot coordinates). RoadAnimation should use this so people and tents agree. */
-export function tentSpot(i: number, max: number, count = 28, coastal=false): P2 {
-  const t = (i + 1) / (count + 1);
-  if(coastal)return [max+3.5+(i%3)*1.6,t*max];
-  return i % 2 ? [-3.5 - (i % 3) * 1.6, t * max] : [t * max, -4 - (i % 3) * 1.4];
-}
+/** Shared exterior tent placement (pure, park-aware): see project-site-layout tentSpot. */
+export { tentSpot };
 /** Front entrance of a plot's building, in lot coordinates, honoring orientation. */
 export function plotEntrance(p: Plot, out = 0): P2 {
   const [ex, ey] = rotateLotPoint([.55 + out, .55 + out], p.orientation);
@@ -82,7 +80,6 @@ export class DistrictLife {
   private staff: (Walker & { plotId: number; offset: number })[] = [];
   private residents: Resident[] = [];
   private lamps: Phaser.GameObjects.Image[] = [];
-  private lampOrder: number[] = [];
   private lampLit = -1;
   private fringe?: Phaser.GameObjects.Graphics;
   private boats: Phaser.GameObjects.Image[] = [];
@@ -125,7 +122,7 @@ export class DistrictLife {
     for (const l of this.lamps) l.destroy();
     for (const b of this.boats) b.destroy();
     this.fringe?.destroy(); this.flag?.destroy(); this.plaza?.destroy(); this.flagSite?.destroy(); for (const w of this.flagCrew) w.img.destroy(); for (const h of this.houses) h.destroy();
-    this.staff = []; this.residents = []; this.lamps = []; this.lampOrder = []; this.boats = [];
+    this.staff = []; this.residents = []; this.lamps = []; this.boats = [];
     this.fringe = undefined; this.flag = undefined; this.plaza = undefined; this.flagSite = undefined; this.flagCrew = []; this.houses = []; this.did = ''; this.staffSig = ''; this.lampLit = -1; this.progressAt = 0;
   }
 
@@ -135,22 +132,13 @@ export class DistrictLife {
     const env = districtEnvironment(d.id);
     // Residents around the tent camp (mirrors RoadAnimation tent placement).
     for (let i = 0; i < MAX_RESIDENTS; i++) {
-      const tent = tentSpot(Math.floor(i * 28 / MAX_RESIDENTS), max, 28,env.style==='coastal');
+      const tent = tentSpot(Math.floor(i * 28 / MAX_RESIDENTS), max, 28,env.style==='coastal',layout.roadY);
       const r: Resident = { ...this.person('civilian', i % 5), tent, threshold: 40 + i * 58 / (MAX_RESIDENTS - 1), moveStart: 0, route: null, len: 0, home: '', done: false, last: tent };
       this.residents.push(r);
     }
-    // Streetlamps: both kerbs of every street, paired, skipping crossings and plot entrances.
-    const spots: P2[] = [];
-    const roads = layout.roadX.length + layout.roadY.length;
-    const step = Math.max(1.8, roads * max * 2 / MAX_LAMPS);
-    // Reserve every possible entrance once; rotating a building cannot put its door behind a lamp.
-    const doors = d.plots.flatMap(p => ([0,1,2,3] as const).map(orientation=>plotEntrance({...p,orientation},.45)));
-    const clearOf = (q: P2) => !doors.some(e => Math.hypot(e[0] - q[0], e[1] - q[1]) < .7);
-    const nearCross = (v: number, cross: number[]) => cross.some(k => Math.abs(k - v) < .75);
-    for (const c of layout.roadX) for (let s = 1; s < max; s += step) { if (nearCross(s, layout.roadY)) continue;
-      for (const o of [-.5, .5]) { const q: P2 = [c + o, s + (o > 0 ? step / 2 : 0)]; if (q[1] < max && clearOf(q) && !nearCross(q[1], layout.roadY)) spots.push(q); } }
-    for (const c of layout.roadY) for (let s = 1 + step / 4; s < max; s += step) { if (nearCross(s, layout.roadX)) continue;
-      for (const o of [-.5, .5]) { const q: P2 = [s + (o > 0 ? step / 2 : 0), c + o]; if (q[0] < max && clearOf(q) && !nearCross(q[0], layout.roadX)) spots.push(q); } }
+    // Actual junction corners only; fixed curb offsets and all future door orientations.
+    const doors = d.plots.flatMap(p => ([0,1,2,3] as const).map(orientation=>plotEntrance({...p,orientation})));
+    const spots = intersectionLampSpots(layout, doors);
     const lampKey = this.tex('life:lamp', 20, 64, x => {
       x.fillStyle = 'rgba(30,22,14,.3)'; x.beginPath(); x.ellipse(10, 61, 6, 2, 0, 0, Math.PI * 2); x.fill();
       x.fillStyle = '#4b5056'; x.fillRect(8.6, 10, 2.8, 51); x.fillStyle = '#7d848b'; x.fillRect(9, 10, 1, 51);
@@ -159,12 +147,11 @@ export class DistrictLife {
       x.fillStyle = '#2f3337'; x.beginPath(); x.ellipse(16, 7, 4, 2, 0, 0, Math.PI * 2); x.fill();
       x.fillStyle = '#f6e3a2'; x.beginPath(); x.ellipse(16, 8.4, 2.8, 1.1, 0, 0, Math.PI * 2); x.fill();
     });
-    for (const [lx, ly] of spots.slice(0, MAX_LAMPS)) {
+    for (const [lx, ly] of spots) {
       const s = iso(lx, ly);
       this.lamps.push(this.scene.add.image(s.x, s.y, lampKey).setOrigin(.5, 61 / 64).setScale(.62).setDepth(s.y).setVisible(false));
     }
     this.art(LAMP_ART, () => this.lamps.forEach(l => l.setTexture(LAMP_ART.key).setOrigin(LAMP_ART.ox, LAMP_ART.oy).setScale(LAMP_ART.scale)));
-    this.lampOrder = this.lamps.map((_, i) => i).sort((a, b) => hash(a + env.seed) - hash(b + env.seed));
     // Flag at the district's outer corner, clear of the tent rows and the coast road.
     this.flagAt = [max + 1.2, -1.4];
     const fd = iso(this.flagAt[0], this.flagAt[1]);
@@ -176,10 +163,11 @@ export class DistrictLife {
       this.flagSite = this.scene.add.image(fd.x, fd.y, SITE_ART.key).setOrigin(SITE_ART.ox, SITE_ART.oy).setScale(SITE_ART.scale).setDepth(fd.y - 2).setVisible(false);
     });
     this.flagCrew = [this.person('worker', 1), this.person('worker', 2)];
-    this.paintFringe(env, max);
+    this.paintFringe(env, max, layout.roadY);
   }
 
-  private paintFringe(env: ReturnType<typeof districtEnvironment>, max: number) {
+  private paintFringe(env: ReturnType<typeof districtEnvironment>, max: number, roadY: readonly number[]) {
+    const layout = { roadY };
     const g = this.fringe = this.scene.add.graphics().setDepth(-7.9e5);
     const quad = (pts: P2[], col: number, a = 1) => g.fillStyle(col, a).fillPoints(pts.map(([x, y]) => { const s = iso(x, y); return new Phaser.Math.Vector2(s.x, s.y); }), true);
     const line = (a: P2, b: P2, col: number, w: number, al = 1) => { const p = iso(a[0], a[1]), q = iso(b[0], b[1]); g.lineStyle(w, col, al).lineBetween(p.x, p.y, q.x, q.y); };
@@ -210,6 +198,7 @@ export class DistrictLife {
       // existing terrain instead of covering it with featureless white sheets.
       for (let i = 0; i < 6; i++) {
         const x0 = max + 3.2 + (i % 2) * 2.2, y0 = 1 + Math.floor(i / 2) * (max / 3.2);
+        if (!clearOfPark(max, layout.roadY, x0, y0, x0 + 1.7, y0 + 3.4)) continue;
         for(let band=0;band<4;band++){
           const inset=band*.12;
           quad([[x0+inset,y0+inset],[x0+1.7-inset,y0+inset],
@@ -229,11 +218,11 @@ export class DistrictLife {
         }
       }
     } else if (env.fringe === 'orchard-walls') {
-      for (const ly of [2, max * .45, max * .8]) { line([max + 2.6, ly], [max + 8, ly], 0xb9a888, 3, .9); line([max + 2.6, ly], [max + 2.6, ly + 3], 0xb9a888, 3, .9); }
+      for (const ly of [2, max * .45, max * .8]) { if (!clearOfPark(max, layout.roadY, max + 2.6, ly, max + 8, ly + 3)) continue; line([max + 2.6, ly], [max + 8, ly], 0xb9a888, 3, .9); line([max + 2.6, ly], [max + 2.6, ly + 3], 0xb9a888, 3, .9); }
     } else if (env.fringe === 'low-rise') {
       // Generated low-rise Gaza houses (flat roofs, tanks, solar heaters); seeded spacing and mirroring per district.
       const spots: P2[] = [];
-      for (let i = 0; i < 7; i++) spots.push([max + 3.6 + (i % 2) * 1.6 + hash(i + env.seed) * .5, 1 + i * (max / 7)]);
+      for (let i = 0; i < 7; i++) { const q: P2 = [max + 3.6 + (i % 2) * 1.6 + hash(i + env.seed) * .5, 1 + i * (max / 7)]; if (clearOfPark(max, layout.roadY, q[0] - .8, q[1] - .8, q[0] + .8, q[1] + .8)) spots.push(q); }
       this.art(HOUSE_ART, () => { for (const [i, [x0, y0]] of spots.entries()) { const s = iso(x0, y0);
         this.houses.push(this.scene.add.image(s.x, s.y, HOUSE_ART.key).setOrigin(HOUSE_ART.ox, HOUSE_ART.oy).setScale(HOUSE_ART.scale * (.9 + hash(i + 9) * .2)).setFlipX(hash(i + env.seed * 3) > .5).setDepth(s.y)); } });
     }
@@ -310,20 +299,18 @@ export class DistrictLife {
       const pausing = Math.abs(k - .5) > .46;
       this.pose(r, at, (ph < 1 ? 1 : -1) * (sb.x >= sa.x ? 1 : -1), !pausing, now, Math.min(1, camp + .25));
     });
-    // Street lighting progressive with the power project.
-    const power = d.projects.find(p => p.id === 'power');
-    const frac = !power || power.status === 'idle' ? 0 : power.status === 'building' ? Phaser.Math.Clamp((now - power.startedAt) / Math.max(1, power.endsAt - power.startedAt), 0, 1) : 1;
-    const lit = frac <= 0 ? 0 : Math.min(this.lamps.length, Math.ceil((.12 + .88 * frac) * this.lamps.length));
+    // Both poles and their lights stay invisible until electricity is complete.
+    const lit = streetLightsOn(d.projects) ? this.lamps.length : 0;
     if (lit !== this.lampLit) {
-      this.lampLit = lit; const on = new Set(this.lampOrder.slice(0, lit));
-      this.lamps.forEach((l, i) => l.setVisible(on.has(i)).setTint(frac >= 1 ? 0xffffff : 0xd8d8d8));
+      this.lampLit = lit;
+      this.lamps.forEach(l => l.setVisible(lit > 0).clearTint());
     }
     // Boats bob gently.
     this.boats.forEach((b, i) => b.setAngle(Math.sin(now / 900 + i) * 2.2));
     // Palestinian flag.
-    const fp = d.projects.find(p => p.id === 'flag');
-    const fs = !fp || fp.status === 'idle' ? 0 : fp.status === 'building' ? Phaser.Math.Clamp((now - fp.startedAt) / Math.max(1, fp.endsAt - fp.startedAt), 0, 1) : 1;
-    this.drawFlag(fs, now);
+    // The flag is now a physical services plot (FlagPlots owns pole art + cloth); every save is
+    // migrated (flagBuildingVersion 1), so the legacy off-grid pole stays hidden: no phantom second flag.
+    this.drawFlag(0, now);
   }
 
   private drawFlag(f: number, now: number) {
@@ -331,7 +318,18 @@ export class DistrictLife {
     const base = iso(this.flagAt[0], this.flagAt[1]);
     g.clear();
     const building = f > 0 && f < 1, done = f >= 1;
-    this.flagSite?.setVisible(building); this.plaza?.setVisible(done);
+    // Staged build: foundation/rebar site -> plaza paved + pole raised -> cloth hoisted -> done.
+    const rig = flagRig(f);
+    this.flagSite?.setVisible(rig.phase === 'foundation');
+    if (this.plaza) {
+      const show = rig.phase === 'pole' || rig.phase === 'hoist' || done;
+      this.plaza.setVisible(show);
+      if (show && rig.phase === 'pole') {
+        const h = this.plaza.frame.height, w = this.plaza.frame.width;
+        const cut = Math.round(((PLAZA_ART.oy - .1) * (1 - rig.pole) + PLAZA_ART.poleTop! * rig.pole) * h);
+        this.plaza.setCrop(0, cut, w, h - cut);
+      } else if (this.plaza.isCropped) this.plaza.setCrop();
+    }
     // Construction phase: dedicated foundation site (formwork, rebar, paving stock) with two crew pacing it. No pole, no cloth yet.
     this.flagCrew.forEach((w, i) => {
       if (!building) { w.img.setVisible(false); return; }
@@ -344,6 +342,10 @@ export class DistrictLife {
     if (f <= 0) { g.setVisible(false); return; }
     g.setVisible(true);
     if (building) {
+      if (rig.phase === 'hoist' && this.plaza) {
+        const H = (PLAZA_ART.oy - PLAZA_ART.poleTop!) * this.plaza.frame.height * PLAZA_ART.scale;
+        this.drawCloth(g, base.x, base.y - H, H, rig.cloth, now, 1);
+      }
       g.fillStyle(0x2b2320, .75).fillRoundedRect(base.x - 30, base.y + 40, 60, 6, 3).fillStyle(0xf2d06b).fillRoundedRect(base.x - 29, base.y + 41, 58 * f, 4, 2);
       return;
     }

@@ -1,0 +1,34 @@
+/* Gaza City close-up selection map (scoped .cm-*; no global .pin/.place selectors) */
+.world{grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:minmax(0,1fr);height:100dvh}
+.world-map{place-items:stretch;min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:16px 20px;background:radial-gradient(ellipse at 20% 30%,#1a5590,#0b2442 70%)}
+.cm-head{color:var(--ink);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.cm-head h1{font-size:clamp(1.5rem,3vw,2.4rem);line-height:1.1}
+.cm-head p{margin:0;font-size:.85rem;opacity:.85;max-width:60ch;line-height:1.5}
+.cm-stage{min-height:0;min-width:0;container-type:size;display:grid;place-items:center}
+.cm-frame{position:relative;overflow:hidden;width:min(100cqw,calc(100cqh * var(--ar)));aspect-ratio:var(--ar);border-radius:16px;box-shadow:0 18px 40px -18px #000a,inset 0 0 0 1px #a9caef33;background:#16747a;user-select:none;-webkit-user-select:none}
+.cm-img{position:absolute;max-width:none;display:block;filter:saturate(.95) contrast(1.03);pointer-events:none}
+.cm-route,.cm-leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cm-leaders{stroke:#f5f8ff;stroke-width:1.5;opacity:.8}
+.cm-pin{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);border:0;background:none;padding:0;display:grid;place-items:center;z-index:2;touch-action:manipulation}
+.cm-dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;background:#0f2a48;color:#c0d1e7;border:2px solid #c0d1e7;box-shadow:0 2px 6px #0008;line-height:1}
+.cm-pin.open .cm-dot{background:#f2d06b;color:#11243c;border-color:#fff3c4}
+.cm-pin.claimed .cm-dot{background:#298452;color:#f5f8ff;border-color:#9ef0c0}
+.cm-pin.sel .cm-dot{outline:3px solid #ff7a5c;outline-offset:2px}
+.cm-label{position:absolute;left:0;top:0;z-index:1;pointer-events:none;white-space:nowrap;font-size:.74rem;line-height:1.5;padding:1px 7px;border-radius:8px;background:rgba(12,33,60,.9);color:#f5f8ff;box-shadow:0 2px 6px #0007}
+.cm-label.open{background:#f2d06b;color:#11243c}
+.cm-label.claimed{background:#298452}
+.cm-label.sel{outline:2px solid #ff7a5c}
+.cm-frame.legend .cm-label{display:none}
+.cm-leaders circle{fill:#f5f8ff;stroke:#0b2442;stroke-width:1}
+.cm-leaders .nudge{stroke-dasharray:3 2}
+@media (max-width:800px){
+  .world{grid-template-columns:minmax(0,1fr);grid-template-rows:min(60dvh,calc(100vw * 1.15 + 70px)) minmax(0,1fr)}
+  .world-map{padding:10px 10px 8px;gap:6px}
+  .cm-head h1{font-size:1.35rem}.cm-head p{display:none}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .world{grid-template-columns:minmax(0,1fr) clamp(250px,36vw,360px);grid-template-rows:minmax(0,1fr)}
+  .world-map{padding:6px 8px 6px max(8px,env(safe-area-inset-left));gap:4px}
+  .cm-head h1{font-size:1.1rem}.cm-head p{display:none}
+  .cm-label{font-size:.68rem;padding:0 5px}
+}

@@ -79,9 +79,13 @@ export function addPavement(scene: Phaser.Scene, sx: number, sy: number, angle: 
 export const PROJECT_ART: Record<string, { key: string; file: string; ox: number; oy: number }> = {
   housing: { key: 'exp:project:sewer', file: 'sewer_site.webp', ox: .5, oy: .66 },
   commerce: { key: 'exp:project:security', file: 'security_site.webp', ox: .5, oy: .72 },
+  /** services = municipal services centre (art-src/expansion/services_site.png, generated, bg removed).
+   *  Origin MEASURED on the 360x314 frame: plinth corners left (0,208), right (360,220), front (208,313)
+   *  -> ground-diamond centre ~(180,215) => ox .5, oy .685. */
+  services: { key: 'exp:project:services', file: 'services_site.webp', ox: .5, oy: .685 },
 };
 /** Fit a project sprite to one plot diamond (2x2 lot units = 4U px wide). */
-export const projectArtScale = (frameWidth: number) => (4 * U * .92) / Math.max(1, frameWidth);
+export const projectArtScale = (frameWidth: number, coreLots = 2) => (2 * coreLots * U * .92) / Math.max(1, frameWidth);
 /** Absolute URL for DOM previews (project cards) of the bespoke art. */
 export const projectArtUrl = (projectId: string) => PROJECT_ART[projectId] ? url(PROJECT_ART[projectId].file) : '';
 export function preloadProjectArt(scene: Phaser.Scene) {

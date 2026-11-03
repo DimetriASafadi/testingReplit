@@ -1,4 +1,4 @@
-import { AUDIO_CLIPS, selectVoices, spatialMix, type AudioClip, type AudioFocus, type AudioSource } from './audio-mix';
+import { AUDIO_CLIPS, isOneShotClip, selectVoices, spatialMix, type AudioClip, type AudioFocus, type AudioSource } from './audio-mix';
 import { BUILDINGS } from './catalog';
 import type { GameState, Plot } from './model';
 import { districtEnvironment } from './district-environment';
@@ -29,6 +29,9 @@ export class GameAudio {
   private uiAt=0;
   private completeAt=-10;
   private oneShots=new Set<AudioScheduledSourceNode>();
+  private celebrationToken=0;
+  private celebrationSource?:AudioBufferSourceNode;
+  private celebrationGain?:GainNode;
   constructor(){
     try{
       const p=JSON.parse(localStorage.getItem(PREF_KEY)??'null');
@@ -77,7 +80,7 @@ export class GameAudio {
       if(peak<.00001)throw new Error(`Silent audio: ${key}`);
       const factor=Math.min(3,.75/peak);
       for(let c=0;c<buffer.numberOfChannels;c++){const data=buffer.getChannelData(c);for(let i=0;i<data.length;i++)data[i]*=factor;}
-      if(key==='complete')this.buffers.set(key,buffer);
+      if(isOneShotClip(key))this.buffers.set(key,buffer);
       else{
         // Join the tail to the head offline; MP3 padding or generated seams
         // must not become a click every six seconds.
@@ -109,11 +112,13 @@ export class GameAudio {
     try{localStorage.setItem(PREF_KEY,JSON.stringify(this.prefs));}catch{this.status='تعذّر حفظ إعدادات الصوت';}
     if(key==='enabled')this.theme.setEnabled(this.prefs.enabled&&!this.adPaused);
     if(key==='master')this.theme.setMaster(this.prefs.master);
+    if(this.celebrationGain)this.celebrationGain.gain.setTargetAtTime(.65*this.prefs.effects,this.context!.currentTime,.035);
     this.master?.gain.setTargetAtTime(this.prefs.enabled?this.prefs.master:0,this.context!.currentTime,.035);
     if(!this.prefs.enabled)this.stopAll();else void this.unlock();
   }
   private available(){return this.prefs.enabled&&!this.hidden&&!this.adPaused&&this.context?.state==='running';}
   private stopAll(){
+    this.stopCelebration();
     for(const id of [...this.voices.keys()])this.stop(id);
     for(const source of this.oneShots){this.oneShots.delete(source);source.stop();}
   }
@@ -203,6 +208,30 @@ export class GameAudio {
     source.onended=()=>{this.oneShots.delete(source);source.disconnect();g.disconnect();pan.disconnect();};source.start();
   }
   private noise?: AudioBuffer;
+  /** Uploaded cheer, pre-trimmed to start at source second six; never loops. */
+  celebration(){
+    this.stopCelebration();
+    if(!this.prefs.enabled||this.hidden||this.adPaused||this.prefs.effects<=.001)return;
+    const token=this.celebrationToken;
+    void this.unlock().then(()=>{
+      if(token!==this.celebrationToken||!this.available()||this.prefs.effects<=.001)return;
+      const buffer=this.buffers.get('celebration');if(!buffer)return;
+      const ctx=this.context!,source=ctx.createBufferSource(),gain=ctx.createGain();
+      source.buffer=buffer;gain.gain.value=.65*this.prefs.effects;
+      source.connect(gain);gain.connect(this.compressor!);
+      this.celebrationSource=source;this.celebrationGain=gain;this.oneShots.add(source);
+      source.onended=()=>{
+        this.oneShots.delete(source);source.disconnect();gain.disconnect();
+        if(this.celebrationSource===source){this.celebrationSource=undefined;this.celebrationGain=undefined;}
+      };
+      source.start();
+    });
+  }
+  stopCelebration(){
+    this.celebrationToken++;
+    const source=this.celebrationSource;this.celebrationSource=undefined;this.celebrationGain=undefined;
+    if(source){this.oneShots.delete(source);try{source.stop();}catch{/* already ended */}}
+  }
   /** One synthesized firework: rising whistle, burst, short crackle tail. Respects
    * mute/effects/background/ad pause; returns nothing and tracks nodes as one-shots. */
   private fireworkSources = new Set<AudioScheduledSourceNode>();
