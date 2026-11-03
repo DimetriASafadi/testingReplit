@@ -5,7 +5,7 @@ export function hudAnchors(headerBottom:number,needsHeight:number,wheelHeight:nu
   return {needsTop,needsBottom,wheelBottom:needsBottom+8+Math.ceil(Math.max(0,wheelHeight))};
 }
 
-export function watchHudLayout(root:HTMLElement){
+export function watchHudLayout(root:HTMLElement|(()=>HTMLElement|null)){
   let nodes:HTMLElement[]=[];
   let frame=0;
   const update=()=>{
@@ -28,10 +28,12 @@ export function watchHudLayout(root:HTMLElement){
   const queue=()=>{if(!frame)frame=requestAnimationFrame(update);};
   const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(queue);
   const sync=()=>{
-    const header=root.querySelector<HTMLElement>('.hud-top');
+    // Regions are mounted after startup and removed/recreated on map navigation.
+    const currentRoot=typeof root==='function'?root():root;
+    const header=currentRoot?.querySelector<HTMLElement>('.hud-top')??null;
     if(header===(nodes[0]??null))return;
     observer?.disconnect();
-    nodes=header?[header,...Array.from(root.querySelectorAll<HTMLElement>('.cn-hud,.wheel-fab,.dock'))]:[];
+    nodes=header&&currentRoot?[header,...Array.from(currentRoot.querySelectorAll<HTMLElement>('.cn-hud,.wheel-fab,.dock'))]:[];
     nodes.forEach(node=>observer?.observe(node));
     if(header)update();
   };

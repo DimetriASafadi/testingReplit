@@ -4,7 +4,7 @@ import { newGame,districtProgress,districtComplete } from '../src/engine';
 import { BUILDINGS } from '../src/catalog';
 import { buildingBenefits,districtNeeds } from '../src/community-needs';
 import { needsHudHtml,needsPanelHtml,needsSummaryHtml,needIconUrl,buildingBenefitsHtml,secondarySummaryHtml } from '../src/community-needs-ui';
-import { hudAnchors } from '../src/hud-layout';
+import { hudAnchors,watchHudLayout } from '../src/hud-layout';
 import { roadsFor } from '../src/roads';
 const setup=()=>{const d=newGame(1000).districts[0];d.plots.forEach(p=>p.status='empty');return d;};
 test('every catalog building has finite nonnegative benefits, with food/job combinations',()=>{
@@ -101,5 +101,53 @@ test('HUD anchors reserve actual wrapped header and control heights instead of o
     assert.equal(a.needsBottom,a.needsTop+needs);
     assert.ok(a.wheelBottom-wheel>a.needsBottom);
     assert.ok(a.wheelBottom+8>a.wheelBottom);
+  }
+});
+test('HUD watcher tolerates startup without a region, map removal, and a freshly mounted city region',()=>{
+  const keys=['window','document','ResizeObserver','requestAnimationFrame','cancelAnimationFrame'] as const;
+  const originals=new Map(keys.map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+  const values=new Map<string,string>(),observed:unknown[]=[];
+  let disconnects=0,removedListeners=0,current:HTMLElement|null=null;
+  try{
+    Object.defineProperties(globalThis,{
+      window:{configurable:true,value:{addEventListener(){},removeEventListener(){removedListeners++;}}},
+      document:{configurable:true,value:{documentElement:{style:{
+        getPropertyValue:(k:string)=>values.get(k)??'',
+        setProperty:(k:string,v:string)=>values.set(k,v),
+      }}}},
+      ResizeObserver:{configurable:true,value:class {
+        observe(node:unknown){observed.push(node);}
+        disconnect(){disconnects++;}
+      }},
+      requestAnimationFrame:{configurable:true,value:()=>1},
+      cancelAnimationFrame:{configurable:true,value:()=>{}},
+    });
+    const mount=()=>{
+      const header={isConnected:true,getBoundingClientRect:()=>({bottom:80})};
+      const controls=[{offsetHeight:62},{offsetHeight:80},{offsetWidth:360,offsetHeight:88}];
+      return {querySelector:()=>header,querySelectorAll:()=>controls} as unknown as HTMLElement;
+    };
+    const watcher=watchHudLayout(()=>current);
+    assert.doesNotThrow(()=>watcher.sync());
+    assert.equal(observed.length,0);
+    current=mount();watcher.sync();
+    assert.equal(observed.length,4);
+    assert.equal(values.get('--city-needs-top'),'86px');
+    assert.equal(values.get('--city-needs-bottom'),'148px');
+    watcher.sync();
+    assert.equal(observed.length,4,'ordinary rerenders do not create new observers');
+    current=null;assert.doesNotThrow(()=>watcher.sync());
+    const afterRemoval=disconnects;
+    current=mount();watcher.sync();
+    assert.equal(observed.length,8,'replacement region is observed, not the detached old region');
+    assert.ok(disconnects>afterRemoval);
+    watcher.dispose();
+    assert.equal(removedListeners,1);
+  }finally{
+    for(const key of keys){
+      const descriptor=originals.get(key);
+      if(descriptor)Object.defineProperty(globalThis,key,descriptor);
+      else Reflect.deleteProperty(globalThis,key);
+    }
   }
 });

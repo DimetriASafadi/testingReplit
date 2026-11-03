@@ -19,6 +19,12 @@ description: How to use the user's menu reference without inventing unsupported 
 
 **How to apply:** اعتمد أبعاد الأدوات الفعلية ونقاط تجاوب الواجهة الأصلية، وقارن حدود العناصر في الهاتف بالطول والعرض والتابلت. لا تعتبر نجاح مقاس هاتف واحد دليلًا على سلامة بقية التخطيطات.
 
+يجب التحقق من صفحة تشغيل اللعبة الحقيقية بعد أي تغيير يمس دورة إنشاء الواجهة، وليس من معاينات المكونات وحدها.
+
+**Why:** معاينة أنشأت جذر HUD مبكرًا فأخفت خطأ بدء التشغيل؛ اللعبة الفعلية تنشئ مناطق واجهتها عند الحاجة وتحذفها عند العودة للخريطة. الاحتفاظ بجذر غير موجود عند تحميل الوحدة أسقط اللعبة.
+
+**How to apply:** اختبر غياب المنطقة عند البدء ثم تركيبها وإزالتها وإعادة تركيبها. اربط مراقبي الواجهة بالعناصر الحالية بعد العرض، وتحقق من الدخول الحقيقي للعبة قبل تسليم تغيير من هذا النوع.
+
 **Why:** The user supplied a menu description and reference image for appearance, while explicitly excluding content that is not supported by this game's logic.
 
 **How to apply:** Treat the description/image as visual references, not permission to invent resources, player progression, social features, purchase grants, or sale actions. Bind menus and progress to authoritative game state and preserve existing district access and saves.

@@ -108,7 +108,7 @@ function download(text: string, name: string) { const a = document.createElement
 const ui = { selDistrict: null as string | null, plot: null as number | null, cat: 'all' as Category | 'all', catPage: 0, dialogTab: 0, dialogPage: 0, pick: null as string | null, orient: 0 as Orientation, dialog: null as null | 'needs' | 'fleet' | 'mats' | 'projects' | 'progress' | 'save' | 'audio' | 'building-disposal' | 'difficulty' | 'wheel' | 'coins' | 'gems' | 'exchange' | 'accelerate' | 'road', objectiveHidden: false, road: null as string | null, diffPick: '' as string, exchangePack: 0, exchangeReq: '' };
 const announcedSpin = new Set<number>(); const celebratedNow = new Set<string>();
 let needsCollapsed=false;
-const hudLayout=watchHudLayout(document.getElementById('hud')!);
+const hudLayout=watchHudLayout(()=>document.getElementById('hud'));
 let accelerating: {districtId:string;plotId:number;startedAt:number}|null=null;
 const hasAsphalt = (d: DistrictState) => d.plots.some(p => p.buildingId === 'asphalt' && p.status === 'built');
 const uuid = () => (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
