@@ -1,0 +1,21 @@
+/** Uses real panel/badge/HUD markup without mutating a player's saved city. */
+import '../../src/style.css';
+import '../../src/expansion-ui.css';
+import '../../src/blue-theme.css';
+import '../../src/typography.css';
+import '../../src/community-needs.css';
+import { needsSummaryHtml,needsPanelHtml,buildingBenefitsHtml } from '../../src/community-needs-ui';
+import { newGame } from '../../src/engine';
+import { dialogLayout } from '../../src/ui-layout';
+const d=newGame(1000).districts[0];
+d.plots.forEach(p=>p.status='empty');
+for(const p of d.plots.slice(0,15))Object.assign(p,{status:'built',buildingId:'housing_6'});
+for(const [i,id] of ['wheat','food_factory','school','recreation_park','western_food'].entries())Object.assign(d.plots[15+i],{status:'built',buildingId:id});
+document.documentElement.dir='rtl';
+document.body.innerHTML=`<header class="hud-top"><div class="place"><h1>الزيتون</h1><small>تقدم الحي 30%</small></div><div class="wallet"><span class="pill">350,000 عملة</span><span class="pill">10 جواهر</span></div></header><div class="cn-hud">${needsSummaryHtml(d)}</div>`;
+const box=document.createElement('dialog');
+const layout=dialogLayout(needsPanelHtml(d),0,0);
+box.innerHTML=`<div class="dlg-head"><h2>احتياجات الحي</h2></div><div class="dlg-body">${layout.body}<h3>مثال: مساهمة المزرعة قبل البناء</h3>${buildingBenefitsHtml('wheat')}</div>${layout.footer}`;
+document.body.append(box);
+document.querySelector('.cn-sum')?.addEventListener('click',()=>box.showModal());
+if(!new URLSearchParams(location.search).has('hud'))box.showModal();

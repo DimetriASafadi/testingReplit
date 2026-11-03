@@ -17,6 +17,8 @@ import { machinePreview } from './fleet-animation';
 import { equipmentWarehouses, unitInJob } from './fleet-depots';
 import { actualWorkDuration, clearingSeconds } from './construction-rules';
 import { roadUnitBusy } from './warehouse-capacity';
+import { needsSummaryHtml,needsPanelHtml,buildingBenefitsHtml } from './community-needs-ui';
+import './community-needs.css';
 import { fleetPurchaseHtml, streetsHtml } from './reconstruction-ui';
 import { previewUrl, SPR, builtKey } from './realart';
 import { ORIENTATION_CYCLE, ORIENTATION_LABELS, nextOrientation } from './orientation';
@@ -102,7 +104,7 @@ function showRecovery(msg: string) {
 function download(text: string, name: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 
 // ---------- UI state ----------
-const ui = { selDistrict: null as string | null, plot: null as number | null, cat: 'all' as Category | 'all', catPage: 0, dialogTab: 0, dialogPage: 0, pick: null as string | null, orient: 0 as Orientation, dialog: null as null | 'fleet' | 'mats' | 'projects' | 'progress' | 'save' | 'audio' | 'building-disposal' | 'difficulty' | 'wheel' | 'coins' | 'gems' | 'exchange' | 'accelerate' | 'road', objectiveHidden: false, road: null as string | null, diffPick: '' as string, exchangePack: 0, exchangeReq: '' };
+const ui = { selDistrict: null as string | null, plot: null as number | null, cat: 'all' as Category | 'all', catPage: 0, dialogTab: 0, dialogPage: 0, pick: null as string | null, orient: 0 as Orientation, dialog: null as null | 'needs' | 'fleet' | 'mats' | 'projects' | 'progress' | 'save' | 'audio' | 'building-disposal' | 'difficulty' | 'wheel' | 'coins' | 'gems' | 'exchange' | 'accelerate' | 'road', objectiveHidden: false, road: null as string | null, diffPick: '' as string, exchangePack: 0, exchangeReq: '' };
 const announcedSpin = new Set<number>(); const celebratedNow = new Set<string>();
 let accelerating: {districtId:string;plotId:number;startedAt:number}|null=null;
 const hasAsphalt = (d: DistrictState) => d.plots.some(p => p.buildingId === 'asphalt' && p.status === 'built');
@@ -196,6 +198,7 @@ function renderCity() {
       <span class="pill m">${resourceIcon('concrete')}إسمنت <b class="num">${fmt(inv.concrete)}</b></span>
       <span class="pill m">${resourceIcon('iron')}حديد <b class="num">${fmt(inv.iron)}</b></span></div>
   </header>
+  <div class="cn-hud">${needsSummaryHtml(d)}</div>
   ${wheelButton(st, now)}
   ${objective(st, d)}
   ${store.storageError ? `<div class="banner" role="alert"><span>${esc(store.storageError)}</span><button class="btn gold sm" data-a="export" data-k="exp-b">تصدير</button></div>` : ''}
@@ -264,6 +267,7 @@ function plotSheet(st: GameState, d: DistrictState, now: number) {
     bodyCls = 'build' + (pick ? ' has-pick' : '');
     const detail = pick ? `<button class="btn ghost catalog-back" data-a="back-catalog" data-k="back-catalog">رجوع إلى المباني والتصنيفات</button><div class="bd-top" data-sk="detail-top"><div class="preview"><span class="ori">${ORIENTATION_LABELS[ui.orient]}</span><img src="${prev(pick.id, ui.orient)}" alt="معاينة ${esc(pick.name)}: ${ORIENTATION_LABELS[ui.orient]}"/></div>
         <div class="bd-info"><h3>${esc(pick.name)}</h3><small>${CAT[pick.category]}</small><dl class="kv"><dt>التكلفة</dt><dd class="num">${fmt(pick.cost)}</dd><dt>المدة</dt><dd>${secs(pick.duration)}</dd><dt>الطوابق</dt><dd class="num">${fmt(pick.floors)}</dd><dt>الدخل</dt><dd>${pick.income ? `<span class="num">${fmt(Math.floor(pick.income * difficultyOf(d).income))}</span> كل ${incomeIntervalLabel()}` : 'لا يوجد'}</dd></dl></div></div>
+        ${buildingBenefitsHtml(pick.id)}
         <div class="row bd-actions"><button class="btn ghost" data-a="rot" data-k="rot" aria-label="${rotateLabel(pick.id)}">${IC.rotate} ${rotateLabel(pick.id)}</button><button class="btn gold" data-a="place" data-k="place" ${st.coins >= pick.cost ? '' : 'disabled'}>${st.coins >= pick.cost ? 'بناء عادي' : 'الرصيد غير كافٍ'}</button></div>
         <button class="btn gem-build" data-a="place-half" data-k="place-half" ${st.coins >= pick.cost && st.gems >= 2 ? '' : 'disabled'}>${gemIcon} بناء بنصف الوقت · <span class="num">2</span> جواهر · <span class="num">${dur(actualWorkDuration(d,pick.duration * 1000) / 2)}</span></button>
         <small class="gem-help">الجواهر إضافية لسعر البناء. رصيدك: <span class="num">${fmt(st.gems)}</span> · كل مشروع أول مرة: <span class="num">3</span> جواهر.</small>${pendingFaceNote(pick.id)}`
@@ -294,6 +298,7 @@ function plotSheet(st: GameState, d: DistrictState, now: number) {
     body += `<div class="row"><button class="btn" data-a="dispose-building" data-id="sellBuilding" data-k="sell-building" ${blocked ? 'disabled' : ''}>بيع · <span class="num">${fmt(buildingSaleValue(p))}</span></button><button class="btn sumac" data-a="dispose-building" data-id="removeBuilding" data-k="remove-building" ${blocked ? 'disabled' : ''}>إزالة المبنى</button></div><p class="note">البيع يعيد 50% من سعر البناء؛ الإزالة دون تعويض. ${blocked ? 'انتظر عودة جميع آليات المصنع أولًا.' : 'تعود القطعة نظيفة ومتاحة للبناء.'}</p>`;
   }
   const layout = splitActions(body);
+  if(p.status==='built'||p.status==='building')layout.body+=`${p.status==='building'?'<p class="note">تُضاف المساهمة التالية بعد اكتمال البناء.</p>':''}${buildingBenefitsHtml(b.id)}`;
   return `<aside class="sheet" aria-labelledby="sh-t"><div class="sheet-head"><div><h2 id="sh-t">${esc(title)}</h2><p>${esc(sub)} · قطعة <span class="num">${fmt(p.id + 1)}</span></p></div><button class="icon-btn" data-a="close-sheet" data-k="close-sheet" aria-label="إغلاق اللوحة">${IC.close}</button></div><div class="sheet-body ${bodyCls}" data-sk="body">${layout.body}</div>${layout.footer ? `<footer class="sheet-footer">${layout.footer}</footer>` : ''}</aside>`;
 }
 
@@ -306,6 +311,10 @@ soundControl.innerHTML=I('<path d="M4 9h4l5-4v14l-5-4H4zM17 8c3 2 3 6 0 8M20 5c5
 document.body.appendChild(soundControl);
 dlg.addEventListener('close', () => { ui.dialog = null; resetScroll('dlg'); regions.delete('dlg'); render(); });
 function dialogHtml(st: GameState, now: number): [string, string] {
+  if(ui.dialog==='needs'){
+    const district=st.districts.find(d=>d.id===st.currentDistrict);
+    return ['احتياجات الحي',district?needsPanelHtml(district):'<p class="note">اختر حيًا أولًا.</p>'];
+  }
   if (ui.dialog === 'building-disposal') {
     const choice = disposal, d = st.districts.find(d => d.id === choice?.districtId);
     const p = d?.plots.find(p => p.id === choice?.plotId);

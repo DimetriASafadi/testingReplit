@@ -1,0 +1,26 @@
+/* Community needs — navy / gold HUD */
+.cn-hud{position:fixed;top:calc(env(safe-area-inset-top) + 72px);inset-inline-end:12px;max-width:calc(100vw - 24px);z-index:12;pointer-events:auto}
+.objective{top:calc(env(safe-area-inset-top) + 116px)}
+@media(max-width:600px){.cn-hud{top:calc(env(safe-area-inset-top) + 112px)}.objective{top:calc(env(safe-area-inset-top) + 156px)}}
+.cn-sum{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:36px;padding:3px 10px;border-radius:999px;border:1.5px solid #f2b632;background:#14306e;color:#fff;font:inherit;font-size:.78rem;line-height:1.2;white-space:nowrap;box-shadow:0 2px 6px #0004;cursor:pointer;touch-action:manipulation}
+.cn-sum:focus-visible{outline:2px solid #f2b632;outline-offset:2px}
+.cn-ico{width:16px;height:16px;flex:none;fill:#f2b632}
+.cn-lbl{overflow:hidden;text-overflow:ellipsis}
+.cn-pop{color:#ffd56b;font-weight:900}.cn-pop small{color:#c9d5f5;font-size:.68rem}
+.cn-dots{display:inline-flex;gap:2px}
+.cn-dot{width:6px;height:6px;border-radius:50%;background:#ffffff40}.cn-dot.ok{background:#f2b632}
+@media(max-width:360px){.cn-dots{display:none}.cn-sum{padding-inline:8px;gap:4px}.cn-lbl{font-size:.72rem}}
+.cn-panel{display:flex;flex-direction:column;gap:8px}
+.cn-list{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.cn-row{background:var(--stone-2,#193653);color:var(--ink,#f5f8ff);border-radius:12px;padding:9px 11px;border-inline-start:4px solid #579bd2}
+.cn-row.ok{border-inline-start-color:#f2b632}
+.cn-head{display:flex;justify-content:space-between;gap:8px;font-size:.92rem}
+.cn-st{font-size:.76rem;padding:1px 8px;border-radius:8px;background:#14306e;color:#fff}
+.cn-row.ok .cn-st{background:#f2b632;color:#14306e}
+.cn-bar{height:9px;margin:6px 0 4px;border-radius:6px;background:#ffffff20;overflow:hidden}
+.cn-bar i{display:block;height:100%;background:linear-gradient(90deg,#397bbd,#6abdf5)}
+.cn-row.ok .cn-bar i{background:linear-gradient(90deg,#c58a1c,#f2b632)}
+.cn-val{font-size:.8rem;color:var(--ink-2)}
+.cn-why{margin:6px 0 0;font-size:.76rem;line-height:1.55;color:var(--ink-2)}
+.cn-badges{list-style:none;margin:4px 0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
+.cn-badge{font-size:.72rem;padding:2px 8px;border-radius:8px;background:#14306e;color:#fff;border:1px solid #f2b63280;white-space:nowrap}
