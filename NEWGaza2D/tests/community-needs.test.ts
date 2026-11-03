@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame } from '../src/engine';
+import { newGame,districtProgress,districtComplete } from '../src/engine';
 import { BUILDINGS } from '../src/catalog';
 import { buildingBenefits,districtNeeds } from '../src/community-needs';
-import { needsPanelHtml,buildingBenefitsHtml } from '../src/community-needs-ui';
+import { needsPanelHtml,buildingBenefitsHtml,secondarySummaryHtml } from '../src/community-needs-ui';
+import { roadsFor } from '../src/roads';
 const setup=()=>{const d=newGame(1000).districts[0];d.plots.forEach(p=>p.status='empty');return d;};
 test('every catalog building has finite nonnegative benefits, with food/job combinations',()=>{
   for(const b of BUILDINGS){
@@ -50,4 +51,16 @@ test('all five goals remain visible in the shared dialog without generic list pa
   assert.match(html,/لا احتياج حالي/);
   assert.match(buildingBenefitsHtml('wheat'),/فرصة عمل/);
   assert.match(buildingBenefitsHtml('wheat'),/نقاط غذاء/);
+});
+test('primary district completion remains 100% with secondary housing and food still at zero',()=>{
+  const d=setup();
+  for(const p of d.plots)Object.assign(p,{status:'built',buildingId:'glass'});
+  for(const p of d.projects)p.status='complete';
+  d.pavedRoads=roadsFor(d.id).map(r=>r.id);d.roadWorks=[];
+  assert.equal(districtComplete(d),true);
+  assert.equal(districtProgress(d),100);
+  assert.equal(districtNeeds(d).housing.percent,0);
+  assert.equal(districtNeeds(d).food.percent,0);
+  const html=secondarySummaryHtml(d);
+  assert.match(html,/ثانوية/);assert.match(html,/0%/);assert.match(html,/اختيارية/);
 });

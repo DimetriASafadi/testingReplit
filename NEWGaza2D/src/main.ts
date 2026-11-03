@@ -17,7 +17,7 @@ import { machinePreview } from './fleet-animation';
 import { equipmentWarehouses, unitInJob } from './fleet-depots';
 import { actualWorkDuration, clearingSeconds } from './construction-rules';
 import { roadUnitBusy } from './warehouse-capacity';
-import { needsSummaryHtml,needsPanelHtml,buildingBenefitsHtml } from './community-needs-ui';
+import { needsSummaryHtml,needsPanelHtml,buildingBenefitsHtml,secondarySummaryHtml } from './community-needs-ui';
 import './community-needs.css';
 import { fleetPurchaseHtml, streetsHtml } from './reconstruction-ui';
 import { previewUrl, SPR, builtKey } from './realart';
@@ -313,7 +313,7 @@ dlg.addEventListener('close', () => { ui.dialog = null; resetScroll('dlg'); regi
 function dialogHtml(st: GameState, now: number): [string, string] {
   if(ui.dialog==='needs'){
     const district=st.districts.find(d=>d.id===st.currentDistrict);
-    return ['احتياجات الحي',district?needsPanelHtml(district):'<p class="note">اختر حيًا أولًا.</p>'];
+    return ['الأهداف الثانوية',district?needsPanelHtml(district):'<p class="note">اختر حيًا أولًا.</p>'];
   }
   if (ui.dialog === 'building-disposal') {
     const choice = disposal, d = st.districts.find(d => d.id === choice?.districtId);
@@ -394,6 +394,7 @@ function dialogHtml(st: GameState, now: number): [string, string] {
       <div class="check ${done === d.projects.length ? 'ok' : ''}"><i></i>المشاريع المكتملة: <span class="num">${fmt(done)}/${fmt(d.projects.length)}</span></div>
       <div class="check ${!jobs ? 'ok' : ''}"><i></i>لا مهام إزالة أو سفلتة جارية في الحي</div>
       <p>${d.completionRewarded ? 'أُضيفت مكافأة الإنجاز إلى رصيدك:' : 'مكافأة الإنجاز:'} <b class="num">${fmt(def.reward)}</b> عملة + ${gemIcon} <b class="num">10</b> جواهر</p>
+      ${secondarySummaryHtml(d,false)}
       <p class="note">${last ? 'هذا الحي الختامي: يعرض الاستلام خاتمة الرحلة.' : `بعد الاستلام تنتقل مباشرة إلى حي ${esc(DISTRICTS[idx + 1].name)}.`}</p>
       <button class="btn gold" data-a="claim" data-k="claim" ${ok ? '' : 'disabled'}>${d.claimed ? 'تم الاستلام' : last ? 'استلام الحي الختامي' : 'استلام الحي والانتقال للتالي'}</button>`];
   }
@@ -428,7 +429,7 @@ function expansionChecks() {
     const p = WHEEL_PRIZES[w.result]; toast(p.coins ? `ربحت ${fmt(p.coins)} عملة` : p.gems ? `ربحت ${fmt(p.gems)} جواهر` : p.iron ? `ربحت ${fmt(p.iron)} وحدة حديد` : p.wood ? `ربحت ${fmt(p.wood)} وحدة خشب` : 'حظًا أوفر في الدورة القادمة');
   }
   if (d && !d.claimed && !d.celebrated && !celebratedNow.has(d.id) && districtComplete(d)) {
-    celebratedNow.add(d.id); celebrate(dName(d.id),DISTRICTS.find(def=>def.id===d.id)!.reward,10);
+    celebratedNow.add(d.id); celebrate(dName(d.id),DISTRICTS.find(def=>def.id===d.id)!.reward,10,d);
     try { store.dispatch({ type: 'celebrated' }); } catch { /* ack retried next session */ }
   }
 }

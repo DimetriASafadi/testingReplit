@@ -8,6 +8,7 @@ import { localUnit, roadUnitBusy, warehousePlots } from './warehouse-capacity';
 import { unitInJob } from './fleet-depots';
 import { TEST_TIMERS } from './timing-settings';
 import { gameAudio } from './game-audio';
+import { secondarySummaryHtml } from './community-needs-ui';
 import { GEM_ICON_URL, HUD_COIN_ICON_URL } from './gem-icon';
 
 /* Shared expansion surfaces: difficulty, wheel, stores, roads, celebration.
@@ -96,7 +97,7 @@ let celebrationCleanup: (() => void) | null = null;
 export function closeCelebration() { celebrationCleanup?.(); document.querySelector('.celebration')?.remove(); }
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7-6.3-3.4-6.3 3.4 1.3-7L1.8 9.2l7.1-.9z"/></svg>';
 /** Static celebration card markup (no side effects). Used by celebrate() and usable for screenshot fixtures. */
-export function celebrationMarkup(name: string, rewardCoins = 100000, rewardGems = 10, reduced = false) {
+export function celebrationMarkup(name: string, rewardCoins = 100000, rewardGems = 10, reduced = false, district?:DistrictState) {
   const coins = Math.max(0, Math.round(rewardCoins)), gems = Math.max(0, Math.round(rewardGems));
   const B = import.meta.env.BASE_URL;
   const medal = (cls: string, img: string, label: string, v: number) => v ? `<div class="cel-reward ${cls}" data-testid="reward-${cls}">
@@ -115,17 +116,18 @@ export function celebrationMarkup(name: string, rewardCoins = 100000, rewardGems
           <p>لقد أعدت بناء <bdi class="cel-name">${esc(name)}</bdi> من جديد، وساهمت في نهضة مدينة غزة.</p></div>
         ${coins || gems ? `<div class="cel-prize" aria-live="polite"><b class="cel-tag">مكافأتك</b><div class="cel-rewards">${medal('gem', GEM_ICON_URL(), gems > 2 ? 'جواهر' : 'جوهرة', gems)}${medal('coin', HUD_COIN_ICON_URL(), 'عملة', coins)}</div></div>` : ''}
       </div>
+      ${district?secondarySummaryHtml(district):''}
       <div class="cel-foot">
         <button class="cel-ok" type="button" data-k="celebration-close" data-testid="button-celebration-ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg><span>رائع!</span></button>
         <span class="cel-scroll">معًا.. نعيد بناء غزة أجمل</span></div>
     </div>`;
 }
-export function celebrate(name: string, rewardCoins = 100000, rewardGems = 10) {
+export function celebrate(name: string, rewardCoins = 100000, rewardGems = 10,district?:DistrictState) {
   closeCelebration();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const box = document.createElement('dialog'); box.className = 'celebration' + (reduce ? ' still' : '');
   box.setAttribute('aria-labelledby', 'cel-title'); box.dataset.testid = 'dialog-celebration';
-  box.innerHTML = celebrationMarkup(name, rewardCoins, rewardGems, reduce);
+  box.innerHTML = celebrationMarkup(name, rewardCoins, rewardGems, reduce,district);
   document.body.appendChild(box);
   // Native modal dialog = browser top layer, above HUD, other dialogs and any z-index.
   try { box.showModal(); } catch { box.setAttribute('open', ''); box.classList.add('fallback'); }

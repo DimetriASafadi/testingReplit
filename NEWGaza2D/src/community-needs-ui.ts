@@ -15,7 +15,7 @@ export function needsSummaryHtml(d:DistrictState):string{
   const c=districtNeeds(d);
   const met=ORDER.filter(k=>done(c[k])).length;
   const dots=ORDER.map(k=>`<i class="cn-dot${done(c[k])?' ok':''}" title="${LABEL[k]}"></i>`).join('');
-  return `<button type="button" class="cn-sum" data-a="dlg" data-id="needs" data-k="needs-open" aria-label="احتياجات الحي: السكان ${formatNumber(c.housing.value)} من ${formatNumber(NEED_TARGETS.housing)}، تحقق ${met} من 5 أهداف">${ICON}<span class="cn-lbl">احتياجات الحي</span><span class="cn-pop">${n(c.housing.value)}<small>/${n(NEED_TARGETS.housing)}</small></span><span class="cn-dots" aria-hidden="true">${dots}</span></button>`;
+  return `<button type="button" class="cn-sum" data-a="dlg" data-id="needs" data-k="needs-open" aria-label="أهداف ثانوية اختيارية: السكان ${formatNumber(c.housing.value)} من ${formatNumber(NEED_TARGETS.housing)}، تحقق ${met} من 5 أهداف">${ICON}<span class="cn-lbl">أهداف ثانوية</span><span class="cn-pop">${n(c.housing.value)}<small>/${n(NEED_TARGETS.housing)}</small></span><span class="cn-dots" aria-hidden="true">${dots}</span></button>`;
 }
 
 function row(k:Key,m:NeedMeter,extra=''):string{
@@ -32,8 +32,17 @@ export function needsPanelHtml(d:DistrictState):string{
   const c=districtNeeds(d);
   const r=c.residentialBuildings,next=(Math.floor(r/5)+1)*5;
   const svc=`<p class="cn-why">مبنى خدمة لكل 5 مبانٍ سكنية؛ 3 خدمات لكل 15. لديك ${n(r)} مبنى سكني ← المطلوب ${n(c.services.target)}. عند ${n(next)} مبنى سكني يصبح المطلوب ${n(Math.floor(next/5))}.</p><p class="cn-why">الخدمات: مدرسة، مستشفى، مسجد، كنيسة، بلدية، محطة مياه، ومبنيا الأمن ومركز الخدمات من المشاريع.</p>`;
-  return `<div class="cn-panel"><p class="note">الإسكان والعمل والغذاء والترفيه لها أهداف ثابتة. احتياج الخدمات يتغير فقط بعدد المباني السكنية، وليس السكان.</p>
+  return `<div class="cn-panel"><p class="note"><b>أهداف ثانوية اختيارية لتنوع الحي.</b> لا تدخل في نسبة إنجاز الإعمار، ولا تؤثر على المكافأة أو تسليم الحي.</p><p class="cn-why">الإسكان والعمل والغذاء والترفيه لها أهداف ثابتة. احتياج الخدمات يتغير فقط بعدد المباني السكنية، وليس السكان.</p>
 <ul class="cn-list">${ORDER.map(k=>row(k,c[k],k==='services'?svc:'')).join('')}</ul></div>`;
+}
+
+/** Separate from primary reconstruction progress, including on the success card. */
+export function secondarySummaryHtml(d:DistrictState,collapsible=true):string{
+  const c=districtNeeds(d),met=ORDER.filter(k=>done(c[k])).length;
+  const title=`أهداف التنوع الثانوية · ${n(met)} / ${n(ORDER.length)}`;
+  return `${collapsible?`<details class="cn-secondary"><summary>${title}</summary>`:`<section class="cn-secondary"><h3>${title}</h3>`}
+<p>اختيارية؛ لا تغيّر إنجاز الحي أو مكافأته أو إمكانية تسليمه.</p>
+<div class="cn-secondary-values">${ORDER.map(k=>`<span>${LABEL[k]} <bdi class="num">${c[k].target?`${formatNumber(Math.round(c[k].percent))}%`:'لا احتياج حالي'}</bdi></span>`).join('')}</div>${collapsible?'</details>':'</section>'}`;
 }
 
 export function buildingBenefitsHtml(id:string):string{

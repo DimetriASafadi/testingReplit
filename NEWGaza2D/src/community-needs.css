@@ -24,3 +24,10 @@
 .cn-why{margin:6px 0 0;font-size:.76rem;line-height:1.55;color:var(--ink-2)}
 .cn-badges{list-style:none;margin:4px 0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
 .cn-badge{font-size:.72rem;padding:2px 8px;border-radius:8px;background:#14306e;color:#fff;border:1px solid #f2b63280;white-space:nowrap}
+.cn-secondary{margin:10px 0;padding:7px 10px;border:1px solid #f2b63280;border-radius:12px;background:#142e4d;color:#f5f8ff;text-align:start;font-size:.75rem;line-height:1.5}
+.cn-secondary summary{cursor:pointer;font-weight:800}
+.cn-secondary h3{margin:0;font-size:inherit}
+.cn-secondary p{margin:5px 0;color:#c0d1e7;font-size:.68rem}
+.cn-secondary-values{display:flex;flex-wrap:wrap;gap:5px}
+.cn-secondary-values span{display:flex;gap:6px;align-items:center;padding:3px 7px;border-radius:7px;background:#ffffff14;font-size:.7rem}
+.cn-secondary-values bdi{color:#ffd56b}
