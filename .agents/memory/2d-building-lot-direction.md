@@ -65,6 +65,12 @@ The Palestinian flagpole should be a modern, dignified civic landmark, with a we
 
 Factories must occupy substantial land area, not simply become taller. Keep doors, storeys and equipment at a consistent physical scale; enlarge the low industrial campus and furnish its remaining land with the factory's own materials and service equipment.
 
+The cement factory is the user's size reference for all factories, explicitly including food, drinks and juice factories.
+
+**Why:** On 2026-11-05 the user identified these three as too small and requested that every factory match the cement factory's substantial land coverage.
+
+**How to apply:** Normalize ground footprints and corresponding yards, not only PNG width or height. Preserve each industry's identity and entrances rather than cloning the cement artwork.
+
 **Why:** On 2026-11-02 the user singled out the tiny water plant beside equipment warehouses. On 2026-11-03 they explicitly clarified «مساحتها وليس ارتفاعها» and repeated that remaining factory land must be filled appropriately. A generic industrial yard also incorrectly reused the same contents across unlike factories.
 
 **How to apply:** Compare industrial types side by side and at phone zoom. Use distinct storage, tanks, pipes, aggregate, glass racks or lumber as appropriate, outside the calibrated core. Keep warehouse/recycler approaches and actual docking gates clear; if their artwork is resized, verify shared vehicle/door geometry rather than changing only the image. Bake site dressing into bounded shared textures, without fake parked fleet vehicles or per-frame props.
