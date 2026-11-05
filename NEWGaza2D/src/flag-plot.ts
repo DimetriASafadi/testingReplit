@@ -1,6 +1,6 @@
 // Palestine flag as a buildable public-services plot ('palestine_flag').
 // Art (tools/pack_flag.py, reproducible, metric 2:1 camera): a paved civic plaza with four
-// axial walkways, olive planters, benches, a stepped granite dais and an 18 m rigid steel mast.
+// axial walkways, olive planters, benches, a stepped granite dais and a 24 m rigid steel mast.
 // Three same-size sprites share ONE anchor so nothing is ever stretched:
 //   pflag_front (finished, bare mast), pflag_bare (plaza, mast not yet erected), pflag_site (foundation).
 // The cloth is ONE pre-baked GRID atlas (pflag-cloth.webp, 60 frames, 2.4 s periodic cycle at 25 fps)
@@ -14,7 +14,7 @@ export const FLAG_FINAL = 'pflag_front';
 export const FLAG_BARE = 'pflag_bare';
 export const FLAG_SITE = 'pflag_site';
 /** Selective cache version for every flag raster (plaza, bare, site, preview, cloth atlas). */
-export const FLAG_VERSION = 'gaza-flag-plaza-20261103';
+export const FLAG_VERSION = 'gaza-flag-plaza-20261106';
 export const isFlagBuilding = (id: string) => id === FLAG_BUILDING;
 
 // ---- metric camera, mirror of tools/pack_flag.py ----
@@ -22,9 +22,9 @@ export const isFlagBuilding = (id: string) => id === FLAG_BUILDING;
 export const PLAZA_HALF_M = 15.8;
 /** source px per metre: along an iso axis (horizontal), and per metre of height */
 export const KX = 98 / (2 * PLAZA_HALF_M), KV = 4 / (256 * .82 / 196);
-export const FLAG_W = 196, FLAG_H = 128, FLAG_ANCHOR_Y = 78, FLAG_CX = 98;
+export const FLAG_W = 196, FLAG_H = 150, FLAG_ANCHOR_Y = 101, FLAG_CX = 98;
 const SLAB = .3, STEP = .2, PLINTH = .8;
-export const POLE_M = 18, CLOTH_L_M = 6, CLOTH_H_M = 3;
+export const POLE_M = 24, CLOTH_L_M = 7.5, CLOTH_H_M = 3.75;
 export const POLE_BASE_H = SLAB + 2 * STEP + PLINTH, POLE_TOP_H = POLE_BASE_H + POLE_M;
 /** Source-px y of the mast foot (on the plinth) and mast top (below the finial). */
 export const FLAG_POLE_BASE_Y = FLAG_ANCHOR_Y - POLE_BASE_H * KV;
@@ -68,7 +68,7 @@ export function clothDisplacement(u: number, v: number, phase: number) {
   const along = u * CLOTH_L_M * (1 - .035 * (1 + Math.sin(TAU * u - t)) * u);
   return { along, normal, sag };
 }
-const FRAMES = 60, COLS = 20, RES = 3, PAD_L = 4, PAD_T = 4, FW1 = 27, FH1 = 29;
+const FRAMES = 60, COLS = 20, RES = 3, PAD_L = 4, PAD_T = 4, FW1 = 32, FH1 = 36;
 const FW = FW1 * RES, FH = FH1 * RES, ROWS = Math.ceil(FRAMES / COLS);
 export const CLOTH_FPS_MS = 40; // 25 fps sampling; 60 frames => 2.4 s natural cycle
 export const CLOTH_ATLAS = {

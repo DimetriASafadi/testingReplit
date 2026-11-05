@@ -50,6 +50,7 @@ test('restart cancels only this district, keeps the shared wallet/fleet/access, 
   assert.ok(fresh.plots.every(p=>p.status==='rubble'||p.status==='empty'));
   assert.ok(fresh.projects.every(p=>p.status==='idle'));
   assert.equal(fresh.pavedRoads!.length,0);assert.equal(fresh.roadWorks!.length,0);assert.equal(fresh.camera,null);
+  assert.equal(districtProgress(fresh),0);
   assert.equal(store.state.jobs.length,0);
   assert.equal(store.state.coins,coins);assert.equal(store.state.gems,gems);
   assert.deepEqual(store.state.inventory,inventory);

@@ -92,6 +92,23 @@ def soil(image, stem, turn):
         cover=cover.filter(ImageFilter.GaussianBlur(1.3*D))
         cover.putalpha(Image.composite(cover.getchannel("A"),Image.new("L",image.size),mask))
         image.alpha_composite(cover)
+    if stem in ["veg", "straw"]:
+        # Raised beds: black plastic mulch for strawberries, dark irrigated
+        # ridges for vegetables; one bed under every planted row.
+        beds=Image.new("RGBA",image.size); bd=ImageDraw.Draw(beds)
+        for row in range(10):
+            v=-.84+row*1.64/9
+            poly=[project(u,y,turn=turn) for u,y in [(-.9,v-.05),(.72,v-.05),(.72,v+.05),(-.9,v+.05)]]
+            bd.polygon(poly,fill=(38,38,36,215) if stem=="straw" else (92,70,46,200))
+            hi=[project(u,v-.05,turn=turn) for u in (-.9,.72)]
+            bd.line(hi,fill=(150,150,140,120) if stem=="straw" else (160,128,92,120),width=1)
+        beds.putalpha(Image.composite(beds.getchannel("A"),Image.new("L",image.size),mask))
+        image.alpha_composite(beds)
+    if stem in ["trees", "orn"]:
+        # Landscaped lawn merged with the parcel ground (not bare soil).
+        lawn=Image.new("RGBA",image.size,(104,138,66,120 if stem=="orn" else 80))
+        lawn.putalpha(Image.composite(lawn.getchannel("A"),Image.new("L",image.size),mask))
+        image.alpha_composite(lawn)
     d = ImageDraw.Draw(image)
     d.line(polygon+[polygon[0]], fill="#baae97", width=1)
     # All soil rows and service paths share the same camera projection.
@@ -149,8 +166,9 @@ def render(stem, turn, assets):
     nodes = []
     if stem in ["olive", "citrus", "palms", "trees", "orn"]:
         asset = {"palms": "palm", "trees": "cypress"}.get(stem, stem)
-        count = 3 if stem == "palms" else 5 if stem in ["trees","orn"] else 4
-        height = {"olive": 40, "citrus": 35, "palms": 54, "trees": 39, "orn": 28}[stem]
+        # Denser, commercial planting densities (same accepted botanical models).
+        count = 4 if stem == "palms" else 6 if stem in ["trees","orn"] else 5
+        height = {"olive": 40, "citrus": 35, "palms": 54, "trees": 41, "orn": 30}[stem]
         for row in range(count):
             for col in range(count):
                 u = -.73+col*(1.30/max(1, count-1))+rng.uniform(-.025, .025)
@@ -170,7 +188,7 @@ def render(stem, turn, assets):
                 nodes.append((-.68+col*.18, v, "vine", 8, 5))
     else:
         asset = {"straw": "straw"}.get(stem, stem)
-        height = {"wheat": 8, "corn": 13, "veg": 5.5, "straw": 5.5}[stem]
+        height = {"wheat": 9.5, "corn": 15, "veg": 7.5, "straw": 6.8}[stem]
         rows,cols=(12,14) if stem=="wheat" else (10,12)
         for row in range(rows):
             for col in range(cols):
@@ -206,6 +224,18 @@ def render(stem, turn, assets):
             ImageFilter.UnsharpMask(radius=.6,percent=110,threshold=2))
         px, py = project(u, v, z, turn)
         image.alpha_composite(plant, (round(px-plant.width/2), round(py-plant.height)))
+        if asset in ["straw", "veg"]:
+            # Recognisable produce at true scale: ripe strawberries, or rows of
+            # tomatoes / aubergines / peppers on the vegetable beds.
+            fr = random.Random(int((u+3)*1000)*7+int((v+3)*1000))
+            row = round((v+.84)/(1.64/9))
+            col = {"straw": [(196,30,38)], "veg": [[(204,46,34)], [(74,36,72)], [(226,150,30)]][row % 3]}[asset]
+            dd = ImageDraw.Draw(image)
+            for _ in range(3 if asset == "straw" else 2):
+                cx = px+fr.uniform(-.42, .42)*plant.width; cy = py-fr.uniform(.12, .5)*plant.height
+                c = col[0]; r = .55*D
+                dd.ellipse((cx-r, cy-r*.85, cx+r, cy+r*.85), fill=c+(255,))
+                dd.point((cx-r*.35, cy-r*.4), fill=(255, 230, 210, 200))
     # A light low boundary, with an opening at the rotated service entrance.
     d = ImageDraw.Draw(image)
     for a, b in [((-.98, -.98), (.98, -.98)), ((-.98, -.98), (-.98, .98))]:

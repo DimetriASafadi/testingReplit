@@ -40,3 +40,9 @@ test('bar reflects districtProgress only; needs counters independent',()=>{
   assert.equal(attr(h,'aria-valuenow'),String(clampProgress(districtProgress(d))));
   assert.equal(JSON.stringify(districtNeeds(d)),before);
 });
+test('all newly generated districts start at true zero without erasing or migrating saves',()=>{
+  for(const d of newGame(1000).districts){
+    assert.equal(districtProgress(d),0,d.id);
+    for(const m of ['housing','jobs','services','food','leisure'] as const)assert.equal(districtNeeds(d)[m].percent,0,m);
+  }
+});

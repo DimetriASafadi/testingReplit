@@ -20,7 +20,10 @@ const ART_VERSION = 'living-farms-20261102';
 const DESAL_VERSION = 'gaza-desal-512-20261103';
 /** Redrawn Gaza 3-storey traditional apartment faces (tools/pack_trad.py). */
 const TRAD_VERSION = 'gaza-trad-3storey-20261103';
-export const sprUrl = (k: string) => `${import.meta.env.BASE_URL}art/realistic/s/${k}.webp?v=${DESAL_KEYS.has(k) ? DESAL_VERSION : /^trad_(front|right|back|left)$/.test(k) ? TRAD_VERSION : k.startsWith('pflag_') ? FLAG_VERSION : ART_VERSION}`;
+/** Denser farms, recognisable crops and semi-realistic zoo animals (tools/build_canonical_farms.py, pack_zoo_animals.py). */
+const LIVING_VERSION = 'gaza-living-land-20261107';
+const LIVING_KEY = /^(farm_cattle|(wheat|citrus|olive|veg|straw|cattle|palms|corn|trees|orn|grapes|zoo|food_factory|wood|drinks|juicef|work|complex|tmall|mmall)_(front|right|back|left))$/;
+export const sprUrl = (k: string) => `${import.meta.env.BASE_URL}art/realistic/s/${k}.webp?v=${DESAL_KEYS.has(k) ? DESAL_VERSION : LIVING_KEY.test(k) ? LIVING_VERSION : /^trad_(front|right|back|left)$/.test(k) ? TRAD_VERSION : k.startsWith('pflag_') ? FLAG_VERSION : ART_VERSION}`;
 export const groundUrl = (k: string) => `${import.meta.env.BASE_URL}art/realistic/ground-${k}.jpg?v=${ART_VERSION}`;
 
 const KEY: Record<string, string> = {

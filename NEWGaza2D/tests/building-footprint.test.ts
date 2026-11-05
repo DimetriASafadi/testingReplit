@@ -103,6 +103,21 @@ test('parks, sports fields and farms occupy most of their plot rather than a sma
     }
   }
 });
+test('every factory, the housing complex and malls cover substantial land like cement',()=>{
+  const sprites=manifest as Record<string,{w:number;h:number;ay:number;ground?:{w:number;h:number}}>;
+  const width=(stem:string)=>{const m=sprites[stem+'_front'];return m.ground!.w*buildingRenderScale(stem+'_front',m);};
+  const cement=width('cement');
+  for(const stem of ['food_factory','drinks','juicef','work'])assert.ok(width(stem)>=cement*.97,stem+' matches cement land');
+  assert.ok(width('complex')>=PLOT_WORLD_W*.60&&width('complex')>width('apt4')*1.3,'complex spreads over its parcel');
+  for(const stem of ['tmall','mmall'])assert.ok(width(stem)>=PLOT_WORLD_W*.72,stem+' land coverage');
+  for(const stem of ['food_factory','drinks','juicef','work','complex','tmall','mmall']){
+    const m=sprites[stem+'_front'],s=buildingRenderScale(stem+'_front',m),r=architecturalReference(stem)!;
+    // campus grows by more buildings, never by larger doors/floors
+    assert.ok(Math.abs(r.pixels*m.w/r.width*s-(r.unit==='storey'?STOREY_WORLD_PX:8))<1e-6,stem+' human-scale pitch');
+    assert.ok((m.h*m.ay-m.ground!.h/2)*s<=buildingMaxHeight(stem+'_front')+1e-6,stem+' height cap');
+    assert.ok(m.ground!.w*s<=PLOT_WORLD_W*LAND_WORLD_EDGE,stem+' inside parcel');
+  }
+});
 test('restaurant sizes reflect their use while small-house gardens keep their accepted proportions',()=>{
   assert.ok(buildingLotDimensions('western_front').width>buildingLotDimensions('falafel_front').width);
   assert.ok(buildingLotDimensions('luxury_front').width>buildingLotDimensions('western_front').width);

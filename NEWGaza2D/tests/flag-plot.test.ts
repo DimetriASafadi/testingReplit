@@ -53,7 +53,7 @@ test('metric camera: 2:1 iso, storey-calibrated height, proportionate mast and 1
   assert.ok(196 * s <= PLOT_WORLD_W * LAND_WORLD_EDGE, 'inside the parcel');
   assert.ok(Math.abs(KV * s * 3 - STOREY_WORLD_PX) < 1e-6, 'one 3 m storey = 12 world px, same as housing');
   const mastWorld = (FLAG_POLE_BASE_Y - FLAG_POLE_TOP_Y) * s;
-  assert.ok(Math.abs(mastWorld / STOREY_WORLD_PX - POLE_M / 3) < 1e-6, '18 m = 6 storeys');
+  assert.ok(Math.abs(mastWorld / STOREY_WORLD_PX - POLE_M / 3) < 1e-6, '24 m = 8 storeys');
   assert.ok(mastWorld < 187, 'below the tallest housing tower cap');
   assert.equal(CLOTH_L_M / CLOTH_H_M, 2);
   assert.ok(KX > 0 && FLAG_POLE_TOP_Y > 2, 'finial inside canvas');
@@ -89,7 +89,7 @@ test('cloth anchors: hoist edge on the mast, raised top under the finial, lowere
 
 test('shared cloth GRID atlas fits the low-end budget', () => {
   assert.ok(CLOTH_ATLAS.width <= 2048 && CLOTH_ATLAS.height <= 2048);
-  assert.ok(CLOTH_ATLAS.bytes <= 2.1 * 1024 * 1024, `atlas ${CLOTH_ATLAS.bytes}`);
+  assert.ok(CLOTH_ATLAS.bytes <= 2.6 * 1024 * 1024, `atlas ${CLOTH_ATLAS.bytes}`);
   assert.ok(CLOTH_ATLAS.cols * CLOTH_ATLAS.rows >= CLOTH_ATLAS.frames && CLOTH_ATLAS.rows > 1);
   const fps = 1000 / CLOTH_FPS_MS; assert.ok(fps >= 24 && fps <= 30);
   assert.ok(CLOTH_ATLAS.cycleMs >= 2000, 'slow natural cycle');

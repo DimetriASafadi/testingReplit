@@ -22,25 +22,46 @@ test('only completed residential buildings add population; rubble and constructi
   assert.equal(districtNeeds(d).housing.value,10);
   d.plots[0].status='empty';assert.equal(districtNeeds(d).housing.value,0);
 });
-test('services depend exclusively on residential building COUNT, not population or capacity',()=>{
+test('all service targets remain fixed independently of residential count and population',()=>{
   const d=setup();for(const p of d.plots.slice(0,15))Object.assign(p,{status:'built',buildingId:'small_house'});
-  const a=districtNeeds(d);assert.equal(a.services.target,3);
+  const a=districtNeeds(d);assert.equal(a.services.target,100);assert.equal(a.services.value,0);
   for(const p of d.plots.slice(0,15))p.buildingId='housing_tower';
-  const b=districtNeeds(d);assert.equal(b.services.target,3);assert.ok(b.housing.value>a.housing.value);
+  const b=districtNeeds(d);assert.equal(b.services.target,100);assert.ok(b.housing.value>a.housing.value);
   assert.equal(a.food.target,b.food.target);assert.equal(a.jobs.target,b.jobs.target);assert.equal(a.leisure.target,b.leisure.target);
-  d.plots[0].status='empty';assert.equal(districtNeeds(d).services.target,2);
+  d.plots[0].status='empty';assert.equal(districtNeeds(d).services.target,100);
 });
 test('services, jobs, and dual benefits recalculate after demolition, reload and district switch',()=>{
   const d=setup();Object.assign(d.plots[0],{status:'built',buildingId:'school'});
   Object.assign(d.plots[1],{status:'built',buildingId:'food_factory'});
-  const a=districtNeeds(d);assert.equal(a.services.value,1);assert.ok(a.food.value>0&&a.jobs.value>0);
+  const a=districtNeeds(d);assert.equal(a.services.value,10);assert.ok(a.food.value>0&&a.jobs.value>0);
   assert.deepEqual(districtNeeds(JSON.parse(JSON.stringify(d))),a);
   assert.equal(districtNeeds(setup()).food.value,0);
   d.plots[1].status='empty';assert.equal(districtNeeds(d).food.value,0);assert.ok(districtNeeds(d).jobs.value<a.jobs.value);
 });
+test('services require diversity: ten completed buildings and three types, cap40 per type',()=>{
+  const d=setup();
+  d.plots.slice(0,12).forEach(p=>Object.assign(p,{status:'built',buildingId:'school'}));
+  assert.equal(districtNeeds(d).services.value,40);
+  d.plots.slice(4,8).forEach(p=>p.buildingId='church');
+  assert.equal(districtNeeds(d).services.value,80);
+  d.plots.slice(8,10).forEach(p=>p.buildingId='municipality');
+  const full=districtNeeds(d);
+  assert.equal(full.services.value,100);assert.equal(full.services.percent,100);
+  assert.deepEqual(full.serviceTypes,{school:40,church:40,municipality:20});
+  d.plots[8].status='building';
+  assert.equal(districtNeeds(d).services.value,90);
+  assert.deepEqual(districtNeeds(JSON.parse(JSON.stringify(d))),districtNeeds(d));
+});
+test('flag project is an acknowledgement, never a duplicate services contribution',()=>{
+  const d=setup();
+  Object.assign(d.plots[0],{status:'built',buildingId:'palestine_flag'});
+  const before=districtNeeds(d);
+  d.projects.find(p=>p.id==='flag')!.status='complete';
+  assert.deepEqual(districtNeeds(d),before);
+});
 test('completed public projects contribute without turning indicators into construction gates',()=>{
   const d=setup();d.projects.find(p=>p.id==='commerce')!.status='complete';
-  assert.equal(districtNeeds(d).services.value,1);
+  assert.equal(districtNeeds(d).services.value,10);
   assert.ok(districtNeeds(d).jobs.value>0);
   for(const p of d.plots)Object.assign(p,{status:'built',buildingId:'housing_tower'});
   assert.equal(districtNeeds(d).housing.percent,100);
@@ -49,7 +70,7 @@ test('all five goals remain visible in the shared dialog without generic list pa
   const html=needsPanelHtml(setup());
   assert.equal((html.match(/role="progressbar"/g)??[]).length,5);
   assert.doesNotMatch(html,/class="list /);
-  assert.match(html,/لا احتياج حالي/);
+  assert.match(html,/100 نقطة خدمات/);
   assert.match(buildingBenefitsHtml('wheat'),/فرص عمل/);
   assert.match(buildingBenefitsHtml('wheat'),/نقطة غذاء/);
 });
@@ -71,7 +92,7 @@ test('compact HUD shows all five illustrated counters using the artifact asset p
   assert.equal((html.match(/class="cn-gi"/g)??[]).length,5);
   assert.match(html,/data-a="dlg" data-id="needs"/);
   assert.match(html,/متطلبات أساسية/);
-  assert.match(html,/لا احتياج حالي/);
+  assert.match(html,/الخدمات العامة 0 من 100/);
   for(const key of ['housing','jobs','services','food','leisure'] as const){
     assert.equal(needIconUrl(key,prefix.slice(0,-1)),`${prefix}art/needs/${key}.webp?v=needs-1`);
     assert.ok(html.includes(`src="${needIconUrl(key,prefix)}"`));
@@ -170,7 +191,7 @@ test('labels: homes capacity, farm jobs+food, food industry, leisure, services',
   const w=buildingBenefitsHtml('wheat');assert.match(w,/فرص عمل/);assert.match(w,/نقطة غذاء/);
   assert.match(buildingBenefitsHtml('food_factory'),/نقطة غذاء[\s\S]*\+200/);
   assert.match(buildingBenefitsHtml('sports_club'),/نقطة ترفيه[\s\S]*\+160/);
-  assert.match(buildingBenefitsHtml('school'),/مبنى خدمات عامة/);
+  assert.match(buildingBenefitsHtml('school'),/نقاط خدمات عامة/);
   assert.doesNotMatch(buildingBenefitsHtml('school'),/\/\s*\d+|%/,'no denominators/percentages');
 });
 test('displayed contributions equal actual completed districtNeeds additions',()=>{
@@ -193,7 +214,7 @@ test('compact card chips carry short VISIBLE Arabic labels, not only aria',()=>{
   const card=(id:string)=>vis(catalogCardHtml(BUILDINGS.find(b=>b.id===id)!,{picked:false,previewSrc:'x.webp',timeLabel:'1 د',assetBase:'/'}));
   assert.match(card('traditional_housing'),/يسع 90 ساكن/);
   assert.match(card('wheat'),/عمل \+40/);assert.match(card('wheat'),/غذاء \+100/);
-  assert.match(card('sports_club'),/ترفيه \+160/);assert.match(card('school'),/خدمات \+1/);
+  assert.match(card('sports_club'),/ترفيه \+160/);assert.match(card('school'),/خدمات \+10/);
   for(const b of BUILDINGS){const h=catalogCardHtml(b,{picked:true,previewSrc:'',timeLabel:'',assetBase:'/'});
     assert.equal((h.match(/<button/g)??[]).length,1);assert.doesNotMatch(h,/%/);
     for(const i of buildingBenefitItems(b.id))assert.ok(vis(h).includes(i.short),b.id+i.key);}

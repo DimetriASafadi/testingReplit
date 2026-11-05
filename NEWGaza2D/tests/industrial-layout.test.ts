@@ -48,12 +48,32 @@ test('every factory campus fills its parcel: plant footprint plus working zones'
 });
 test('campus fill never inflates heights: annexes stay single-storey, plant scale unchanged',()=>{
   assert.ok(MAX_YARD_HEIGHT<=12);
-  for(const [stem] of STEMS.filter(([s])=>s!=='water'))
+  // Campus families (pack_campus.py) may show their open yard at the rear in one
+  // view, so the rear-edge rise is judged over the whole quarter-turn family.
+  for(const [stem] of STEMS.filter(([s])=>s!=='water')){
+    let rise=0;
     for(const face of ['front','right','back','left']){
       const k=`${stem}_${face}`,v=(manifest as Record<string,{w:number;h:number;ay:number;ground?:{w:number;h:number}}>)[k];if(!v)continue;
       const gh=v.ground?.h??v.w/2,elev=v.h*v.ay-gh/2;
-      assert.ok(elev*buildingRenderScale(k,v)>MAX_YARD_HEIGHT*1.1,`${k} plant dominates yard annex`);
+      rise=Math.max(rise,elev*buildingRenderScale(k,v));
     }
+    assert.ok(rise>MAX_YARD_HEIGHT*1.1,`${stem} plant dominates yard annex`);
+  }
   assert.notEqual(industrialKit('wood_factory'),industrialKit('water_treatment'));
   assert.notEqual(industrialKit('glass'),industrialKit('steel'));
+});
+test('every catalog industry occupies near-cement land at unchanged human pitch',async()=>{
+  const { BUILDINGS }=await import('../src/catalog');
+  const STEM:Record<string,string>={water_treatment:'water',wood_factory:'wood',drinks_factory:'drinks',juice_factory:'juicef'};
+  const M=manifest as Record<string,{w:number;h:number;ay:number;ground?:{w:number;h:number}}>;
+  const width=(s:string)=>{const v=M[`${s}_front`];return (v.ground?.w??v.w)*buildingRenderScale(`${s}_front`,v)};
+  const cement=width('cement');
+  for(const b of BUILDINGS.filter(b=>b.category==='industry')){
+    const s=STEM[b.id]??b.id;
+    assert.ok(width(s)>=cement*.9,`${b.id} ${width(s).toFixed(1)} vs cement ${cement.toFixed(1)}`);
+  }
+  // wood campus = single 196px building at its original pitch: 512px canvas (atlas max), same px->world as before
+  const wsc=buildingRenderScale('wood_front',M.wood_front);
+  assert.ok(M.wood_front.ground!.w===512&&Math.abs(wsc*512-width('wood'))<1e-6);
+  for(const s of ['equip','recycling'])assert.equal(M[`${s}_front`].ground?.w??M[`${s}_front`].w,196,`${s} depot art untouched`);
 });

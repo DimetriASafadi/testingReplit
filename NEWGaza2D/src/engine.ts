@@ -63,7 +63,9 @@ export function districtProgress(d: DistrictState): number {
    if(d.claimed)return 100;
    const needs=districtNeeds(d);
    if(districtComplete(d,needs))return 100;
-   const plots=d.plots.reduce((s,p)=>s+(p.status==='built'?1:p.status==='building'?.55:p.status==='empty'?.2:0),0)/d.plots.length;
+  // Initial clean parcels are provided, not player-earned progress. Clearing a
+  // former rubble parcel still earns partial credit without a save migration.
+  const plots=d.plots.reduce((s,p)=>s+(p.status==='built'?1:p.status==='building'?.55:p.status==='empty'&&!INITIAL_EMPTY.includes(p.id)?.2:0),0)/d.plots.length;
    const roads=(d.pavedRoads?.length??0)/roadsFor(d.id).length;
    const projects=d.projects.filter(p=>p.status==='complete').length/d.projects.length;
    const goals=NEED_KEYS.reduce((sum,k)=>sum+needs[k].percent,0)/NEED_KEYS.length;

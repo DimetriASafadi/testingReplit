@@ -1,4 +1,5 @@
 import { GameStore } from '../engine';
+import { t, localizeTree } from '../i18n';
 import { ADS, adRewardLabel, type AdPlacement } from './config';
 import { adUnavailable } from './ledger';
 import { isNativeAds, nativeAdProvider } from './native';
@@ -19,7 +20,7 @@ export class AdsController {
     this.overlay?.remove();
     const box = this.overlay = document.createElement('section');
     box.className = 'rewarded-overlay'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-    box.setAttribute('aria-label', title); box.tabIndex = -1;
+    box.setAttribute('aria-label', t(title)); box.tabIndex = -1;
     const card = document.createElement('div'); card.className = 'rewarded-card';
     const h = document.createElement('h2'); h.textContent = title;
     const p = document.createElement('p'); p.setAttribute('role', 'status'); p.textContent = text;
@@ -27,7 +28,7 @@ export class AdsController {
     for (const b of buttons) {
       const btn = document.createElement('button'); btn.className = 'btn gold'; btn.textContent = b.label; btn.onclick = b.run; card.append(btn);
     }
-    box.append(card); document.body.append(box); (card.querySelector('button') ?? box).focus();
+    box.append(card); localizeTree(box); document.body.append(box); (card.querySelector('button') ?? box).focus();
   }
   private lock(v: boolean) { this.busy = v; this.blocked(v); }
   async privacy() {

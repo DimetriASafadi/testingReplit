@@ -4,6 +4,26 @@ import { readFileSync, existsSync } from 'node:fs';
 import { cityLayout } from '../src/city-layout';
 import { DISTRICTS } from '../src/catalog';
 import { BESPOKE_PROJECTS, BUILD_PLAN, PROJECT_SITE_ART, PROJECT_STAGES, flagPhase, flagRig, isBespokeProject, projectSiteLayout, projectSiteTexKey, projectStageFor, siteScale, slotsOverlap, zoneReveal } from '../src/project-site-layout';
+import { pavedAccessSegments } from '../src/project-site-layout';
+test('project roads pave only started drives and the needed shared backbone; park stays independent',()=>{
+  const l=siteLayout(cityLayout('zeitoun').extent,cityLayout('zeitoun').roadX,cityLayout('zeitoun').roadY);
+  assert.deepEqual(pavedAccessSegments(l,'iiiiii'),[]);
+  const water=pavedAccessSegments(l,'biiiii');
+  assert.deepEqual(water.filter(s=>s.kind==='drive').map(s=>s.to),['water']);
+  assert.ok(water.some(s=>s.kind==='link'));assert.ok(!water.some(s=>s.kind==='branch'));
+  assert.deepEqual(pavedAccessSegments(l,'diiiii'),water,'same pavement at construction and completion');
+  const backbone=water.find(s=>s.kind==='spine');
+  if(backbone){
+    const x=l.slots.find(s=>s.id==='water')!.lx;
+    assert.equal(backbone.a[0],Math.min(l.linkX,x));assert.equal(backbone.b[0],Math.max(l.linkX,x));
+  }
+  const park=pavedAccessSegments(l,'iiibii');
+  assert.equal(park.length,1);assert.equal(park[0].kind,'branch');
+  const all=pavedAccessSegments(l,'bddbdd');
+  assert.equal(all.filter(s=>s.kind==='drive').length,5);
+  assert.equal(all.filter(s=>s.kind==='link').length,1);
+  assert.deepEqual(pavedAccessSegments(l,JSON.parse(JSON.stringify('bddbdd'))),all);
+});
 
 test('project sites sit off-grid, on the dry south margin, never overlapping', () => {
   for (const d of [...DISTRICTS, 'rashid']) { const id = typeof d === 'string' ? d : d.id;

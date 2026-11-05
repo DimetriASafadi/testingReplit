@@ -101,6 +101,20 @@ export function siteLayout(max: number, roadX: readonly number[] = [max / 2], ro
   const out = { slots, spineLy, linkX, roadEnd, parkRoadEnd: pk.roadEnd, parkGate: pk.gate, segs }; layoutCache.set(ck, out); return out;
 }
 export function projectSiteLayout(max: number, roadX?: readonly number[], roadY?: readonly number[]): SiteSlot[] { return siteLayout(max, roadX, roadY).slots; }
+export const ACCESS_PROJECT_IDS=['water','housing','power','park','services','commerce'] as const;
+/** Only shared portions needed by started projects are paved. Idle drives stay sand.
+ * Derive from saved status, so reloading needs neither a new save field nor a raster. */
+export function pavedAccessSegments(layout:SiteLayout,views:string):AccessSeg[]{
+  const active=new Set(ACCESS_PROJECT_IDS.filter((_,i)=>views[i]&&views[i]!=='i'));
+  const out=layout.segs.filter(s=>(s.kind==='drive'||s.kind==='branch')&&active.has(s.to as typeof ACCESS_PROJECT_IDS[number]));
+  const campus=layout.slots.filter(s=>s.id!=='park'&&active.has(s.id as typeof ACCESS_PROJECT_IDS[number]));
+  if(campus.length){
+    const link=layout.segs.find(s=>s.kind==='link');if(link)out.push(link);
+    const xs=[layout.linkX,...campus.map(s=>s.lx)],lo=Math.min(...xs),hi=Math.max(...xs);
+    if(hi>lo)out.push({kind:'spine',to:'spine',a:[lo,layout.spineLy],b:[hi,layout.spineLy],half:SPINE_HALF});
+  }
+  return out;
+}
 export const slotsOverlap = (p: SiteSlot, q: SiteSlot, margin = .5) =>
   Math.abs(p.lx - q.lx) < (p.size + q.size) / 2 + margin && Math.abs(p.ly - q.ly) < (p.size + q.size) / 2 + margin;
 /** Does an axis-aligned access segment (with half-width) intrude into a slot footprint? */

@@ -5,7 +5,7 @@ import { formatNumber } from './number-format';
 type Key='housing'|'jobs'|'services'|'food'|'leisure';
 const ORDER:Key[]=['housing','jobs','services','food','leisure'];
 const LABEL:Record<Key,string>={housing:'السكن',jobs:'فرص العمل',services:'الخدمات العامة',food:'الغذاء',leisure:'الترفيه'};
-const UNIT:Record<Key,string>={housing:'ساكن',jobs:'فرصة عمل',services:'خدمة عامة',food:'نقاط غذاء',leisure:'نقاط ترفيه'};
+const UNIT:Record<Key,string>={housing:'ساكن',jobs:'فرصة عمل',services:'نقطة خدمات',food:'نقاط غذاء',leisure:'نقاط ترفيه'};
 const n=(v:number)=>`<bdi class="num">${formatNumber(v)}</bdi>`;
 const SHORT:Record<Key,string>={housing:'السكن',jobs:'العمل',services:'الخدمات',food:'الغذاء',leisure:'الترفيه'};
 const base=(b:string)=>b?(b.endsWith('/')?b:b+'/'):'./';
@@ -18,7 +18,7 @@ const noNeed=(k:Key,m:NeedMeter)=>k==='services'&&m.target===0;
 
 function chip(k:Key,m:NeedMeter,ab:string):string{
   const none=noNeed(k,m),pct=shownPercent(m);
-  const val=none?`<bdi class="num">${formatNumber(m.value)}</bdi>`:k==='services'?`<bdi class="num">${formatNumber(m.value)}/${formatNumber(m.target)}</bdi>`:`<bdi class="num">${formatNumber(pct)}%</bdi>`;
+  const val=none?`<bdi class="num">${formatNumber(m.value)}</bdi>`:`<bdi class="num">${formatNumber(pct)}%</bdi>`;
   const fill=none?0:pct;
   return `<span class="cn-g${done(m)?' ok':''}${none?' none':''}" style="--p:${fill}%">${img(k,'cn-gi',28,ab)}<span class="cn-gt"><span class="cn-gl">${SHORT[k]}</span><span class="cn-gv">${val}</span></span><i class="cn-gb" aria-hidden="true"></i></span>`;
 }
@@ -50,9 +50,8 @@ function row(k:Key,m:NeedMeter,extra='',ab='./'):string{
 
 export function needsPanelHtml(d:DistrictState,assetBase='./'):string{
   const c=districtNeeds(d);
-  const r=c.residentialBuildings,next=(Math.floor(r/5)+1)*5;
-  const svc=`<p class="cn-why">مبنى خدمة لكل 5 مبانٍ سكنية؛ 3 خدمات لكل 15. لديك ${n(r)} مبنى سكني ← المطلوب ${n(c.services.target)}. عند ${n(next)} مبنى سكني يصبح المطلوب ${n(Math.floor(next/5))}.</p><p class="cn-why">الخدمات: مدرسة، مستشفى، مسجد، كنيسة، بلدية، محطة مياه، ومبنيا الأمن ومركز الخدمات من المشاريع.</p>`;
-  return `<div class="cn-panel"><p class="note"><b>متطلبات أساسية لإنجاز الحي.</b> أكمل العدادات الخمسة مع المباني والطرق والمشاريع لفتح الإنجاز والمكافأة. تختلف الصعوبة في العوائد والوقت فقط، وليس الأهداف.</p><p class="cn-why">الإسكان والعمل والغذاء والترفيه لها أهداف ثابتة. احتياج الخدمات يتغير فقط بعدد المباني السكنية، وليس السكان.</p>
+  const svc=`<p class="cn-why">الهدف ثابت: 100 نقطة خدمات. كل مبنى خدمة مكتمل يضيف 10 نقاط، بحد أقصى 40 نقطة لكل نوع. نوّع بين 3 أنواع على الأقل؛ لا تُفرض مدرسة أو مستشفى أو دار عبادة بعينها.</p><p class="cn-why">الخدمات: مدرسة، مستشفى، مسجد، كنيسة، بلدية، محطة مياه، سارية العلم، ومبنيا الأمن ومركز الخدمات من المشاريع. السارية تُحسب مرة واحدة فقط.</p>`;
+  return `<div class="cn-panel"><p class="note"><b>متطلبات أساسية لإنجاز الحي.</b> أكمل العدادات الخمسة مع المباني والطرق والمشاريع لفتح الإنجاز والمكافأة. تختلف الصعوبة في العوائد والوقت فقط، وليس الأهداف.</p><p class="cn-why">جميع أهداف الاحتياجات ثابتة؛ لا ترتفع بزيادة عدد السكان أو المباني السكنية.</p>
 <ul class="cn-list">${ORDER.map(k=>row(k,c[k],k==='services'?svc:'',assetBase)).join('')}</ul></div>`;
 }
 
@@ -68,7 +67,7 @@ export function secondarySummaryHtml(d:DistrictState,collapsible=true):string{
 type BenefitKey='residents'|'jobs'|'food'|'leisure'|'services';
 const BENEFIT:[BenefitKey,Key,string,string,string][]=[
   ['residents','housing','سعة السكان','ساكن','يسع'],['jobs','jobs','فرص عمل','فرصة','عمل'],
-  ['food','food','نقطة غذاء','نقطة','غذاء'],['leisure','leisure','نقطة ترفيه','نقطة','ترفيه'],['services','services','مبنى خدمات عامة','مبنى','خدمات'],
+  ['food','food','نقطة غذاء','نقطة','غذاء'],['leisure','leisure','نقطة ترفيه','نقطة','ترفيه'],['services','services','نقاط خدمات عامة','نقطة','خدمات'],
 ];
 /** Nonzero contributions, sourced only from buildingBenefits(id). */
 export function buildingBenefitItems(id:string){
@@ -84,5 +83,5 @@ export function buildingBenefitsHtml(id:string,opts:{compact?:boolean;assetBase?
     return `<span class="cb-row" aria-label="مساهمة بعد الاكتمال: ${aria}">${inner}</span>`;
   }
   const rows=items.length?items.map(i=>`<span class="cb-stat cb-${i.key}">${img(i.need,'cb-ic',22,ab)}<span class="cb-l">${i.label}</span><span class="cb-v"><bdi class="num">+${formatNumber(i.value)}</bdi> ${i.unit}</span></span>`).join(''):'<span class="cb-stat cb-none"><span class="cb-l">لا مساهمة في الاحتياجات</span><span class="cb-v"><bdi class="num">0</bdi></span></span>';
-  return `<section class="cb-panel" aria-label="مساهمة المبنى: ${aria}"><span class="cb-h">إحصاءات المساهمة في احتياجات الحي <small>· تُضاف بعد اكتمال البناء</small></span><span class="cb-grid">${rows}</span></section>`;
+  return `<section class="cb-panel" aria-label="مساهمة المبنى: ${aria}"><span class="cb-h">إحصاءات المساهمة في احتياجات الحي <small>· تُضاف بعد اكتمال البناء</small></span><span class="cb-grid">${rows}</span>${items.some(i=>i.key==='services')?'<small>الخدمات: 10 نقاط بعد الاكتمال، بحد أقصى 40 نقطة لكل نوع. الهدف 100 نقطة.</small>':''}</section>`;
 }

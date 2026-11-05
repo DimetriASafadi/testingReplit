@@ -261,10 +261,11 @@ dialog[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
 .item>div{min-width:0}.item .btn{min-height:44px;white-space:normal}
 .sheet-body.build:not(.has-pick) .build-detail{display:none}
 .build-list{min-height:0}
-.cat-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-.cat-filters button{min-height:42px;padding:4px;font-size:.76rem;line-height:1.35}
+.cat-filters{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;-webkit-overflow-scrolling:touch}
+.cat-filters button{flex:0 0 auto;min-width:66px;min-height:42px;padding:4px 8px;font-size:.76rem;line-height:1.35;white-space:nowrap}
 .cat-filters .cnt{display:inline-block}
-.cat-scroll{overflow:hidden;flex:1 1 auto;display:flex}
+.cat-scroll{overflow-x:hidden;overflow-y:auto;flex:1 1 auto;display:flex;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.cat-scroll>.cat-grid{align-self:flex-start}
 .cat-grid{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
 .cat-item{display:flex;padding:5px;gap:3px}
 .cat-item img{height:clamp(36px,9dvh,82px);aspect-ratio:auto;object-fit:contain;flex:none}
@@ -376,4 +377,39 @@ dialog[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
   .district-card>.btn{margin-top:4px!important}
   .sheet-body.build:not(.has-pick) .cat-filters{grid-template-columns:repeat(7,minmax(0,1fr))}
   .sheet-body.build:not(.has-pick) .cat-filters button{font-size:.68rem;padding:3px 2px}
+}
+
+/* ---- task 103 responsive corrections (direction-agnostic; no global badge/pill overrides) ---- */
+/* Selected building detail: ONE scroller holding image, details and actions. */
+.sheet-body.build.has-pick .build-detail{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sheet-body.build.has-pick .bd-top{flex:none;overflow:visible;min-height:auto}
+.sheet-body.build.has-pick .pick-preview img,.sheet-body.build.has-pick .preview img{max-width:100%;object-fit:contain}
+.sheet-body.build.has-pick .bd-actions{position:sticky;bottom:0;z-index:1;background:inherit;padding-block:6px 2px}
+.cat-item,.build-detail,.bd-top{overflow-wrap:anywhere}
+/* Wallet: five resources in one compact row, explicit grid, wallet only. */
+@media (max-width:800px){
+  .wallet{display:grid!important;grid-template-columns:repeat(5,minmax(0,auto));flex-wrap:nowrap!important;gap:4px;justify-content:end}
+  .wallet>*{min-width:0;white-space:nowrap}
+}
+/* Portrait phones: dock is a horizontal strip; captions stay on one line so its
+ * measured height (and the sheet above it) stays stable in English. */
+@media (orientation:portrait) and (max-width:767px){
+  .dock button{min-width:58px;padding-inline:4px}
+  .dock button>span:not(.badge){white-space:nowrap;font-size:.7rem;max-width:72px;overflow:hidden;text-overflow:ellipsis}
+  .sheet{bottom:calc(env(safe-area-inset-bottom) + min(var(--city-dock-height,86px),112px) + 18px)}
+}
+/* Rubble dispatch: compact spacing, readable type. */
+.rubble-sheet .sheet-body{gap:8px;padding:10px 12px}
+.rubble-sheet .item,.rubble-sheet .row{padding:6px 8px;gap:6px}
+.rubble-sheet .note,.rubble-sheet .kv{font-size:max(.78rem,12px);line-height:1.3}
+/* Reserve one full catalogue card even on short portrait screens. */
+@media(max-width:800px),(max-height:520px) and (orientation:landscape){
+  .sheet-head{padding:8px 12px}
+  .sheet-head h2{margin:0;line-height:1.2}
+  .sheet-head p{margin:3px 0 0;font-size:.78rem;line-height:1.25}
+}
+@media(max-width:400px),(max-width:760px) and (orientation:landscape){
+  /* The material icons identify the resource; keep full numeric balances visible. */
+  .wallet .pill.m{font-size:0;gap:3px}
+  .wallet .pill.m .num{font-size:.72rem}
 }

@@ -4,6 +4,8 @@
 // 5 park visitors, 1 swing child. Person frames are pre-warmed once; per frame only
 // transforms/alpha/frame swaps happen.
 import Phaser from 'phaser';
+import { pavedAccessSegments } from './project-site-layout';
+import { paintPavedAccess } from './project-access-render';
 import { U } from './art';
 import { WK_FOOT, WK_FRAMES, WK_H, WK_W, drawWorker } from './workers';
 import { BESPOKE_PROJECTS, BUILD_PLAN, PARK_FX, PROJECT_SITE_ART, ACCESS_RES, accessBakeBounds, parkBakeBounds, siteLayout, type SiteLayout, projectSiteTexKey, projectStageFor, siteScale, siteView, zoneReveal, type BespokeProject, type SiteArt, type SiteSlot } from './project-site-layout';
@@ -237,6 +239,7 @@ export function bakeAccess(l: SiteLayout, views: string, seed = 1) {
   }
   for (let i = 0; i < 900; i++) { const sg = segsMain[i % segsMain.length]; const [a, b, x, y] = segBox(sg, .1); const p = P(a + r() * (x - a), b + r() * (y - b));
     c.fillStyle = r() > .5 ? 'rgba(110,96,78,.35)' : 'rgba(236,224,198,.45)'; c.fillRect(p[0], p[1], 1 + r() * 1.5, 1); }
+  paintPavedAccess(c,pavedAccessSegments(l,views).filter(s=>s.kind!=='branch'),P);
   // 3) role-specific ground dressing (flat; anything tall goes to the props canvases)
   const slot = (id: string) => all.find(s => s.id === id)!;
   const sv = slot('services'), sec = slot('commerce');
@@ -320,5 +323,6 @@ export function bakePark(l: SiteLayout, view: string) {
   c.fillStyle = view === 'd' ? '#d8c8a2' : '#d2c09a'; box(0); c.fill();
   c.strokeStyle = 'rgba(120,98,70,.28)'; c.lineWidth = 1.4;
   for (const o of [-.4, .4]) { const A = P(br.a[0], br.a[1] + o * br.half), B = P(br.b[0], br.b[1] + o * br.half); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); }
+  if(view!=='i')paintPavedAccess(c,[br],P);
   return { cv, x: X0, y: Y0 };
 }

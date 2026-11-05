@@ -1,7 +1,9 @@
 /** Update existing UI nodes so a ticking timer cannot remount an open panel. */
+import { localizeTree } from './i18n';
 export function patchContent(parent: HTMLElement, html: string): void {
   const template = document.createElement('template');
   template.innerHTML = html;
+  localizeTree(template.content);
   patchChildren(parent, template.content);
 }
 

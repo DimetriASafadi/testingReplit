@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /**
  * Opening-screen lifecycle only. Artwork is optional decoration: neither image
  * decoding nor an animation can hold up Phaser or become a readiness condition.
@@ -62,7 +63,7 @@ export class BootScreen {
       const track = this.root.querySelector<HTMLElement>('.boot-track');
       track?.setAttribute('aria-valuenow', String(percent));
       const number = this.doc.getElementById('boot-percent');
-      if (number) number.textContent = `${percent}٪`;
+      if (number) number.textContent = t(`${percent}٪`);
     }
     this.message(message);
   }
@@ -70,7 +71,7 @@ export class BootScreen {
   message(text: string) {
     if (this.stopped || this.failed) return;
     const message = this.doc.getElementById('boot-msg');
-    if (message && message.textContent !== text) message.textContent = text;
+    if (message && message.textContent !== t(text)) message.textContent = t(text);
   }
 
   error(text: string) {
@@ -82,7 +83,7 @@ export class BootScreen {
     if (!error) return;
     error.hidden = false;
     const retry = this.doc.createElement('button');
-    retry.textContent = 'إعادة المحاولة';
+    retry.textContent = t('إعادة المحاولة');
     retry.className = 'btn boot-retry';
     retry.onclick = () => this.doc.defaultView?.location.reload();
     error.replaceChildren(this.doc.createTextNode(text), this.doc.createElement('br'), retry);

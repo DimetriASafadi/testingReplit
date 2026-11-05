@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { t as translate, localizeTree, chooseLanguage } from './i18n';
 import { Capacitor } from '@capacitor/core';
 import './style.css';
 import './navigation-icons.css';
@@ -65,6 +66,7 @@ function showCityStatus(status: 'loading' | 'ready' | 'error', message = '') {
   cityStatus.innerHTML = status === 'loading'
     ? `<div class="city-status-card"><h2>تجهيز الحي…</h2><p>${esc(message || 'جارٍ رسم الأرض والمباني. انتظر قليلًا.')}</p></div>`
     : `<div class="city-status-card"><h2>تعذر عرض الحي</h2><p>إعادة المحاولة لا تحذف تقدمك.</p><p class="note">${esc(message)}</p><div class="row"><button class="btn gold" data-a="retry-city">إعادة المحاولة</button><button class="btn" data-a="map">خريطة الأحياء</button></div></div>`;
+  localizeTree(cityStatus);
 }
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 let incompleteArtNotice = false;
@@ -106,8 +108,9 @@ function showRecovery(msg: string) {
     <p class="note">لم نحذف أي شيء. الحفظ مخزن محليًا على هذا الجهاز فقط تحت المفتاح <bdi class="num">${SAVE_KEY}</bdi>. نزّل النسخة الأصلية قبل أي قرار.</p>
     <textarea readonly aria-label="نص الحفظ الأصلي">${esc(raw)}</textarea>
     <div class="row"><button class="btn" id="rx">تنزيل الحفظ الأصلي</button><button class="btn sumac" id="rr">بدء لعبة جديدة (يحذف الحفظ)</button></div></div></div>`;
+  localizeTree(app);
   document.getElementById('rx')!.onclick = () => download(raw, 'newgaza2d-corrupt-save.json');
-  document.getElementById('rr')!.onclick = () => { if (confirm('سيحذف هذا الحفظ التالف نهائيًا من هذا الجهاز. هل أنت متأكد؟')) { localStorage.removeItem(SAVE_KEY); location.reload(); } };
+  document.getElementById('rr')!.onclick = () => { if (confirm(translate('سيحذف هذا الحفظ التالف نهائيًا من هذا الجهاز. هل أنت متأكد؟'))) { localStorage.removeItem(SAVE_KEY); location.reload(); } };
 }
 function download(text: string, name: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 
@@ -121,7 +124,7 @@ const hasAsphalt = (d: DistrictState) => d.plots.some(p => p.buildingId === 'asp
 const uuid = () => (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 let disposal: { districtId: string; plotId: number; buildingId: string; startedAt: number; mode: 'sellBuilding' | 'removeBuilding' } | null = null;
 let toastTimer = 0;
-function toast(msg: string, err = false) { document.querySelector('.toast')?.remove(); const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.setAttribute('role', err ? 'alert' : 'status'); t.textContent = msg; document.body.appendChild(t); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => t.remove(), 3200); }
+function toast(msg: string, err = false) { document.querySelector('.toast')?.remove(); const box = document.createElement('div'); box.className = 'toast' + (err ? ' err' : ''); box.setAttribute('role', err ? 'alert' : 'status'); box.textContent = translate(msg); document.body.appendChild(box); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => box.remove(), 3200); }
 function act(a: Parameters<GameStore['dispatch']>[0], ok?: string) { try { store.dispatch(a); gameAudio.click(true); if (ok) toast(ok); return true; } catch (e) { gameAudio.click(); toast(e instanceof Error ? e.message : 'تعذر تنفيذ الإجراء', true); return false; } }
 
 const S = () => store.state;
@@ -163,7 +166,7 @@ function renderWorld() {
   if (!worldLayoutCleanup) queueMicrotask(() => { const w = document.getElementById('world'); if (w && !worldLayoutCleanup) worldLayoutCleanup = attachLabelLayout(w); });
   region('world', `<section class="world" aria-label="خريطة أحياء مدينة غزة">
     <div class="world-map">
-      <header class="cm-head"><h1>مدينة غزة</h1><p>أحياء مدينة غزة · اختر حيًا. يُستلم الحي بعد بناء كل قطعه وسفلتة شوارعه وإكمال مشاريعه، فيُفتح الحي التالي حتى الكرامة.</p></header>
+      <header class="cm-head"><h1>مدينة غزة</h1><button type="button" class="btn sm" data-a="language">العربية / English</button><p>أحياء مدينة غزة · اختر حيًا. يُستلم الحي بعد بناء كل قطعه وسفلتة شوارعه وإكمال مشاريعه، فيُفتح الحي التالي حتى الكرامة.</p></header>
       <div class="cm-stage">${worldMapHtml(base, CITY_VIEW, pins, esc)}</div>
     </div>
     <aside class="world-side" data-sk="world">
@@ -280,25 +283,25 @@ function plotSheet(st: GameState, d: DistrictState, now: number) {
     const cats = ['all', ...Object.keys(CAT).filter(c => BUILDINGS.some(x => x.category === c))] as Array<Category | 'all'>;
     const cnt = (c: Category | 'all') => c === 'all' ? BUILDINGS.length : BUILDINGS.filter(x => x.category === c).length;
     const list = ui.cat === 'all' ? BUILDINGS : BUILDINGS.filter(x => x.category === ui.cat);
-    const pages = Math.ceil(list.length / pageSize());
-    const page = Math.max(0, Math.min(ui.catPage, pages - 1));
-    const visible = list.slice(page * pageSize(), (page + 1) * pageSize());
+    // One native touch-scroll catalog, not viewport-dependent hidden pages.
+    // Lazy thumbnails keep the full catalog cheap to mount.
+    const visible = list;
     const pick = ui.pick ? building(ui.pick) : null;
     bodyCls = 'build' + (pick ? ' has-pick' : '');
     const detail = pick ? `<button class="btn ghost catalog-back" data-a="back-catalog" data-k="back-catalog">رجوع إلى المباني والتصنيفات</button><div class="bd-top" data-sk="detail-top"><div class="preview"><span class="ori">${ORIENTATION_LABELS[ui.orient]}</span><img src="${prev(pick.id, ui.orient)}" alt="معاينة ${esc(pick.name)}: ${ORIENTATION_LABELS[ui.orient]}"/></div>
-        <div class="bd-info"><h3>${esc(pick.name)}</h3><small>${CAT[pick.category]}</small><dl class="kv"><dt>التكلفة</dt><dd class="num">${fmt(pick.cost)}</dd><dt>المدة</dt><dd>${secs(pick.duration)}</dd><dt>الطوابق</dt><dd class="num">${fmt(pick.floors)}</dd><dt>الدخل</dt><dd>${pick.income ? `<span class="num">${fmt(Math.floor(pick.income * difficultyOf(d).income))}</span> كل ${incomeIntervalLabel()}` : 'لا يوجد'}</dd></dl></div></div>
+        <div class="bd-info"><h3>${esc(pick.name)}</h3><small>${CAT[pick.category]}</small><dl class="kv"><dt>التكلفة</dt><dd class="num">${fmt(pick.cost)}</dd><dt>مواد البناء</dt><dd>غير مطلوبة</dd><dt>المدة</dt><dd>${secs(pick.duration)}</dd><dt>الطوابق</dt><dd class="num">${fmt(pick.floors)}</dd><dt>الدخل</dt><dd>${pick.income ? `<span class="num">${fmt(Math.floor(pick.income * difficultyOf(d).income))}</span> كل ${incomeIntervalLabel()}` : 'لا يوجد'}</dd></dl></div></div>
         ${buildingBenefitsHtml(pick.id,{assetBase:import.meta.env.BASE_URL})}
         <div class="row bd-actions"><button class="btn ghost" data-a="rot" data-k="rot" aria-label="${rotateLabel(pick.id)}">${IC.rotate} ${rotateLabel(pick.id)}</button><button class="btn gold" data-a="place" data-k="place" ${st.coins >= pick.cost ? '' : 'disabled'}>${st.coins >= pick.cost ? 'بناء عادي' : 'الرصيد غير كافٍ'}</button></div>
         <button class="btn gem-build" data-a="place-half" data-k="place-half" ${st.coins >= pick.cost && st.gems >= 2 ? '' : 'disabled'}>${gemIcon} بناء بنصف الوقت · <span class="num">2</span> جواهر · <span class="num">${dur(actualWorkDuration(d,pick.duration * 1000) / 2)}</span></button>
-        <small class="gem-help">الجواهر إضافية لسعر البناء. رصيدك: <span class="num">${fmt(st.gems)}</span> · كل مشروع أول مرة: <span class="num">3</span> جواهر.</small>${pendingFaceNote(pick.id)}`
+        <small class="gem-help">الجواهر إضافية لسعر البناء. رصيدك: <span class="num">${fmt(st.gems)}</span> · كل مشروع أول مرة: <span class="num">1</span> جوهرة.</small>${pendingFaceNote(pick.id)}`
       : '<p class="note">اختر مبنى لمعاينة جهاته المتوفرة ثم ابنِه.</p>';
     body = `<div class="build-detail" data-sk="detail">${!recyclerStarted(st) ? '<p class="note">ابدأ بمصنع إعادة التدوير لاستلام الركام، ثم ابنِ مخزن المعدات لانطلاق الآليات.</p>' : ''}${detail}</div>
       <div class="build-list"><div class="cat-filters" role="tablist" aria-label="فئات المباني">${cats.map(c => `<button role="tab" aria-selected="${ui.cat === c}" data-a="cat" data-id="${c}" data-k="t-${c}">${c === 'all' ? 'كل المباني' : CAT[c]} <span class="cnt num">${fmt(cnt(c))}</span></button>`).join('')}</div>
-      ${catalogGridHtml(visible.map(x => catalogCardHtml(x,{picked:ui.pick === x.id,previewSrc:prev(x.id, 0),timeLabel:secs(x.duration),assetBase:import.meta.env.BASE_URL})).join(''),list.length)}${pageControls(page,pages,'catalog-page',list.length)}</div>`;
+      ${catalogGridHtml(visible.map(x => catalogCardHtml(x,{picked:ui.pick === x.id,previewSrc:prev(x.id, 0),timeLabel:secs(x.duration),assetBase:import.meta.env.BASE_URL})).join(''),list.length)}</div>`;
   } else if (p.status === 'building') {
     title = b.name; sub = `قيد الإنشاء · ${ORIENTATION_LABELS[p.orientation]}`;
     const f = Math.min(1, (now - p.startedAt) / Math.max(1, p.endsAt - p.startedAt));
-    body = `<div class="meter"><i style="transform:scaleX(${f})"></i></div><dl class="kv"><dt>المرحلة</dt><dd>${f < 0.3 ? 'الأساسات وحديد التسليح' : f < 0.68 ? 'الهيكل والسقالات' : 'الجدران والتشطيب'}</dd><dt>متبقٍ</dt><dd class="num">${dur(p.endsAt - now)}</dd><dt>المدة الكلية</dt><dd>${dur(p.endsAt-p.startedAt)}</dd></dl><p class="note">البناء يستمر بالوقت الحقيقي حتى عند إغلاق اللعبة.</p>`;
+    body = `<div class="meter"><i style="transform:scaleX(${f})"></i></div><dl class="kv"><dt>المرحلة</dt><dd>${b.category==='farm'?(f<.3?'حراثة وتسوية الأرض':f<.68?'غرس وزراعة':'نمو وتجهيز المحصول'):(f < 0.3 ? 'الأساسات وحديد التسليح' : f < 0.68 ? 'الهيكل والسقالات' : 'الجدران والتشطيب')}</dd><dt>متبقٍ</dt><dd class="num">${dur(p.endsAt - now)}</dd><dt>المدة الكلية</dt><dd>${dur(p.endsAt-p.startedAt)}</dd></dl><p class="note">البناء يستمر بالوقت الحقيقي حتى عند إغلاق اللعبة.</p>`;
     body += p.accelerated ? '<p class="note">تم استخدام تسريع الجواهر لهذا البناء.</p>' :
       `<button class="btn gem-build" data-a="speed-ask" data-k="speed-ask" ${st.gems<2?'disabled':''}>${gemIcon} تسريع المتبقي للنصف · <bdi class="num">2</bdi> جواهر</button>${st.gems<2?'<p class="note">تحتاج إلى جوهرتين للتسريع.</p>':''}`;
   } else {
@@ -319,14 +322,14 @@ function plotSheet(st: GameState, d: DistrictState, now: number) {
   }
   const layout = splitActions(body);
   if(p.status==='built'||p.status==='building')layout.body+=`${p.status==='building'?'<p class="note">تُضاف المساهمة التالية بعد اكتمال البناء.</p>':''}${buildingBenefitsHtml(b.id,{assetBase:import.meta.env.BASE_URL})}`;
-  return `<aside class="sheet" aria-labelledby="sh-t"><div class="sheet-head"><div><h2 id="sh-t">${esc(title)}</h2><p>${esc(sub)} · قطعة <span class="num">${fmt(p.id + 1)}</span></p></div><button class="icon-btn" data-a="close-sheet" data-k="close-sheet" aria-label="إغلاق اللوحة">${IC.close}</button></div><div class="sheet-body ${bodyCls}" data-sk="body">${layout.body}</div>${layout.footer ? `<footer class="sheet-footer">${layout.footer}</footer>` : ''}</aside>`;
+  return `<aside class="sheet${p.status==='rubble'?' rubble-sheet':''}" aria-labelledby="sh-t"><div class="sheet-head"><div><h2 id="sh-t">${esc(title)}</h2><p>${esc(sub)} · قطعة <span class="num">${fmt(p.id + 1)}</span></p></div><button class="icon-btn" data-a="close-sheet" data-k="close-sheet" aria-label="إغلاق اللوحة">${IC.close}</button></div><div class="sheet-body ${bodyCls}" data-sk="body">${layout.body}</div>${layout.footer ? `<footer class="sheet-footer">${layout.footer}</footer>` : ''}</aside>`;
 }
 
 // ---------- dialogs ----------
 const dlg = document.createElement('dialog'); dlg.setAttribute('aria-labelledby', 'dlg-t'); document.body.appendChild(dlg);
 const soundControl=document.createElement('button');
 soundControl.className='icon-btn sound-toggle';soundControl.dataset.a='dlg';soundControl.dataset.id='audio';
-soundControl.setAttribute('aria-label','إعدادات الصوت');soundControl.setAttribute('aria-haspopup','dialog');
+soundControl.setAttribute('aria-label',translate('إعدادات الصوت'));soundControl.setAttribute('aria-haspopup','dialog');
 soundControl.innerHTML=I('<path d="M4 9h4l5-4v14l-5-4H4zM17 8c3 2 3 6 0 8M20 5c5 4 5 10 0 14"/>');
 document.body.appendChild(soundControl);
 dlg.addEventListener('close', () => { ui.dialog = null; resetScroll('dlg'); regions.delete('dlg'); render(); });
@@ -616,7 +619,8 @@ document.addEventListener('click', e => {
     case 'zout': scene?.zoomBy(1 / 1.2); scene?.saveCam(); break;
     case 'diagnostics': ui.dialog = null; dlg.close(); openDiagnostics(); return;
     case 'export': download(store.exportSave(), `newgaza2d-save-${new Date().toISOString().slice(0, 10)}.json`); break;
-    case 'reset': if (confirm('حذف كل التقدم من هذا الجهاز نهائيًا؟') && confirm('تأكيد أخير: إعادة الضبط لا يمكن التراجع عنها.') && store.reset()) location.reload(); return;
+    case 'language': void chooseLanguage().then(()=>location.reload()); return;
+    case 'reset': if (confirm(translate('حذف كل التقدم من هذا الجهاز نهائيًا؟')) && confirm(translate('تأكيد أخير: إعادة الضبط لا يمكن التراجع عنها.')) && store.reset()) location.reload(); return;
     case 'retry-city': scene?.retryWorld(); break;
   }
   render();

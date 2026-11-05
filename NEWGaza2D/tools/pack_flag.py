@@ -14,7 +14,7 @@ Metric camera (must match src/flag-plot.ts and the city's 2:1 iso + calibrated s
   iso axis horizontally (KY = KX/2 vertically), KV px per metre of height. With the plot's
   render scale 256*.82/196 = 1.071 world px per source px, KV*1.071 = 4.0 world px/m,
   i.e. one 3 m storey = 12 world px = STOREY_WORLD_PX (architectural-scale.ts).
-  Pole: 18 m steel mast (6 storeys) on a stepped granite dais; cloth 3 x 6 m (1:2 Palestinian
+  Pole: 24 m steel mast (8 storeys) on a stepped granite dais; cloth 3.75 x 7.5 m (1:2 Palestinian
   ratio, red triangle apex at 1/3 of the length). Wind blows along +a (city shadow direction).
 Run: python3.13 tools/pack_flag.py
 """
@@ -28,16 +28,16 @@ OUT_ATLAS = ROOT / 'public/art/realistic/pflag-cloth.webp'
 MASTER = ROOT / 'art-src/flag'
 
 # ---- shared geometry (mirror of src/flag-plot.ts) ----
-W, H, AY, CX = 196, 128, 78, 98          # canvas, anchor (plaza centre on ground), centre x
+W, H, AY, CX = 196, 150, 101, 98          # canvas, anchor (plaza centre on ground), centre x
 S = 15.8                                  # plaza half side (m) -> exact 196x98 diamond
 KX = 98 / (2 * S); KY = KX / 2; KV = 4.0 / (256 * .82 / 196)
-SLAB, STEP, PLINTH, POLE, FINIAL = .3, .2, .8, 18.0, .45
+SLAB, STEP, PLINTH, POLE, FINIAL = .3, .2, .8, 24.0, .5
 POLE_BASE_H = SLAB + 2 * STEP + PLINTH
 POLE_TOP_H = POLE_BASE_H + POLE
-CLOTH_L, CLOTH_HM = 6.0, 3.0
+CLOTH_L, CLOTH_HM = 7.5, 3.75
 # cloth atlas
 FRAMES, COLS, RES = 60, 20, 3
-PAD_L, PAD_T, FW1, FH1 = 4, 4, 27, 29
+PAD_L, PAD_T, FW1, FH1 = 4, 4, 32, 36
 SS = 4                                   # supersampling for the plaza
 SHADOW_K = .56 * KV / KX                  # metres along +a per metre of height (CITY_SHADOW)
 

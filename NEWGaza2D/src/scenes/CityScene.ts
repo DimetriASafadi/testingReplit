@@ -1,3 +1,4 @@
+import { t, currentLanguage } from '../i18n';
 import Phaser from 'phaser';
 import { districtOverview, MAX_CITY_ZOOM } from '../camera-overview';
 import { building, projects } from '../catalog';
@@ -388,14 +389,14 @@ export class CityScene extends Phaser.Scene {
           fontFamily: '"Cairo Black Numbers", "Cairo Black", system-ui, sans-serif', fontStyle: '900', fontSize: '12.1875px',
           color: '#f5f8ff', stroke: '#ffffff', strokeThickness: 0.4,
           shadow: { offsetX: 0, offsetY: 2, color: '#000000', blur: 2, stroke: false, fill: true },
-          backgroundColor: 'rgba(9,29,53,0.86)', padding: { x: 8, y: 3 }, rtl: true,
+          backgroundColor: 'rgba(9,29,53,0.86)', padding: { x: 8, y: 3 }, rtl: currentLanguage()==='ar',
         }).setOrigin(0.5).setDepth(6e5).setAlpha(0.9);
         v = { key, img, label, bar: this.add.graphics().setDepth(6e5) }; this.sites.set(def.id, v); }
       else if (v.key !== key) { if (!bespoke) this.applyTex(v.img, tk); v.key = key }
       { const art = own ?? ownStaged; if (art) v.img.setOrigin(art.ox, art.oy).setScale(projectArtScale(v.img.frame.width, core ?? 2)); }
       const la = slot ? iso(...siteLabelAt(full, def.id)) : { x: c.x, y: c.y + 44 }; const ly0 = la.y; v.label.setPosition(la.x, ly0);
       const st = stage === 0 ? 'لم يبدأ' : stage === 1 ? `قيد الإنشاء ${Math.round(f * 100)}٪` : ps.status === 'ready' ? 'جاهز للجمع' : 'مكتمل';
-      v.label.setText(`${def.name} · ${st}`);
+      v.label.setText(t(`${def.name} · ${st}`));
       v.bar.clear(); if (stage === 1) v.bar.fillStyle(0x2b2320, 0.75).fillRoundedRect(la.x - 40, ly0 + 14, 80, 8, 4).fillStyle(0xf2d06b).fillRoundedRect(la.x - 38, ly0 + 16, 76 * f, 4, 2);
     });
   }

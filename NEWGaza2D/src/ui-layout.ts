@@ -35,12 +35,8 @@ export function dialogLayout(html: string, tab: number, requestedPage: number) {
       if (section >= 0 && (child.tagName === 'H3' || section !== selected)) child.remove();
     }
   }
-  const list = root.querySelector('.list'), count = list?.children.length ?? 0;
-  const size = dialogPageSize(), pages = Math.max(1, Math.ceil(count / size));
-  const page = Math.max(0, Math.min(requestedPage, pages - 1));
-  if (list && count > size) Array.from(list.children).forEach((row,i) => {
-    if (i < page * size || i >= (page + 1) * size) row.remove();
-  });
+  // Tabs may choose a section, but its options remain in one native scroller.
+  // Never discard off-screen cards on a phone or after rotation.
   const { body, footer } = splitActions(root.innerHTML);
-  return { tabs, body, footer: footer + pageControls(page,pages,'dialog-page',count) };
+  return { tabs, body, footer };
 }

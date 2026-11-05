@@ -1,3 +1,4 @@
+import { localizeTree } from './i18n';
 import './expansion-ui.css';
 import type { DistrictState, GameState } from './model';
 import { DIFFICULTIES, PAVER_COST, ROAD_COST, difficultyOf, workDuration } from './economy';
@@ -129,6 +130,7 @@ export function celebrate(name: string, rewardCoins = 100000, rewardGems = 10,di
   const box = document.createElement('dialog'); box.className = 'celebration' + (reduce ? ' still' : '');
   box.setAttribute('aria-labelledby', 'cel-title'); box.dataset.testid = 'dialog-celebration';
   box.innerHTML = celebrationMarkup(name, rewardCoins, rewardGems, reduce,district);
+  localizeTree(box);
   document.body.appendChild(box);
   // Native modal dialog = browser top layer, above HUD, other dialogs and any z-index.
   try { box.showModal(); } catch { box.setAttribute('open', ''); box.classList.add('fallback'); }

@@ -13,7 +13,7 @@ const COMPACT: Record<string, Readonly<BuildingFootprint>> = {
   // walled entry yard; the rest of the parcel is a residential paved garden court.
   trad: { factor: .84, yard: 'garden' },
   kiosk: { factor: .62, yard: 'patio' },
-  wood: { factor: .78, yard: 'service' }, hshop: { factor: .64, yard: 'patio' },
+  hshop: { factor: .64, yard: 'patio' },
   foodshop: { factor: .64, yard: 'patio' },
   clothes: { factor: .60, yard: 'patio' },
   shoe: { factor: .58, yard: 'patio' },
@@ -67,6 +67,13 @@ const LAND_COVERAGE: Record<string,number> = {
   // Civic flag plaza (tools/pack_flag.py): paved square reaches the kerb like farmland.
   pflag:.82,
   water:.82, glass:.72, cement:.76, steel:.74, asphalt:.72,
+  // User reference (2026-11-06): every factory, explicitly food/drinks/juice,
+  // occupies the cement campus's land; the housing complex and both malls
+  // spread over most of their parcel instead of a small central block.
+  // Their art is a multi-building campus (tools/pack_campus.py) at the SAME
+  // calibrated door/floor pitch; these caps only admit the wider ground.
+  food_factory:.78, drinks:.78, juicef:.78, work:.78, wood:.78,
+  complex:.82, tmall:.76, mmall:.76,
 };
 const stemOf = (key:string) => key === 'farm_cattle' ? 'cattle' : key.replace(/_(front|back|right|left)$/, '');
 /** Public/pure dimensions also used to test every catalog family's parcel fit.
