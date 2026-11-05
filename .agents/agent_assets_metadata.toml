@@ -1300,3 +1300,17 @@ mtime_ms = 1793720916785
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/ed250d04-a39a-4b2c-8ef8-430f6837f424/42879c64-e951-4bee-9f74-aa0f312e19ee"
 storage_version_token = "1793720942613180"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "x-ELAyM9eHxOiYndgU3aj"
+uri = "file://generated-artifacts/new-gaza-2d-1.13-offline.apk"
+type = "unspecified"
+title = "نيو غزة — Android 1.13"
+description = "نسخة APK تجريبية محدثة — حوالي 33 ميجابايت. اللعبة والرسومات واللغتان مضمنة للعمل أوفلاين، مع التعديلات والإصلاحات الأخيرة. التوقيع مطابق للنسخة 1.12."
+logical_id = "7d59e6ee-e51b-4bb3-925c-98366894ced3"
+content_hash = "sha256:b080dd6abe5813f7343495b01974d47096d221c6fb9da4cebb9ced260f21a451"
+size = 34571292
+mtime_ms = 1793873116049
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/7d59e6ee-e51b-4bb3-925c-98366894ced3/56e96997-e3ae-408b-bde6-febbb0f46451"
+storage_version_token = "1793873143169516"
+content_type = "application/octet-stream"

@@ -1,8 +1,17 @@
-# Android offline test build — 1.9
+# Android offline test build — 1.13
 
-This is a debug-signed test APK with the same application ID, `com.newgaza.citygame`, and versionCode 10. It bundles the game rather than opening the development URL. Install over the previous build when Android accepts the signature; **do not uninstall to bypass a signature error without first exporting the old game's save**. Browser and Android saves are separate.
+This is a debug-signed test APK with the same application ID, `com.newgaza.citygame`, and versionCode 14. It bundles the game rather than opening the development URL. Install over the previous build when Android accepts the signature; **do not uninstall to bypass a signature error without first exporting the old game's save**. Browser and Android saves are separate.
 
-## Current package
+## Current package verification — 1.13
+- Built successfully with Gradle: `1.13-offline`, versionCode 14, minimum Android 6.
+- Includes current city/factory/farm/zoo/flag artwork, fixed service-point goals, local Arabic/English selection, paved project access, and mobile catalogue scrolling.
+- All 397 built web files match the APK byte-for-byte; no remote game-server URL is configured.
+- Signature verified and its certificate matches 1.12, supporting an in-place update without uninstalling.
+- Test timers remain 30 seconds. Core gameplay/assets/translations are bundled offline; ads require internet.
+- Output: `generated-artifacts/new-gaza-2d-1.13-offline.apk`, approximately 33 MiB.
+- No physical Android phone or emulator installation/runtime benchmark was performed for this export.
+
+## Earlier package notes — 1.9
 - Version 1.9 adds **الحفظ ← تشخيص الأداء الاختياري**. Recording is off by default, persists its opt-in across cold opens, and can be stopped from the same panel. Reports are copyable locally; there is no telemetry upload.
 - It samples actual Phaser frames, JavaScript heap when available, an explicitly labelled texture-memory estimate, WebGL limits and renderer, district progress fingerprints, and startup milestones. It does not modify the player's save or procedural-art cache limits.
 - Recording retains six sessions of up to 60 five-second samples each. See [the Arabic device protocol and unverified measurements](docs/android-performance-diagnostics.ar.md). Real Android WebView, 90–100% cold reopens, long-session memory stability and a same-device before/after comparison remain **unverified**; no phone is connected here.
