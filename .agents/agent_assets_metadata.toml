@@ -1314,3 +1314,17 @@ mtime_ms = 1793873116049
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/7d59e6ee-e51b-4bb3-925c-98366894ced3/56e96997-e3ae-408b-bde6-febbb0f46451"
 storage_version_token = "1793873143169516"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "gpWkXQKdM43X4xMCchAi7"
+uri = "file://generated-artifacts/new-gaza-2d-1.14-offline.apk"
+type = "unspecified"
+title = "New Gaza 2D — Android APK 1.14"
+description = "APK تجريبي محدث لنظام Android، رقم الإصدار 1.14. يتضمن إصلاح واجهة الوضع الأفقي. التوقيع متوافق مع APK 1.13 السابق للتحديث دون إزالة التطبيق."
+logical_id = "15cbe8b5-dc75-4e39-b559-69e7200f3cc5"
+content_hash = "sha256:f9ebd3e6b0291240c380fee0f2fadfdad4ad6e64d83c7c7003754068b0bfbd44"
+size = 34220429
+mtime_ms = 1794133392334
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/15cbe8b5-dc75-4e39-b559-69e7200f3cc5/1f277c7e-e726-46c7-b45a-6cc2ee0a7307"
+storage_version_token = "1794133427003035"
+content_type = "application/octet-stream"
