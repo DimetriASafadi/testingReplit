@@ -26,6 +26,14 @@ try{
   const viewport=(width,height)=>send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
   const shot=async name=>{const {data}=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await writeFile(join(out,name+'.png'),Buffer.from(data,'base64'));};
   const click=selector=>ev(`document.querySelector(${JSON.stringify(selector)}).click();true`);
+  const checkControls=async()=>{
+    const result=await ev(`(()=>{const selectors=['.cn-tog','.hud-top [data-a=map]','.sound-toggle','.zoom button','.wheel-fab','.dock button:not(:disabled)'];const controls=selectors.flatMap(s=>Array.from(document.querySelectorAll(s))).filter(n=>n.getClientRects().length);const rect=n=>{const r=n.getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,w:r.width,h:r.height}};const boxes=controls.map(n=>({name:n.getAttribute('aria-label')||n.textContent.trim(),r:rect(n),clickable:n.contains(document.elementFromPoint(n.getBoundingClientRect().x+n.clientWidth/2,n.getBoundingClientRect().y+n.clientHeight/2))}));const overlaps=[];for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i].r,b=boxes[j].r;if(Math.min(a.right,b.right)-Math.max(a.x,b.x)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)>1)overlaps.push([boxes[i].name,boxes[j].name]);}return{boxes,overlaps}})()`);
+    assert.deepEqual(result.overlaps,[],'controls overlap: '+JSON.stringify(result));
+    assert.ok(result.boxes.every(b=>b.clickable&&b.r.x>=-1&&b.r.y>=-1&&b.r.right<=awaitWidth+1&&b.r.bottom<=awaitHeight+1),JSON.stringify(result));
+  };
+  let awaitWidth=390,awaitHeight=844;
+  const size=viewport;
+  const resize=async(w,h)=>{awaitWidth=w;awaitHeight=h;await size(w,h);};
   await send('Runtime.enable');await send('Page.enable');await viewport(390,844);
   await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   await send('Page.addScriptToEvaluateOnNewDocument',{source:`Object.defineProperty(window,'Phaser',{configurable:true,get(){return this.__reviewPhaser},set(value){this.__reviewPhaser=value;const Game=value.Game;value.Game=new Proxy(Game,{construct(target,args){const game=Reflect.construct(target,args);window.__reviewGame=game;return game;}})}});`});
@@ -54,9 +62,9 @@ try{
   assert.ok(labels.length>=8);assert.doesNotMatch(labels.join(' '),/[\u0600-\u06ff]/u);
   console.log('English wheel labels:',labels);await shot('wheel-en');await click('[data-k=close-dlg]');
   await click('[data-a=hide-obj]');
-  const sizes=[[320,568],[390,844],[640,360],[844,390],[768,1024]];
+  const sizes=[[320,568],[390,844],[640,360],[844,390],[928,426],[960,360],[768,1024]];
   for(const [width,height] of sizes){
-    await viewport(width,height);await sleep(350);
+    await resize(width,height);await sleep(350);
     const layout=await ev(`(()=>{const d=document.querySelector('.dock'),r=d.getBoundingClientRect(),rect=n=>{const b=n.getBoundingClientRect();return{x:b.x,y:b.y,w:b.width,h:b.height,right:b.right,bottom:b.bottom}},tog=document.querySelector('.cn-tog'),sound=document.querySelector('.sound-toggle');return{dock:rect(d),scroll:[d.scrollWidth,d.clientWidth,d.scrollHeight,d.clientHeight],buttons:Array.from(d.querySelectorAll('button'),rect),needs:rect(tog),sound:rect(sound),soundBottom:getComputedStyle(sound).bottom,soundVariable:getComputedStyle(sound).getPropertyValue('--sound-city-bottom')}})()`);
     assert.equal(layout.buttons.length,6);
     assert.ok(layout.scroll[0]<=layout.scroll[1]+1&&layout.scroll[2]<=layout.scroll[3]+1,JSON.stringify(layout));
@@ -65,6 +73,11 @@ try{
     for(const b of layout.buttons){assert.ok(b.x>=layout.dock.x&&b.right<=layout.dock.right+1&&b.h>=44&&b.w>=44,JSON.stringify(b));}
     assert.ok(layout.needs.bottom<layout.dock.y,'needs must not cover toolbar');
     assert.ok(layout.sound.bottom<layout.dock.y,'sound must not cover toolbar: '+JSON.stringify(layout));
+    await checkControls();
+    for(let i=0;i<2;i++){
+      await click('.cn-tog');await sleep(350);await checkControls();
+      if(height<width)await shot(`needs-${i===0?'collapsed':'expanded'}-${width}x${height}`);
+    }
     await shot(`toolbar-${width}x${height}`);console.log('Toolbar',width,height,layout);
   }
   await viewport(390,844);await click('[data-a=map]');
@@ -80,7 +93,7 @@ try{
   await wait(`!!document.querySelector('.build-detail')`);
   assert.match(await ev(`document.querySelector('.build-detail').innerText`),/20,000/);
   for(const [width,height] of sizes){
-    await viewport(width,height);await sleep(250);
+    await resize(width,height);await sleep(250);
     const r=await ev(`(()=>{const s=document.querySelector('.sheet').getBoundingClientRect(),d=document.querySelector('.dock').getBoundingClientRect();return{x:s.x,y:s.y,right:s.right,bottom:s.bottom,dockTop:d.y,detail:document.querySelector('.build-detail').clientHeight}})()`);
     assert.ok(r.x>=0&&r.y>=0&&r.right<=width+1&&r.bottom<r.dockTop&&r.detail>40,JSON.stringify(r));
     console.log('Detail',width,height,r);await shot(`detail-${width}x${height}`);
@@ -105,10 +118,12 @@ try{
   await wait(`document.documentElement.lang==='ar'&&!!document.querySelector('[data-a=enter]')`);
   await click('[data-a=pick-d][data-id=karama]');await click('[data-a=enter]');await wait(ready);
   for(const [width,height] of sizes){
-    await viewport(width,height);await sleep(250);
+    await resize(width,height);await sleep(250);
     const result=await ev(`(()=>{const d=document.querySelector('.dock'),r=d.getBoundingClientRect(),s=document.querySelector('.sound-toggle').getBoundingClientRect();return{right:r.right,bottom:r.bottom,top:r.top,soundBottom:s.bottom,scroll:d.scrollWidth-d.clientWidth,buttons:Array.from(d.querySelectorAll('button'),b=>({w:b.clientWidth,scroll:b.scrollWidth,text:b.innerText}))}})()`);
     assert.ok(result.scroll<=1&&result.right<=width+1&&result.bottom<=height+1&&result.soundBottom<result.top,JSON.stringify(result));
     assert.ok(result.buttons.every(b=>b.scroll<=b.w+1),JSON.stringify(result.buttons));
+    await checkControls();
+    for(let i=0;i<2;i++){await click('.cn-tog');await sleep(350);await checkControls();}
     await shot(`toolbar-ar-${width}x${height}`);console.log('Arabic toolbar',width,height,result);
   }
   assert.equal(errors.length,0,JSON.stringify(errors));

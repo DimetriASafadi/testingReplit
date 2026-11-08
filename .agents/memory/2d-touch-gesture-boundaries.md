@@ -38,3 +38,9 @@ HUD layout observers must track replacement siblings, not just the header identi
 **Why:** Opening/closing a dialog can retain the header while replacing the toolbar; observing the detached old toolbar yields zero height and lets the sound control cover Save.
 
 **How to apply:** Rebind observed controls when any measured node changes, and verify floating controls against the live toolbar after dialogs and orientation changes.
+
+Keep the six main menu buttons together along the bottom in both orientations, with no scrolling. The needs toggle stays separate below the header, not inside the menu.
+
+**Why:** The user repeatedly reported overlapping controls in landscape and explicitly requested a complete bottom menu rather than the old right-hand sidebar.
+
+**How to apply:** Do not restore legacy landscape-sidebar rules. Check expanded and collapsed needs, both languages, actual hit targets and rotation, not only whether control rectangles fit inside the viewport.

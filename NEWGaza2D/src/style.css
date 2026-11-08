@@ -219,9 +219,6 @@ dialog[open]{animation:pop .3s cubic-bezier(.2,.8,.2,1)}
   .wallet .pill.m{display:flex}
   .pill{padding:3px 8px;font-size:.78rem}
   .icon-btn{width:40px;height:40px}
-  .dock{inset:auto;right:calc(env(safe-area-inset-right) + 8px);left:auto;top:54px;bottom:8px;transform:none;width:auto;flex-direction:column;justify-content:center;padding:5px;overflow-y:auto}
-  .dock button{flex:none;min-width:62px;min-height:48px;padding:4px}
-  .dock svg{width:21px;height:21px}
   .objective{top:54px;left:auto;right:calc(env(safe-area-inset-right) + 84px);max-width:32vw}
   .banner{top:54px;left:12px;right:auto}
   .zoom{top:auto;bottom:8px;left:auto;right:calc(env(safe-area-inset-right) + 84px);flex-direction:row}
@@ -328,13 +325,8 @@ dialog[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
   .wallet{flex-basis:auto;margin-inline-start:auto;flex-wrap:nowrap;justify-content:flex-end}
   .pill{white-space:nowrap}
   .icon-btn{width:44px;height:44px}
-  /* right column dock */
-  .dock{inset:auto;top:var(--topbar);bottom:calc(var(--sb) + 100px);right:max(8px,var(--sr));left:auto;transform:none;width:var(--dockw);max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;justify-content:flex-start;padding:3px;gap:2px;overflow-y:auto;overscroll-behavior:contain}
-  .dock button{flex:none;min-width:0;min-height:44px;padding:3px 4px;gap:0;font-size:.72rem}
-  .dock svg{width:20px;height:20px}
-  .sound-toggle{right:calc(max(8px,var(--sr)) + (var(--dockw) - 44px)/2);bottom:calc(var(--sb) + 4px)}
-  .zoom{top:auto;bottom:calc(var(--sb) + 52px);left:auto;right:calc(max(8px,var(--sr)) + (var(--dockw) - 96px)/2);flex-direction:row}
-  .objective{top:var(--topbar);left:auto;right:calc(max(8px,var(--sr)) + var(--dockw) + 8px);max-width:min(34vw,320px);padding:6px 10px}
+  /* Toolbar and its surrounding controls share bottom-toolbar.css in both orientations. */
+  .objective{top:var(--topbar);left:auto;max-width:min(34vw,320px);padding:6px 10px}
   .objective ol{display:none}
   .banner{top:var(--topbar);left:max(12px,var(--sl));right:auto;max-width:40vw}
   body:has(.sheet) .objective{display:none}

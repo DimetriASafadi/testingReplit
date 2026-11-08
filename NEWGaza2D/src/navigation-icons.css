@@ -20,6 +20,3 @@
   .dock .nav-art,.dock .collect-all .resource-icon{width:30px;height:30px}
   .dock .collect-all .resource-icon{padding:3.5px}
 }
-@media (orientation:landscape) and (max-height:520px){
-  .sound-toggle{--sound-city-bottom:calc(env(safe-area-inset-bottom) + 4px)}
-}
