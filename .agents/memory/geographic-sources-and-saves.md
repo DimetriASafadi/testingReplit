@@ -22,6 +22,14 @@ Neighborhood realism requires continuous city fabric at one geographic scale, no
 
 **How to apply:** Preserve sourced city scale and neighborhood identity when expanding the world. Treat missing OSM heights as estimates, and never present fictional game damage or nearest-pin presentation cells as current damage surveys or official boundaries.
 
+## Free first neighborhood
+
+The player may choose any neighborhood only for the initial start. After completing that neighborhood, progression returns to the first unfinished neighborhood in the established order, rather than continuing from the chosen neighborhood and wrapping around.
+
+**Why:** The user explicitly selected returning to the first unfinished neighborhood when asked how an arbitrary starting neighborhood should affect the campaign.
+
+**How to apply:** Preserve the established district order and identities. Distinguish a provisional map selection from a committed campaign start; closing difficulty selection must not consume that first choice. Restarting a neighborhood does not create a new campaign.
+
 المستخدم طلب «حي الشاطئ» وعرّف موقعه بأنه شمال غرب مدينة غزة.
 
 **Why:** هذا حي جديد مطلوب ضمن اللعبة نفسها، وليس اسمًا بديلًا لحي قائم.
