@@ -157,10 +157,14 @@ test('HUD watcher tolerates startup without a region, map removal, and a freshly
     assert.equal(values.get('--city-needs-bottom'),'148px');
     watcher.sync();
     assert.equal(observed.length,4,'ordinary rerenders do not create new observers');
+    current.querySelectorAll=(()=>[{offsetHeight:62},{offsetHeight:80},{offsetWidth:360,offsetHeight:66}]) as unknown as typeof current.querySelectorAll;
+    watcher.sync();
+    assert.equal(observed.length,8,'a replaced sibling dock is rebound even when the header survives');
+    assert.equal(values.get('--city-dock-height'),'66px');
     current=null;assert.doesNotThrow(()=>watcher.sync());
     const afterRemoval=disconnects;
     current=mount();watcher.sync();
-    assert.equal(observed.length,8,'replacement region is observed, not the detached old region');
+    assert.equal(observed.length,12,'replacement region is observed, not the detached old region');
     assert.ok(disconnects>afterRemoval);
     watcher.dispose();
     assert.equal(removedListeners,1);

@@ -45,6 +45,8 @@ export function validateSave(value: unknown): asserts value is GameState {
   require(Array.isArray(s.districts));
   // Only the exact former roster is accepted, not arbitrary missing/unknown districts.
    require(s.campaignVersion===undefined || s.campaignVersion===1);
+   require(s.campaignStart===undefined || s.campaignStart===null ||
+     typeof s.campaignStart==='string' && DISTRICTS.some(d=>d.id===s.campaignStart));
    const roster = s.campaignVersion===1
      ? [...DISTRICTS,...LEGACY_DISTRICTS.filter(def=>!DISTRICTS.some(d=>d.id===def.id) && s.districts.some(d=>d?.id===def.id))]
      : s.districts.length === LEGACY_DISTRICTS.length - 1 && !s.districts.some(d => d?.id === 'shati')
@@ -81,7 +83,7 @@ export function validateSave(value: unknown): asserts value is GameState {
     require(!d.claimed || d.unlocked);
     const predecessor = s.districts[i - 1];
     // Grandfather access to Rashid earned before Shati was inserted.
-    require(s.campaignVersion===1 ? (i!==0 || d.unlocked) : d.unlocked === (i === 0 || predecessor.claimed) ||
+    require(s.campaignVersion===1 ? (typeof s.campaignStart==='string' || i!==0 || d.unlocked) : d.unlocked === (i === 0 || predecessor.claimed) ||
       (d.id === 'rashid' && d.unlocked && predecessor?.id === 'shati' && predecessor.unlocked));
     require(d.camera === null || (typeof d.camera === 'object' && Number.isFinite(d.camera.x) && Number.isFinite(d.camera.y) && d.camera.zoom >= MIN_CAMERA_ZOOM && d.camera.zoom <= 4));
     require(Array.isArray(d.plots) && [64, LOT_COUNT].includes(d.plots.length) && Array.isArray(d.projects) &&
@@ -123,7 +125,7 @@ export function validateSave(value: unknown): asserts value is GameState {
     // Sold warehouses may retain ownership without a usable departure point.
     require(d && u.home.warehouseId < d.plots.length);
   }
-  require(s.currentDistrict === null || s.districts.some(d => d.id === s.currentDistrict && d.unlocked));
+  require(s.currentDistrict === null || s.districts.some(d => d.id === s.currentDistrict && (d.unlocked || s.campaignStart===null)));
   const busy: string[] = [];
   const sites: string[] = [];
   for (const j of s.jobs) {

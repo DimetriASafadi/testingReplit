@@ -2,7 +2,7 @@ import { BUILDINGS } from './catalog';
 import type { DistrictState } from './model';
 
 /** Fixed district targets, independent of housing/population and difficulty. */
-export const NEED_TARGETS=Object.freeze({housing:15000,jobs:2500,services:100,food:1000,leisure:1000});
+export const NEED_TARGETS=Object.freeze({housing:30000,jobs:2500,services:100,food:1000,leisure:1000});
 export const SERVICE_POINTS=10;
 export const SERVICE_TYPE_CAP=40;
 export interface BuildingBenefits{residents:number;jobs:number;food:number;leisure:number;services:number}

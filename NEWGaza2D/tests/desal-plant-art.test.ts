@@ -73,3 +73,20 @@ test('plant stays distinct from the water network project; only plant sprites ca
   assert.equal((realart.match(/DESAL_VERSION/g) ?? []).length, 2, 'declared once, used once');
   assert.match(src('src/project-site-layout.ts'), /proj_water_done\.webp/);
 });
+
+test('task #106: desal RO hall enlarged inside the unchanged 510px compound ground, cache-busted', () => {
+  const M = manifest as unknown as Record<string, { w: number; h: number; ay: number; hallScale?: number; ground: { w: number; h: number } }>;
+  const base = JSON.parse(readFileSync('art-src/desal-core/manifest.json', 'utf8')) as typeof M;
+  for (const face of ['front', 'right', 'back', 'left']) {
+    const k = `water_${face}`, m = M[k], b = base[k];
+    assert.ok((m.hallScale ?? 1) >= 1.3 && (m.hallScale ?? 1) <= 1.5, `${k} hall x${m.hallScale}`);
+    assert.deepEqual(m.ground, b.ground, `${k} same compound ground`);
+    assert.equal(m.w, b.w);
+    // canvas only grows upward (roof padding); the ground centre keeps its distance to the bottom
+    assert.ok(m.h >= b.h);
+    assert.ok(Math.abs(m.h * (1 - m.ay) - b.h * (1 - b.ay)) < .6, `${k} ground anchored`);
+  }
+  const realart = readFileSync('src/realart.ts', 'utf8');
+  assert.match(realart, /CORE_VERSION = 'gaza-core-scale-/);
+  assert.match(realart, /\(cattle\|food_factory\|wood\|drinks\|juicef\|complex\|water\)/);
+});

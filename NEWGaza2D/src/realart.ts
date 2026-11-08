@@ -23,7 +23,11 @@ const TRAD_VERSION = 'gaza-trad-3storey-20261103';
 /** Denser farms, recognisable crops and semi-realistic zoo animals (tools/build_canonical_farms.py, pack_zoo_animals.py). */
 const LIVING_VERSION = 'gaza-living-land-20261107';
 const LIVING_KEY = /^(farm_cattle|(wheat|citrus|olive|veg|straw|cattle|palms|corn|trees|orn|grapes|zoo|food_factory|wood|drinks|juicef|work|complex|tmall|mmall)_(front|right|back|left))$/;
-export const sprUrl = (k: string) => `${import.meta.env.BASE_URL}art/realistic/s/${k}.webp?v=${DESAL_KEYS.has(k) ? DESAL_VERSION : LIVING_KEY.test(k) ? LIVING_VERSION : /^trad_(front|right|back|left)$/.test(k) ? TRAD_VERSION : k.startsWith('pflag_') ? FLAG_VERSION : ART_VERSION}`;
+/** Task #106 enlarged cores + fenced cattle farm (tools/pack_campus.py CORE,
+ * pack_water_core.py, pack_cattle.py). Malls/work keep LIVING_VERSION: bytes unchanged. */
+const CORE_VERSION = 'gaza-core-scale-20261110';
+export const CORE_KEY = /^(farm_cattle|(cattle|food_factory|wood|drinks|juicef|complex|water)_(front|right|back|left))$/;
+export const sprUrl = (k: string) => `${import.meta.env.BASE_URL}art/realistic/s/${k}.webp?v=${CORE_KEY.test(k) ? CORE_VERSION : DESAL_KEYS.has(k) ? DESAL_VERSION : LIVING_KEY.test(k) ? LIVING_VERSION : /^trad_(front|right|back|left)$/.test(k) ? TRAD_VERSION : k.startsWith('pflag_') ? FLAG_VERSION : ART_VERSION}`;
 export const groundUrl = (k: string) => `${import.meta.env.BASE_URL}art/realistic/ground-${k}.jpg?v=${ART_VERSION}`;
 
 const KEY: Record<string, string> = {

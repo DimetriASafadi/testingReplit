@@ -32,3 +32,9 @@ Do not reset camera gestures on ordinary UI rendering, countdown refreshes, or g
 **Why:** على الهاتف القصير استهلكت صفوف تصنيفات المباني معظم النافذة، فصار حيز التمرير أقصر من بطاقة واحدة رغم الوصول إلى آخر القائمة.
 
 **How to apply:** افحص المستطيل الكامل لآخر بطاقة وأزرارها بعد سحب لمسي، خصوصًا مع أسماء إنجليزية طويلة. اجعل التصنيفات صفًا أفقيًا قابلًا للسحب بدل استهلاك حيز البطاقات بعدة صفوف.
+
+HUD layout observers must track replacement siblings, not just the header identity.
+
+**Why:** Opening/closing a dialog can retain the header while replacing the toolbar; observing the detached old toolbar yields zero height and lets the sound control cover Save.
+
+**How to apply:** Rebind observed controls when any measured node changes, and verify floating controls against the live toolbar after dialogs and orientation changes.

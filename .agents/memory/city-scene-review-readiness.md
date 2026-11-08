@@ -14,3 +14,9 @@ For a real-game cold-open/reload check, neither the HUD's presence nor an initia
 **Why:** A browser review otherwise reported near-instant dense-city loads with zero textures and captured the opening logo instead of the selected building.
 
 **How to apply:** Require a positive engine-scene ready signal, nonempty rendered textures, and the absence of an active loading/error state after each navigation. Reset this check on every reload; do not reuse the previous document's readiness.
+
+Synthetic browser saves must survive the app's unload persistence.
+
+**Why:** Writing only localStorage before reload can be silently undone by pagehide saving the old live state, producing a false dense-city test on an almost empty map.
+
+**How to apply:** In a disposable test profile, seed the corresponding live state before reload too, then assert actual restored building counts and statuses before interpreting screenshots or texture estimates.

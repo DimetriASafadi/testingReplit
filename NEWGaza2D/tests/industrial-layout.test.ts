@@ -72,8 +72,8 @@ test('every catalog industry occupies near-cement land at unchanged human pitch'
     const s=STEM[b.id]??b.id;
     assert.ok(width(s)>=cement*.9,`${b.id} ${width(s).toFixed(1)} vs cement ${cement.toFixed(1)}`);
   }
-  // wood campus = single 196px building at its original pitch: 512px canvas (atlas max), same px->world as before
+  // wood (task #106): ONE accepted 196px building, 1:1 pixels, on a 270px core ground; enlarged in world
   const wsc=buildingRenderScale('wood_front',M.wood_front);
-  assert.ok(M.wood_front.ground!.w===512&&Math.abs(wsc*512-width('wood'))<1e-6);
+  assert.ok(M.wood_front.ground!.w===270&&Math.abs(wsc*270-width('wood'))<1e-6);
   for(const s of ['equip','recycling'])assert.equal(M[`${s}_front`].ground?.w??M[`${s}_front`].w,196,`${s} depot art untouched`);
 });

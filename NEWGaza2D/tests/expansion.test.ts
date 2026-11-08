@@ -10,11 +10,12 @@ import { projectIncome, workDuration } from '../src/economy';
 import { projects } from '../src/catalog';
 import { building } from '../src/catalog';
 import { actualWorkDuration } from '../src/construction-rules';
-const setup=()=>{
+const setup=(difficulty:'easy'|'medium'|'hard'='medium')=>{
  let raw:string|null=null;let fail=false;
  const storage={getItem:()=>raw,setItem:(_k:string,v:string)=>{if(fail)throw Error('quota');raw=v;}};
  const store=new GameStore(storage,Date.now()+100000);
  store.dispatch({type:'enter',districtId:'zeitoun'});
+ store.dispatch({type:'difficulty',difficulty});
  const d=store.state.districts[0];
  Object.assign(d.plots[1],{status:'built',buildingId:'equipment_store'});
  Object.assign(d.plots[2],{status:'built',buildingId:'recycling'});
@@ -101,7 +102,7 @@ test('legacy progress retains rewards, deadlines and wallet; only rebuilt paved 
  d.plots[0].status='empty';assert.ok(districtProgress(d)<100);
 });
 test('difficulty selected once retains farm-building income and effective work timers',()=>{
- const{store}=setup();store.dispatch({type:'difficulty',difficulty:'hard'});
+ const{store}=setup('hard');
  assert.throws(()=>store.dispatch({type:'difficulty',difficulty:'easy'}));
  const d=store.state.districts[0];
  assert.ok(building('wheat').income>0);

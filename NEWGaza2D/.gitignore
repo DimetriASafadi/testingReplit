@@ -20,3 +20,13 @@ art-src/four-face/clean/single/*
 !art-src/four-face/clean/single/trees_left.webp
 !art-src/four-face/clean/single/cattle_right.webp
 !art-src/four-face/clean/single/cattle_left.webp
+# Small canonical inputs needed by the new hall regression checks and cow packing.
+# Retain these optimized cutouts, not full-resolution generation masters.
+!art-src/desal-core/
+art-src/desal-core/*
+!art-src/desal-core/manifest.json
+!art-src/desal-core/water_*.webp
+!art-src/farm-kit/
+art-src/farm-kit/*
+!art-src/farm-kit/cow_holstein_kit.png
+!art-src/farm-kit/cow_brown_kit.png

@@ -31,9 +31,12 @@ export function watchHudLayout(root:HTMLElement|(()=>HTMLElement|null)){
     // Regions are mounted after startup and removed/recreated on map navigation.
     const currentRoot=typeof root==='function'?root():root;
     const header=currentRoot?.querySelector<HTMLElement>('.hud-top')??null;
-    if(header===(nodes[0]??null))return;
+    const next=header&&currentRoot?[header,...Array.from(currentRoot.querySelectorAll<HTMLElement>('.cn-hud,.wheel-fab,.dock'))]:[];
+    // A DOM patch can retain the header but replace a sibling toolbar/wheel.
+    // Never keep observing those detached (zero-height) controls after a dialog.
+    if(next.length===nodes.length&&next.every((node,i)=>node===nodes[i]))return;
     observer?.disconnect();
-    nodes=header&&currentRoot?[header,...Array.from(currentRoot.querySelectorAll<HTMLElement>('.cn-hud,.wheel-fab,.dock'))]:[];
+    nodes=next;
     nodes.forEach(node=>observer?.observe(node));
     if(header)update();
   };

@@ -8,7 +8,7 @@ import './world-map.css';
 import './typography.css';
 import { activityDuration, buildingIncomePeriod, incomeIntervalLabel, MINUTE_TEST_TIMERS } from './game-timing';
 import { BUILDINGS, DISTRICTS, EQUIPMENT, building, projects } from './catalog';
-import { GameStore, SAVE_KEY, districtProgress, districtComplete, jobPhase, factoryRotationBlocked } from './engine';
+import { GameStore, SAVE_KEY, districtProgress, districtComplete, jobPhase, factoryRotationBlocked, canEnterDistrict } from './engine';
 import { difficultyOf, projectIncome, workDuration } from './economy';
 import { COIN_PACKS, WHEEL_PRIZES } from './rewards';
 import { roadsFor } from './roads';
@@ -24,6 +24,7 @@ import { catalogCardHtml, catalogGridHtml } from './catalog-card-ui';
 import { watchHudLayout } from './hud-layout';
 import './community-needs.css';
 import './district-progress.css';
+import './bottom-toolbar.css';
 import { districtProgressHtml } from './district-progress-ui';
 import { fleetPurchaseHtml, streetsHtml } from './reconstruction-ui';
 import { previewUrl, SPR, builtKey } from './realart';
@@ -159,24 +160,25 @@ function renderWorld() {
   const st = S(); const base = import.meta.env.BASE_URL;
   const sel = DISTRICTS.some(d=>d.id===ui.selDistrict) ? ui.selDistrict! : DISTRICTS.find(def=>st.districts.some(d=>d.id===def.id && d.unlocked && !d.claimed))?.id ?? DISTRICTS[0].id;
   ui.selDistrict = sel;
-  const pins = DISTRICTS.map((d, i) => { const ds = st.districts.find(x => x.id === d.id); const s = !ds ? 'locked' as const : ds.claimed ? 'claimed' as const : ds.unlocked ? 'open' as const : 'locked' as const;
+  const pins = DISTRICTS.map((d, i) => { const ds = st.districts.find(x => x.id === d.id); const s = !ds ? 'locked' as const : ds.claimed ? 'claimed' as const : canEnterDistrict(st,d.id) ? 'open' as const : 'locked' as const;
     return { id: d.id, name: d.name, n: fmt(i + 1), state: s, sel: sel === d.id, label: `${fmt(i + 1)}. ${d.name}، ${s === 'claimed' ? 'مكتمل' : s === 'open' ? 'متاح' : 'مقفل'}` }; });
   const ds = st.districts.find(x => x.id === sel); const def = DISTRICTS.find(d => d.id === sel)!; const idx = DISTRICTS.indexOf(def);
-  const status = (!ds?.unlocked ? `مقفل. يُفتح بعد استلام حي ${esc(DISTRICTS[idx - 1]?.name ?? '')}.` : ds.claimed ? 'تم استلامه. يمكنك العودة إليه وجمع الدخل.' : 'متاح للإعمار الآن.') + (def.id === 'shati' ? '<br>حي ساحلي شمال غرب مدينة غزة.' : '');
+  const available=canEnterDistrict(st,sel);
+  const status = (st.campaignStart===null ? 'اختر أي حي للبداية. يُثبت اختيارك بعد تأكيد مستوى الصعوبة.' : !available ? 'مقفل. أكمل الحي المتاح أولًا لمتابعة مسار الإعمار.' : ds?.claimed ? 'تم استلامه. يمكنك العودة إليه وجمع الدخل.' : 'متاح للإعمار الآن.') + (def.id === 'shati' ? '<br>حي ساحلي شمال غرب مدينة غزة.' : '');
   if (!worldLayoutCleanup) queueMicrotask(() => { const w = document.getElementById('world'); if (w && !worldLayoutCleanup) worldLayoutCleanup = attachLabelLayout(w); });
   region('world', `<section class="world" aria-label="خريطة أحياء مدينة غزة">
     <div class="world-map">
-      <header class="cm-head"><h1>مدينة غزة</h1><button type="button" class="btn sm" data-a="language">العربية / English</button><p>أحياء مدينة غزة · اختر حيًا. يُستلم الحي بعد بناء كل قطعه وسفلتة شوارعه وإكمال مشاريعه، فيُفتح الحي التالي حتى الكرامة.</p></header>
+      <header class="cm-head"><h1>مدينة غزة</h1><button type="button" class="btn sm" data-a="language">العربية / English</button><p>اختر حي البداية بحرية. بعد إنجازه نعود إلى أول حي غير منجز، ثم نكمل الأحياء حسب الترتيب.</p></header>
       <div class="cm-stage">${worldMapHtml(base, CITY_VIEW, pins, esc)}</div>
     </div>
     <aside class="world-side" data-sk="world">
       <div class="chip-row"><button class="chip" data-a="dlg" data-id="coins" data-k="w-coins" aria-label="الرصيد: ${fmt(st.coins)}، فتح متجر المال">${resourceIcon('coins')} <b class="num">${fmt(st.coins)}</b></button><button class="chip gem-wallet" data-a="dlg" data-id="gems" data-k="w-gems" aria-label="الجواهر: ${fmt(st.gems)}، فتح متجر الجواهر">${gemIcon}<b class="num">${fmt(st.gems)}</b></button><span class="chip">أحياء مستلمة <b class="num">${fmt(DISTRICTS.filter(def=>st.districts.some(d=>d.id===def.id&&d.claimed)).length)}/${fmt(DISTRICTS.length)}</b></span></div>
-      <div class="district-card"><small>المرحلة ${fmt(idx + 1)} من ${fmt(DISTRICTS.length)}${idx === DISTRICTS.length - 1 ? ' — الختام' : ''}</small><h2>${esc(def.name)}</h2><p>${status}</p>
+      <div class="district-card"><small>المرحلة ${fmt(idx + 1)} من ${fmt(DISTRICTS.length)}</small><h2>${esc(def.name)}</h2><p>${status}</p>
         ${ds ? `<div class="meter" aria-label="تقدم الحي"><i style="transform:scaleX(${districtProgress(ds) / 100})"></i></div><p class="num" style="font-size:.85rem">${fmt(districtProgress(ds))}٪</p>` : ''}
         <p>مكافأة الاستلام: <b class="num">${fmt(def.reward)}</b>${ds?.difficultyChosen ? ` · الصعوبة: ${difficultyOf(ds).name}` : ''}</p>
-        <button class="btn gold" style="width:100%" data-a="enter" data-id="${sel}" data-k="enter" ${ds?.unlocked ? '' : 'disabled'}>${ds?.unlocked ? 'دخول الحي' : 'مقفل'}</button></div>
+        <button class="btn gold" style="width:100%" data-a="enter" data-id="${sel}" data-k="enter" ${available ? '' : 'disabled'}>${available ? 'دخول الحي' : 'مقفل'}</button></div>
       <h3>مسار الإعمار</h3>
-      <ol class="ladder">${DISTRICTS.map((d, i) => { const x = st.districts.find(y => y.id === d.id); const s = x?.claimed ? 'claimed' : x?.unlocked ? 'open' : 'locked'; return `<li class="${s}"><button data-a="pick-d" data-id="${d.id}" data-k="l-${d.id}"><span>${fmt(i + 1)}. ${esc(d.name)}${i === DISTRICTS.length - 1 ? ' (الختام)' : ''}</span><span class="tag ${s === 'claimed' ? 'olive' : s === 'open' ? 'gold' : ''}">${s === 'claimed' ? 'مستلم' : s === 'open' ? 'متاح' : 'مقفل'}</span></button></li>`; }).join('')}</ol>
+      <ol class="ladder">${DISTRICTS.map((d, i) => { const x = st.districts.find(y => y.id === d.id); const s = x?.claimed ? 'claimed' : canEnterDistrict(st,d.id) ? 'open' : 'locked'; return `<li class="${s}"><button data-a="pick-d" data-id="${d.id}" data-k="l-${d.id}"><span>${fmt(i + 1)}. ${esc(d.name)}</span><span class="tag ${s === 'claimed' ? 'olive' : s === 'open' ? 'gold' : ''}">${s === 'claimed' ? 'مستلم' : s === 'open' ? 'متاح' : 'مقفل'}</span></button></li>`; }).join('')}</ol>
       <p class="save-note">التقدم محفوظ على هذا الجهاز وهذا المتصفح فقط. <button class="btn ghost sm" data-a="dlg" data-id="save" data-k="savebtn">الحفظ والتصدير</button></p>
     </aside></section>`);
 }
@@ -444,7 +446,13 @@ function renderDialog() {
   mountWheel(dlg, S);
   if (!dlg.open) dlg.showModal();
 }
-dlg.addEventListener('cancel', e => { if (ui.dialog === 'difficulty') e.preventDefault(); });
+function dismissDialog(){
+  const choosing=ui.dialog==='difficulty';
+  ui.dialog=null;ui.diffPick='';
+  if(choosing){ui.plot=null;act({type:'map'});}
+  dlg.close();render();
+}
+dlg.addEventListener('cancel', e => { e.preventDefault();dismissDialog(); });
 /** Forced difficulty, wheel result announcement and one-time celebration. */
 function expansionChecks() {
   const st = S(), d = cur(), now = Date.now();
@@ -612,7 +620,7 @@ document.addEventListener('click', e => {
     case 'pave': if (act({ type: 'pave', roadId: id }, 'انطلقت الجرافة لتجهيز الشارع قبل السفلتة')) { ui.dialog = null; ui.road = null; } break;
     case 'noop': break;
     case 'dlg': resetScroll('dlg'); ui.dialogTab = 0; ui.dialogPage = 0; ui.dialog = id as typeof ui.dialog; break;
-    case 'close-dlg': if (ui.dialog === 'difficulty') break; ui.dialog = null; dlg.close(); return;
+    case 'close-dlg': dismissDialog(); return;
     case 'hide-obj': ui.objectiveHidden = true; break;
     case 'toggle-needs': needsCollapsed=!needsCollapsed; break;
     case 'zin': scene?.zoomBy(1.2); scene?.saveCam(); break;

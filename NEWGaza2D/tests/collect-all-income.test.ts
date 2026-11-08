@@ -36,6 +36,7 @@ for(const testMode of [true,false]){
     setMinuteTestTimers(testMode);
     const now=Date.now()+600000,storage=new Storage(),store=new GameStore(storage,now);
     store.dispatch({type:'enter',districtId:'zeitoun'});
+    store.dispatch({type:'difficulty',difficulty:'medium'});
     const d=store.state.districts[0],p=d.plots[0],def=building('water_treatment'),period=buildingIncomePeriod();
     assert.equal(def.name,'محطة تحلية المياه');
     assert.ok(def.income>0);
@@ -68,6 +69,7 @@ for (const testMode of [true, false]) {
     setMinuteTestTimers(testMode);
     const now = Date.now() + 600000, storage = new Storage(), store = new GameStore(storage, now);
     store.dispatch({ type: 'enter', districtId: 'zeitoun' });
+    store.dispatch({type:'difficulty',difficulty:'medium'});
     const d = store.state.districts[0], plot = d.plots[0], period = buildingIncomePeriod();
     Object.assign(plot, { status: 'built', buildingId: 'food_shop', startedAt: now - period * 6,
       endsAt: now - period * 5, incomeAt: now - period * 3.25 });
@@ -94,6 +96,7 @@ for (const testMode of [true, false]) {
     setMinuteTestTimers(testMode);
     const now = Date.now() + 600000, storage = new Storage(), store = new GameStore(storage, now);
     store.dispatch({ type: 'enter', districtId: 'zeitoun' });
+    store.dispatch({type:'difficulty',difficulty:'easy'});
     const d = store.state.districts[0], other = store.state.districts[1];
     const period = buildingIncomePeriod();
     const home = building('food_shop');
@@ -148,6 +151,7 @@ test('only economic producers earn income; saved homes cannot pay through any co
   setMinuteTestTimers(true);
   const now = Date.now() + 600000, storage = new Storage(), store = new GameStore(storage, now);
   store.dispatch({ type: 'enter', districtId: 'zeitoun' });
+  store.dispatch({type:'difficulty',difficulty:'easy'});
   const d = store.state.districts[0], homes = BUILDINGS.filter(b => b.category === 'housing');
   for (const [i, def] of homes.entries()) Object.assign(d.plots[i], {
     status: 'built', buildingId: def.id, startedAt: now - 360000, endsAt: now - 300000, incomeAt: now - 240000,

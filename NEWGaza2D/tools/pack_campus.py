@@ -21,6 +21,14 @@ FACES = ['front', 'right', 'back', 'left']
 # new ground width (px) = calibrated campus land / calibrated px scale
 CAMPUS = {'food_factory': (476, 'factory'), 'drinks': (462, 'factory'), 'juicef': (462, 'factory'),
           'work': (420, 'factory'), 'wood': (512, 'lumber'), 'complex': (392, 'housing'), 'tmall': (392, 'mall'), 'mmall': (392, 'mall')}
+# Task #106 (user, explicit): enlarge the BUILDING CORE of these families, not the
+# yard and never by repeating small halls. One accepted building, composited 1:1
+# (same pixels, same design), sits on a tighter ground so the runtime renders the
+# whole parcel - and therefore the building - larger. architectural-scale.ts
+# CORE_ENLARGE carries the matching factor. Only these stems are regenerated:
+# both malls (and 'work') stay byte-for-byte as accepted.
+CORE = {'food_factory': 270, 'drinks': 270, 'juicef': 270, 'wood': 270, 'complex': 280}
+ONLY = set(CORE)
 SRC_G = 196
 
 def rotate(u, v, turn):
@@ -32,8 +40,10 @@ def main():
     base_meta = json.loads((BASE / 'manifest.json').read_text())  # single-building baseline metadata
     tree = Image.open(KIT / 'olive.png').convert('RGBA')
     for stem, (Wn, kind) in CAMPUS.items():
+        if stem not in ONLY: continue
+        Wn = CORE.get(stem, Wn)
         c = 1 - SRC_G / Wn  # slot centre (lot units) so each building hugs its corner
-        slots = [((-c, -c), 0), ((c, -c), 1), ((-c, c), 3)]  # (+c,+c) = yard quadrant
+        slots = [((-c, -c), 0)] if stem in CORE else [((-c, -c), 0), ((c, -c), 1), ((-c, c), 3)]
         srcs = [Image.open(BASE / f'{stem}_{f}.webp').convert('RGBA') for f in FACES]
         top_need = Wn / 4 + max(s.height * base_meta[f'{stem}_{f}']['ay'] - SRC_G / 4 for s, f in zip(srcs, FACES)) + 8
         CY = round(top_need); H = CY + Wn // 4 + 2
@@ -62,7 +72,7 @@ def main():
             manifest[f'{stem}_{face}'] = {'w': Wn, 'h': img.height, 'ay': round((CY - top) / img.height, 6), 'ground': {'w': Wn, 'h': Wn / 2}}
         print(stem, Wn)
     for p in [ROOT / 'src/realistic-manifest.json', ROOT / 'public/art/realistic/manifest.json']:
-        m = json.loads(p.read_text()); m.update({k: v for k, v in manifest.items() if k.split('_')[0] in CAMPUS or k.rsplit('_', 1)[0] in CAMPUS}); p.write_text(json.dumps(m))
+        m = json.loads(p.read_text()); m.update({k: v for k, v in manifest.items() if k.rsplit('_', 1)[0] in ONLY}); p.write_text(json.dumps(m))
 
 def ibox(d, P, turn, u, v, w, dd, h, col):
     """Isometric box on the lot (sun upper-left: +b face lit, +a face shaded)."""

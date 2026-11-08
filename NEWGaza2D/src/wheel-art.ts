@@ -5,6 +5,7 @@ import { ADS } from './ads/config';
 import { adUnavailable } from './ads/ledger';
 import { formatNumber as fmt } from './number-format';
 import { GEM_ICON_URL, GEMS_ICON_URL } from './gem-icon';
+import { t, currentLanguage } from './i18n';
 
 /* Illustrated, fully vector "Luck Wheel": gold bulb ring, jewel pointer, star hub,
    N dimensional wedges with painted icons. The disc is a persistent node rotated by
@@ -51,7 +52,7 @@ function discSvg() {
     const d = `M0 0L${pt(r, a0)}A${r} ${r} 0 0 1 ${pt(r, a1)}Z`;
     return `<path d="${d}" fill="url(#wg${i})"/><path d="M${pt(r - 3, a0 + 1)}A${r - 3} ${r - 3} 0 0 1 ${pt(r - 3, a1 - 1)}" class="gl"/>
       <g transform="rotate(${i * STEP})"><image href="${m.icon === 'gem' ? GEM_ICON_URL() : m.icon === 'gems' ? GEMS_ICON_URL() : `${base}${m.icon}.webp`}" x="-13" y="-92" width="26" height="26" preserveAspectRatio="xMidYMid meet"/>
-      <text y="-57" text-anchor="middle" class="wl">${fmt(m.n)}</text><text y="-50.5" text-anchor="middle" class="wu">${m.u}</text></g>`;
+      <text y="-57" text-anchor="middle" class="wl">${fmt(m.n)}</text><text y="-50.5" text-anchor="middle" class="wu">${t(m.u)}</text></g>`;
   }).join('');
   const lines = Array.from({ length: SEG }, (_, i) => `<line x1="0" y1="0" x2="${pt(r, i * STEP + STEP / 2).replace(' ', '" y2="')}"/>`).join('');
   return `<svg viewBox="-101 -101 202 202" aria-hidden="true"><defs>${defs}</defs>${segs}<g class="sep">${lines}</g><circle r="100" class="inner-shade"/></svg>`;
@@ -76,7 +77,7 @@ function pointerSvg() {
     <circle cx="20" cy="17" r="6.5" fill="#ffe27a"/><circle cx="18" cy="15" r="2.4" fill="#fffbe6"/></svg>`;
 }
 
-let disc: HTMLDivElement | null = null, raf = 0;
+let disc: HTMLDivElement | null = null, raf = 0, discLanguage = '';
 const ease = (t: number) => 1 - Math.pow(1 - t, 4);
 /** Lands the centre of wedge `result` exactly under the pointer at the top. */
 function discAngle(st: GameState, now: number) {
@@ -89,7 +90,8 @@ function discAngle(st: GameState, now: number) {
 export function mountWheel(root: ParentNode, getState: () => GameState) {
   const host = root.querySelector<HTMLElement>('[data-wheel-host]');
   if (!host) { cancelAnimationFrame(raf); raf = 0; return; }
-  if (!disc) { disc = document.createElement('div'); disc.className = 'wheel-disc'; disc.innerHTML = discSvg(); }
+  if (!disc) { disc = document.createElement('div'); disc.className = 'wheel-disc'; }
+  if(discLanguage!==currentLanguage()){disc.innerHTML=discSvg();discLanguage=currentLanguage();}
   if (disc.parentElement !== host) host.appendChild(disc);
   const frame = () => {
     const st = getState(), now = Date.now();

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GameStore, districtComplete, districtProgress } from '../src/engine';
+import { GameStore, SAVE_KEY, canEnterDistrict, districtComplete, districtProgress } from '../src/engine';
+import { DISTRICTS, building } from '../src/catalog';
 import { districtNeeds, NEED_KEYS } from '../src/community-needs';
 import { DIFFICULTIES, workDuration } from '../src/economy';
 import { actualWorkDuration } from '../src/construction-rules';
@@ -35,6 +36,90 @@ function finished(store:GameStore, mixed=true) {
   if(mixed)meetNeeds(d);
   return d;
 }
+
+test('arbitrary first entry is provisional; cancel/reload retains choice and starting at last locks others',()=>{
+  const storage=new MemoryStorage(),store=new GameStore(storage);
+  assert.ok(DISTRICTS.every(d=>canEnterDistrict(store.state,d.id)));
+  store.dispatch({type:'enter',districtId:'rimal'});
+  assert.equal(store.state.campaignStart,null);
+  assert.throws(()=>store.dispatch({type:'place',plotId:0,buildingId:'small_house',orientation:0}),/الصعوبة/);
+  store.dispatch({type:'map'});
+  const loaded=new GameStore(storage,store.state.lastSeen);
+  assert.equal(loaded.state.currentDistrict,null);
+  assert.ok(DISTRICTS.every(d=>canEnterDistrict(loaded.state,d.id)));
+  loaded.dispatch({type:'enter',districtId:'karama'});
+  loaded.dispatch({type:'difficulty',difficulty:'easy'});
+  assert.equal(loaded.state.campaignStart,'karama');
+  assert.deepEqual(loaded.state.districts.filter(d=>d.unlocked).map(d=>d.id),['karama']);
+  validateSave(loaded.state);
+  const restored=new GameStore(storage,loaded.state.lastSeen);
+  assert.equal(restored.state.campaignStart,'karama');
+  assert.throws(()=>restored.dispatch({type:'enter',districtId:'zeitoun'}),/السابق/);
+  restored.dispatch({type:'restartDistrict',districtId:'karama',expectedRun:0,difficulty:'hard'});
+  assert.equal(restored.state.campaignStart,'karama');
+  assert.equal(canEnterDistrict(restored.state,'zeitoun'),false);
+});
+
+for(const first of ['zeitoun','rimal','karama']){
+  test(`campaign from ${first} returns to first unfinished and finishes every district once`,()=>{
+    const storage=new MemoryStorage(),store=new GameStore(storage);
+    store.dispatch({type:'enter',districtId:first});
+    store.dispatch({type:'difficulty',difficulty:'easy'});
+    const visited:string[]=[];
+    while(store.state.currentDistrict){
+      const d=store.state.districts.find(x=>x.id===store.state.currentDistrict)!;
+      if(!d.difficultyChosen)store.dispatch({type:'difficulty',difficulty:'easy'});
+      visited.push(d.id);
+      assert.ok(visited.length<=DISTRICTS.length,'no progression loop');
+      for(const p of d.plots)Object.assign(p,{status:'built',buildingId:'food_factory'});
+      meetNeeds(d);
+      for(const p of d.projects)Object.assign(p,{status:'complete',gemRewarded:true});
+      d.pavedRoads=roadsFor(d.id).map(r=>r.id);d.roadWorks=[];
+      assert.equal(districtNeeds(d).housing.value,30000);
+      const beforeCoins=store.state.coins,beforeGems=store.state.gems;
+      store.dispatch({type:'claim'});
+      assert.equal(store.state.coins-beforeCoins,100000);
+      assert.equal(store.state.gems-beforeGems,10);
+      assert.equal(store.state.currentDistrict,DISTRICTS.find(def=>!store.state.districts.find(x=>x.id===def.id)!.claimed)?.id??null);
+      validateSave(store.state);
+      assert.equal(new GameStore(storage,store.state.lastSeen).state.currentDistrict,store.state.currentDistrict);
+    }
+    assert.deepEqual(visited,[first,...DISTRICTS.map(d=>d.id).filter(id=>id!==first)]);
+    const coins=store.state.coins;
+    store.dispatch({type:'enter',districtId:first});
+    assert.throws(()=>store.dispatch({type:'claim'}),/بالفعل/);
+    assert.equal(store.state.coins,coins);
+  });
+}
+
+test('legacy campaign keeps earned access; first choice cannot be re-enabled by migration',()=>{
+  const storage=new MemoryStorage(),store=new GameStore(storage);
+  delete store.state.campaignStart;
+  store.state.districts[3].unlocked=true;
+  storage.setItem(SAVE_KEY,store.exportSave());
+  const loaded=new GameStore(storage,store.state.lastSeen);
+  assert.equal(loaded.state.districts[3].unlocked,true);
+  assert.equal(canEnterDistrict(loaded.state,'karama'),false);
+  loaded.dispatch({type:'enter',districtId:'daraj'});
+  loaded.dispatch({type:'difficulty',difficulty:'easy'});
+  assert.equal(loaded.state.districts[0].unlocked,true);
+  assert.equal(loaded.state.districts[3].unlocked,true);
+});
+
+test('first choice is transactional and housing complex costs exactly twenty thousand',()=>{
+  const {store}=fixture();
+  assert.equal(building('housing_complex').cost,20000);
+  const p=store.state.districts[0].plots.find(p=>p.status==='empty')!,before=store.state.coins;
+  store.dispatch({type:'place',plotId:p.id,buildingId:'housing_complex',orientation:0});
+  assert.equal(before-store.state.coins,20000);
+  assert.equal(p.paidCost,20000);
+  const storage=new MemoryStorage(),fresh=new GameStore(storage);
+  fresh.dispatch({type:'enter',districtId:'rimal'});
+  storage.fail=true;
+  assert.throws(()=>fresh.dispatch({type:'difficulty',difficulty:'hard'}));
+  assert.equal(fresh.state.campaignStart,null);
+  assert.equal(fresh.state.districts.find(d=>d.id==='rimal')!.difficultyChosen,false);
+});
 
 test('restart cancels only this district, keeps the shared wallet/fleet/access, and persists chosen difficulty',()=>{
   const {store,storage}=fixture(),d=store.state.districts[0];

@@ -252,6 +252,7 @@ test('all building types place/save/restore four faces; rotation preserves costs
   for (const b of BUILDINGS) {
     const storage = new MemoryStorage(), store = new GameStore(storage);
     store.dispatch({ type: 'enter', districtId: 'zeitoun' });
+    store.dispatch({type:'difficulty',difficulty:'medium'});
     store.state.coins = 99_000_000;
     const p = store.state.districts[0].plots[0];
     store.dispatch({ type: 'place', plotId: p.id, buildingId: b.id, orientation: 0 });
@@ -289,6 +290,7 @@ function setup() {
   const storage = new MemoryStorage(), store = new GameStore(storage);
   store.state.coins=1000000;
   for(const d of store.state.districts){d.difficulty='easy';d.difficultyChosen=true;}
+  store.state.campaignStart='zeitoun';
   store.dispatch({ type:'enter', districtId:'zeitoun' });
   return { storage, store };
 }

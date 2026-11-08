@@ -1,5 +1,5 @@
 import { LAND_WORLD_EDGE, PLOT_WORLD_W } from './lot-geometry';
-import { architecturalScale } from './architectural-scale';
+import { architecturalScale, coreEnlargement } from './architectural-scale';
 import manifest from './realistic-manifest.json';
 /** A plot is land: smaller buildings leave usable space rather than filling it. */
 export interface BuildingFootprint { factor: number; yard: 'garden' | 'patio' | 'service' | 'none' }
@@ -47,7 +47,9 @@ const HEIGHTS: Record<string, number> = {
   apt4: 174, h6: 187, complex: 181, modern: 187, trad: 164, tower: 187,
 };
 export function buildingMaxHeight(finalSprite: string) {
-  return HEIGHTS[finalSprite.replace(/_(front|back|right|left)$/, '')] ?? 187;
+  const stem=finalSprite.replace(/_(front|back|right|left)$/, '');
+  // Enlarged cores (task #106) grow uniformly: the roof cap follows the same factor.
+  return HEIGHTS[stem]!==undefined?Math.min(187,HEIGHTS[stem]*coreEnlargement(stem)):187;
 }
 /** All four variants use the same footprint; construction inherits its final sprite. */
 export function buildingFootprint(finalSprite: string): Readonly<BuildingFootprint> {

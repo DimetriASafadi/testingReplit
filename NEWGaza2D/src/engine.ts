@@ -33,7 +33,7 @@ export function newGame(now = Date.now()): GameState {
   const homes = BUILDINGS.filter(b => b.category === 'housing');
   return {
     version: 1, campaignVersion:1, reconstructionVersion:1, expansionVersion:1, flagBuildingVersion:1, pavers:[], exchanges:[], timerProfile: timingProfile(), coins: STARTING_COINS, gems: 0, inventory: { concrete: 0, iron: 0, wood: 0, other: 0, value: 0 },
-    units: [], jobs: [], currentDistrict: null, lastSeen: now, sequence: 0,
+    units: [], jobs: [], currentDistrict: null, campaignStart: null, lastSeen: now, sequence: 0,
     districts: DISTRICTS.map((d, index) => ({
       id: d.id, unlocked: index === 0, claimed: false, camera: null,
       difficulty:'medium',difficultyChosen:false,pavedRoads:[],roadWorks:[],celebrated:false,
@@ -56,6 +56,9 @@ export function expandDistrictSave(state: GameState): void {
    state.districts.splice(state.districts.findIndex(d => d.id === 'rashid'), 0, added);
 }
 function ensure(condition: unknown, message: string): asserts condition { if (!condition) throw new Error(message) }
+/** Entry is provisional until the first district's difficulty is confirmed. */
+export const canEnterDistrict = (state: GameState, id: string) =>
+  DISTRICTS.some(d=>d.id===id) && !!state.districts.find(d=>d.id===id && (d.unlocked || state.campaignStart===null));
 export function jobPhase(job: Job, now = Date.now()): 'travel' | 'work' | 'return' {
   return now < job.arrival ? 'travel' : now < job.workEnd ? 'work' : 'return';
 }
@@ -263,7 +266,7 @@ export class GameStore implements GameAPI {
   }
   private district(): DistrictState {
     const d = this.state.districts.find(d => d.id === this.state.currentDistrict);
-    ensure(d?.unlocked, 'اختر حيًا متاحًا أولًا'); return d;
+    ensure(d && canEnterDistrict(this.state,d.id), 'اختر حيًا متاحًا أولًا'); return d;
   }
   private plot(id: number): Plot {
     const p = this.district().plots.find(p => p.id === id);
@@ -277,11 +280,17 @@ export class GameStore implements GameAPI {
     const snapshot = structuredClone(this.state);
     try {
       const now = this.state.lastSeen;
+      if(this.state.currentDistrict && !['enter','map','difficulty','camera'].includes(action.type))
+        ensure(this.district().difficultyChosen,'اختر مستوى الصعوبة لبدء إعمار الحي');
       switch (action.type) {
         case 'map': this.state.currentDistrict = null; break;
         case 'difficulty': {
           const d=this.district();ensure(!d.difficultyChosen,'تم تحديد صعوبة هذا الحي بالفعل');
           ensure(isDifficulty(action.difficulty),'مستوى الصعوبة غير صالح');
+          if(this.state.campaignStart===null){
+            this.state.campaignStart=d.id;
+            for(const other of this.state.districts)other.unlocked=other.id===d.id;
+          }
           d.difficulty=action.difficulty;d.difficultyChosen=true;break;
         }
         case 'restartDistrict': {
@@ -351,7 +360,7 @@ export class GameStore implements GameAPI {
         }
         case 'enter': {
           const d = this.state.districts.find(d => d.id === action.districtId);
-          ensure(d?.unlocked && DISTRICTS.some(def=>def.id===d.id), 'أكمل الحي السابق واستلم مكافأته أولًا');
+          ensure(d && canEnterDistrict(this.state,d.id), 'أكمل الحي السابق واستلم مكافأته أولًا');
           this.state.currentDistrict = d.id; break;
         }
         case 'camera': {
@@ -502,14 +511,15 @@ export class GameStore implements GameAPI {
           break;
         }
         case 'claim': {
-          const d = this.district(), index = this.state.districts.indexOf(d);
+          const d = this.district();
           ensure(!d.claimed, 'استلمت مكافأة هذا الحي بالفعل');
           ensure(districtComplete(d) && !this.state.jobs.some(j => j.districtId === d.id), 'أكمل جميع المباني والشوارع والمشاريع وعدادات الاحتياجات الخمسة وانتظر عودة الآليات أولًا');
           if(!d.completionRewarded) {
-            this.state.coins+=DISTRICTS[index].reward;this.state.gems+=DISTRICT_GEMS;d.completionRewarded=true;
+            this.state.coins+=DISTRICTS.find(def=>def.id===d.id)!.reward;this.state.gems+=DISTRICT_GEMS;d.completionRewarded=true;
           }
           d.claimed = true;
-          if (index + 1 < DISTRICTS.length) {this.state.districts[index + 1].unlocked = true;this.state.currentDistrict=this.state.districts[index + 1].id;}
+          const next=DISTRICTS.map(def=>this.state.districts.find(x=>x.id===def.id)!).find(x=>!x.claimed);
+          if (next) {next.unlocked=true;this.state.currentDistrict=next.id;}
           else this.state.currentDistrict=null;
           break;
         }

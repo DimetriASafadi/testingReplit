@@ -7,6 +7,8 @@ test('both languages work locally, preserve numbers and use complete catalog/dis
   try{
     setLanguage('ar');assert.equal(t('مدرسة'),'مدرسة');assert.equal(currentLanguage(),'ar');
     setLanguage('en');
+    for(const label of ['عملة','جوهرة','جواهر','وحدة حديد','وحدة خشب','حظ أوفر','لا جائزة'])
+      assert.doesNotMatch(t(label),/[\u0600-\u06ff]/u,label);
     for(const def of [...BUILDINGS,...DISTRICTS,...Object.values(EQUIPMENT),...projects(false)]){
       assert.doesNotMatch(t(def.name),/[\u0600-\u06ff]/u,def.name);
     }

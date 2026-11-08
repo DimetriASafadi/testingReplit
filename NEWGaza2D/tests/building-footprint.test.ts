@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildingFootprint, buildingLotDimensions, buildingMaxHeight, buildingRenderScale,buildingYardRadius } from '../src/building-footprint';
-import { architecturalReference,architecturalScale,STOREY_WORLD_PX } from '../src/architectural-scale';
+import { architecturalReference,architecturalScale,coreEnlargement,STOREY_WORLD_PX } from '../src/architectural-scale';
 import { courtyardZones } from '../src/courtyard-layout';
 import { LAND_WORLD_EDGE, PLOT_WORLD_W } from '../src/lot-geometry';
 import manifest from '../src/realistic-manifest.json';
@@ -55,7 +55,7 @@ test('palestine_flag is the ONLY intentionally rotation-invariant building (vert
 });
 test('single-floor retail has modest roof height and furnished land in both orientations',()=>{
   for(const stem of ['foodshop','clothes','shoe','falafel','shawarma','western','cafe','kiosk']){
-    assert.ok(buildingMaxHeight(stem+'_front')<=86);
+    assert.ok(buildingMaxHeight(stem+'_front')<=86*coreEnlargement(stem));
     assert.equal(buildingMaxHeight(stem+'_front'),buildingMaxHeight(stem+'_back'));
     assert.equal(buildingFootprint(stem+'_front').yard,'patio');
     assert.deepEqual(buildingFootprint(stem+'_front'),buildingFootprint(stem+'_back'));
@@ -112,8 +112,8 @@ test('every factory, the housing complex and malls cover substantial land like c
   for(const stem of ['tmall','mmall'])assert.ok(width(stem)>=PLOT_WORLD_W*.72,stem+' land coverage');
   for(const stem of ['food_factory','drinks','juicef','work','complex','tmall','mmall']){
     const m=sprites[stem+'_front'],s=buildingRenderScale(stem+'_front',m),r=architecturalReference(stem)!;
-    // campus grows by more buildings, never by larger doors/floors
-    assert.ok(Math.abs(r.pixels*m.w/r.width*s-(r.unit==='storey'?STOREY_WORLD_PX:8))<1e-6,stem+' human-scale pitch');
+    // pitch = calibrated unit x deliberate task #106 core enlargement (lot cap may bind within 1%)
+    assert.ok(Math.abs(r.pixels*m.w/r.width*s/coreEnlargement(stem)-(r.unit==='storey'?STOREY_WORLD_PX:8))<.1,stem+' human-scale pitch');
     assert.ok((m.h*m.ay-m.ground!.h/2)*s<=buildingMaxHeight(stem+'_front')+1e-6,stem+' height cap');
     assert.ok(m.ground!.w*s<=PLOT_WORLD_W*LAND_WORLD_EDGE,stem+' inside parcel');
   }
@@ -131,7 +131,7 @@ test('facade units, not equal PNG width, establish a shared human/architectural 
   const rises:Record<string,number>={};
   for(const stem of ['smallhouse','house','villa','apt4','h6','complex','modern','trad','tower','tourist']){
     const m=sprites[`${stem}_front`],scale=buildingRenderScale(`${stem}_front`,m),r=architecturalReference(stem)!;
-    const floorPitch=r.pixels*m.w/r.width*scale;
+    const floorPitch=r.pixels*m.w/r.width*scale/coreEnlargement(stem);
     assert.ok(floorPitch>=STOREY_WORLD_PX*.85&&floorPitch<=STOREY_WORLD_PX*1.001,stem+' actual floor pitch');
     rises[stem]=(m.h*m.ay-(m.ground?.h??m.w/2)/2)*scale;
     assert.equal(architecturalScale(stem,m.w),architecturalScale(stem,m.w*2)*2);
@@ -158,4 +158,24 @@ test('packing resolution does not change world dimensions of a sprite family',()
   const m={w:196,h:168,ay:119/168,ground:{w:196,h:98}};
   const doubled={w:m.w*2,h:m.h*2,ay:m.ay,ground:{w:m.ground.w*2,h:m.ground.h*2}};
   assert.equal(buildingRenderScale('sample_front',m),buildingRenderScale('sample_front',doubled)*2);
+});
+
+test('task #106 core enlargement: listed cores grow, malls/leisure extras and pitch calibration stay',()=>{
+  const sprites=manifest as Record<string,{w:number;h:number;ay:number;ground?:{w:number;h:number}}>;
+  const minimum:Record<string,number>={food_factory:1.7,drinks:1.7,juicef:1.7,wood:1.9,complex:1.4,house:1.1,villa:1.25,tourist:1.25,trad:1.3,
+    school:1.2,church:1.25,falafel:1.25,shawarma:1.25,western:1.2,cafe:1.25,foodshop:1.2,clothes:1.2,shoe:1.2,hshop:1.2,smarket:1.2,toys:1.2,juiceshop:1.2,muni:1.1};
+  for(const [stem,min] of Object.entries(minimum)){
+    assert.ok(coreEnlargement(stem)>=min,stem);
+    for(const face of ['front','right','back','left']){
+      const k=`${stem}_${face}`,m=sprites[k];assert.ok(m,k);
+      // the enlargement is realised (arch scale binds, not the lot/height cap)
+      assert.ok(Math.abs(buildingRenderScale(k,m)-architecturalScale(stem,m.w))<architecturalScale(stem,m.w)*.01,k+' enlargement realised');
+      const g=m.ground?.w??m.w;assert.ok(g*buildingRenderScale(k,m)<=PLOT_WORLD_W*LAND_WORLD_EDGE+1e-6,k+' fits lot');
+    }
+  }
+  for(const stem of ['tmall','mmall','kiosk','luxury','work','apt4','h6','mosque','hospital'])assert.equal(coreEnlargement(stem),1,stem);
+  // single-core campus packs: one 196px building on a tight ground
+  for(const stem of ['food_factory','drinks','juicef','wood'])assert.equal(sprites[`${stem}_front`].w,270);
+  assert.equal(sprites.complex_front.w,280);
+  assert.equal(sprites.tmall_front.w,392);assert.equal(sprites.mmall_front.w,392);
 });

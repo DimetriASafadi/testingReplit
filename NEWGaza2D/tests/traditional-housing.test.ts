@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import manifest from '../src/realistic-manifest.json';
 import { building, BUILDINGS } from '../src/catalog';
 import { buildingBenefits } from '../src/community-needs';
-import { architecturalReference, STOREY_WORLD_PX } from '../src/architectural-scale';
+import { architecturalReference, coreEnlargement, STOREY_WORLD_PX } from '../src/architectural-scale';
 import { buildingRenderScale, buildingLotDimensions, buildingMaxHeight, buildingFootprint, buildingYardRadius } from '../src/building-footprint';
 import { PLOT_WORLD_W } from '../src/lot-geometry';
 import { sprUrl } from '../src/realart';
@@ -54,7 +54,7 @@ test('calibrated storey: ~12 world px, one scale for all faces, shorter than apt
   const s = FACES.map(k => buildingRenderScale(k, M[k]));
   for (const v of s) assert.ok(Math.abs(v - s[0]) < 1e-9);
   for (const k of FACES) {
-    const pitch = r.pixels * M[k].w / r.width * s[0];
+    const pitch = r.pixels * M[k].w / r.width * s[0] / coreEnlargement('trad');
     assert.ok(pitch >= STOREY_WORLD_PX * .9 && pitch <= STOREY_WORLD_PX * 1.05, `${k} storey ${pitch}`);
     assert.ok(M[k].ground.w * s[0] <= buildingLotDimensions(k).width, `${k} parcel inside lot`);
     assert.ok(rise(k) < buildingMaxHeight(k));
@@ -92,7 +92,7 @@ test('trad parcel: garden courtyard fills the lot beyond the small measured core
     const core = M[k].ground.w * buildingRenderScale(k, M[k]);
     assert.ok(r * PLOT_WORLD_W * .72 >= core, `${k} core (with its wall/entry) stays clear`);
     assert.ok(r < 1.0, `${k} outer courtyard band remains to furnish`);
-    assert.ok(buildingLotDimensions(k).width > core * 2, 'parcel much larger than core: outer yard needed');
+    assert.ok(buildingLotDimensions(k).width > core * 1.4, 'parcel much larger than core: outer yard needed');
   }
   for (const k of FACES) assert.match(sprUrl(k), /v=gaza-trad-3storey/);
   assert.doesNotMatch(sprUrl('apt4_front'), /gaza-trad/);
