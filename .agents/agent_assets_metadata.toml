@@ -1328,3 +1328,17 @@ mtime_ms = 1794133392334
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/15cbe8b5-dc75-4e39-b559-69e7200f3cc5/1f277c7e-e726-46c7-b45a-6cc2ee0a7307"
 storage_version_token = "1794133427003035"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "l2ktQdf787Q33NmpyIM7l"
+uri = "file://generated-artifacts/new-gaza-2d-1.15-offline.apk"
+type = "unspecified"
+title = "نيو غزة — APK 1.15 المحدثة"
+description = "نسخة أندرويد أوفلاين بجميع التعديلات الحالية، بما فيها إصلاحات الطرق والموارد والتنقل بين الأحياء، ودخل المباني كل 10 دقائق والزراعة كل 15 دقيقة. الحجم نحو 33 ميجابايت."
+logical_id = "282c7d87-20ee-45b6-833a-0732d557264b"
+content_hash = "sha256:f868d63d6a2aac5294b73890f3fa5065ad68bf865273b3d38a1aab67b4c7de80"
+size = 34221108
+mtime_ms = 1794222016243
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/282c7d87-20ee-45b6-833a-0732d557264b/e33365e2-bd40-4007-bf4b-df409de22531"
+storage_version_token = "1794222032526009"
+content_type = "application/octet-stream"
