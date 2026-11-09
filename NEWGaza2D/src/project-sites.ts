@@ -219,7 +219,7 @@ export function bakeAccess(l: SiteLayout, views: string, seed = 1) {
   const P = (lx: number, ly: number): Pt => [((lx - ly) * U - X0) * ACCESS_RES, ((lx + ly) * U / 2 - Y0) * ACCESS_RES];
   const quad = (x0: number, y0: number, x1: number, y1: number) => { const q = [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)]; c.beginPath(); q.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); };
   const r = seeded(seed * 7 + 11);
-  const segBox = (s: { a: Pt; b: Pt; half: number }, grow = 0): [number, number, number, number] => [Math.min(s.a[0], s.b[0]) - s.half - grow, Math.min(s.a[1], s.b[1]) - s.half - grow, Math.max(s.a[0], s.b[0]) + s.half + grow, Math.max(s.a[1], s.b[1]) + s.half + grow];
+  const segBox = (s: { a: Pt; b: Pt; half: number; kind?:string }, grow = 0): [number, number, number, number] => [Math.min(s.a[0], s.b[0]) - s.half - grow, s.kind==='link'?s.a[1]+.35:Math.min(s.a[1], s.b[1]) - s.half - grow, Math.max(s.a[0], s.b[0]) + s.half + grow, Math.max(s.a[1], s.b[1]) + s.half + grow];
   // 1) campus pads: compacted earth, feathered edge (blurred), role tint
   const tint: Record<string, string> = { water: '#b9ab8e', housing: '#b3a68c', power: '#aea692', services: '#c9b995', commerce: '#b8ad98', park: '#b0a47f' };
   c.save(); c.filter = `blur(${Math.round(6 * ACCESS_RES * 2)}px)`;

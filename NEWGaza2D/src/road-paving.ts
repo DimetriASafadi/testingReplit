@@ -12,6 +12,12 @@ export const ROAD_HALF = .30;
 export const FILLET_R = .2;
 export const CAP_LEN = .16;
 export const DASH_PERIOD = .55, DASH_LEN = .24, DASH_CLEAR = .18;
+/** Visual ground only: terminate at the perimeter road, not the square map extent.
+ * Each end includes exactly the crossing's half-width, keeping corners complete. */
+export function groundRoadBounds(fixed:number,vertical:boolean,half:number,roadX:readonly number[],roadY:readonly number[]):[number,number,number,number] {
+  const cross=vertical?roadY:roadX,lo=Math.min(...cross)-half,hi=Math.max(...cross)+half;
+  return vertical?[fixed-half,lo,fixed+half,hi]:[lo,fixed-half,hi,fixed+half];
+}
 export type EndKind = 'node' | 'open' | 'joint';
 export interface PavedRun { axis: 'x' | 'y'; fixed: number; s0: number; s1: number; start: EndKind; end: EndKind;
   /** painted asphalt extent along the axis (excluding taper caps) */

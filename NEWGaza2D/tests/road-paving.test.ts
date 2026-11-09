@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { edgeIntervals, FILLET_R, pavingPlan, nodeOutlines, runOutline, ROAD_HALF, DASH_CLEAR } from '../src/road-paving';
+import { edgeIntervals, FILLET_R, pavingPlan, nodeOutlines, runOutline, ROAD_HALF, DASH_CLEAR, groundRoadBounds } from '../src/road-paving';
+import { cityLayout } from '../src/city-layout';
+import { DISTRICTS } from '../src/catalog';
 import type { RoadSegment } from '../src/roads';
 // grid: x-lines at 0,4 ; y-lines at 0,4 ; each street cut in two 2-long segments
 const X=[0,4],Y=[0,4];
@@ -8,6 +10,20 @@ const segs:RoadSegment[]=[];
 for(const f of X)for(const [p,q] of [[0,2],[2,4]])segs.push({id:`x-${f}-${p}`,a:[f,p],b:[f,q]});
 for(const f of Y)for(const [p,q] of [[0,2],[2,4]])segs.push({id:`y-${f}-${p}`,a:[p,f],b:[q,f]});
 const plan=(ids:string[])=>pavingPlan(X,Y,segs,new Set(ids));
+test('ground road strips end flush with each perimeter, fully filling rectangular-grid corners without stubs',()=>{
+  for(const def of DISTRICTS){
+    const l=cityLayout(def.id);
+    for(const half of [.27,.34,.42]){
+      const bounds=[Math.min(...l.roadX)-half,Math.min(...l.roadY)-half,Math.max(...l.roadX)+half,Math.max(...l.roadY)+half];
+      for(const vertical of [true,false])for(const fixed of vertical?l.roadX:l.roadY){
+        const b=groundRoadBounds(fixed,vertical,half,l.roadX,l.roadY);
+        assert.ok(b[0]>=bounds[0]&&b[1]>=bounds[1]&&b[2]<=bounds[2]&&b[3]<=bounds[3]);
+        assert.equal(b[vertical?1:0],bounds[vertical?1:0]);
+        assert.equal(b[vertical?3:2],bounds[vertical?3:2]);
+      }
+    }
+  }
+});
 test('adjacent paved segments merge into one seamless run', () => {
   const p=plan(['x-0-0','x-0-2']);
   assert.equal(p.runs.length,1);assert.equal(p.runs[0].s0,0);assert.equal(p.runs[0].s1,4);

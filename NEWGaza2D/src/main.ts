@@ -208,9 +208,9 @@ function renderCity() {
     <div class="place"><h1>${esc(def.name)}</h1>${districtProgressHtml(districtProgress(d), def.name)}</div>
     <div class="wallet"><button class="pill" data-a="dlg" data-id="coins" data-k="h-coins" aria-label="الرصيد: ${fmt(st.coins)}، فتح متجر المال">${resourceIcon('coins')}<b class="num">${fmt(st.coins)}</b></button>
       <button class="pill gem-wallet" data-a="dlg" data-id="gems" data-k="h-gems" aria-label="الجواهر: ${fmt(st.gems)}، فتح متجر الجواهر">${gemIcon}<b class="num">${fmt(st.gems)}</b></button>
-      <span class="pill m">${resourceIcon('concrete')}إسمنت <b class="num">${fmt(inv.concrete)}</b></span>
-      <span class="pill m">${resourceIcon('iron')}حديد <b class="num">${fmt(inv.iron)}</b></span>
-      <span class="pill m">${resourceIcon('wood')}خشب <b class="num">${fmt(inv.wood)}</b></span></div>
+      <span class="pill m" aria-label="إسمنت: ${fmt(inv.concrete)}" title="إسمنت">${resourceIcon('concrete')}<span class="resource-label">إسمنت</span><b class="num">${fmt(inv.concrete)}</b></span>
+      <span class="pill m" aria-label="حديد: ${fmt(inv.iron)}" title="حديد">${resourceIcon('iron')}<span class="resource-label">حديد</span><b class="num">${fmt(inv.iron)}</b></span>
+      <span class="pill m" aria-label="خشب: ${fmt(inv.wood)}" title="خشب">${resourceIcon('wood')}<span class="resource-label">خشب</span><b class="num">${fmt(inv.wood)}</b></span></div>
   </header>
   <div class="cn-hud">${needsHudHtml(d,import.meta.env.BASE_URL,needsCollapsed)}</div>
   ${wheelButton(st, now)}

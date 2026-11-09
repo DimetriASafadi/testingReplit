@@ -15,6 +15,12 @@ For a real-game cold-open/reload check, neither the HUD's presence nor an initia
 
 **How to apply:** Require a positive engine-scene ready signal, nonempty rendered textures, and the absence of an active loading/error state after each navigation. Reset this check on every reload; do not reuse the previous document's readiness.
 
+Do not require development inspection globals or a persistent completed boot element when checking the bundled preview.
+
+**Why:** The bundled preview intentionally omits development-only scene inspection and can remove the boot element after startup. Legacy browser probes waiting on either timed out even while a populated city was visibly playable.
+
+**How to apply:** Select readiness evidence appropriate to the served build. For bundled previews, combine an initialized game canvas, completed/hidden city loading status, restored fixture counts and a visible rendered-city capture; do not mistake absent debug hooks for an application failure.
+
 Synthetic browser saves must survive the app's unload persistence.
 
 **Why:** Writing only localStorage before reload can be silently undone by pagehide saving the old live state, producing a false dense-city test on an almost empty map.

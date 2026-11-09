@@ -89,8 +89,11 @@ export function siteLayout(max: number, roadX: readonly number[] = [max / 2], ro
   const slots: SiteSlot[] = []; let x = linkX - LINK_CLEAR - left;
   ROW.forEach((id, i) => { if (i === 3) x = linkX + LINK_CLEAR; slots.push({ id, lx: x + sz[i] / 2, ly: B - sz[i] / 2, size: sz[i] }); x += sz[i] + GAP; });
   const pk = parkSlot(max, roadY);
+  // Join actual perimeter-road centres, including rectangular district layouts.
+  // The former max+.4 endpoints left a gap once the decorative stubs were removed.
+  pk.roadEnd[0]=Math.max(...roadX);
   slots.push(pk.slot);
-  const roadEnd: [number, number] = [linkX, max + .4];
+  const roadEnd: [number, number] = [linkX, roadY?.length ? Math.max(...roadY) : max + .4];
   const x0 = slots[0].lx - .3, x1 = slots[4].lx + .3;
   const segs: AccessSeg[] = [
     { kind: 'link', to: 'road', a: roadEnd, b: [linkX, spineLy], half: SPINE_HALF },

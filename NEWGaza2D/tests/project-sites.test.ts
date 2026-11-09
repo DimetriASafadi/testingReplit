@@ -84,7 +84,7 @@ const ids = () => [...DISTRICTS.map(d => d.id), 'rashid'];
 
 test('access network: link starts at an exact city avenue end, spine + drives form one connected graph', () => {
   for (const id of ids()) { const L = cityLayout(id), l = siteLayout(L.extent, L.roadX, L.roadY); curRoadY = L.roadY;
-    assert.ok(L.roadX.includes(l.roadEnd[0]) && l.roadEnd[1] === L.extent + .4, id + ' link meets the real avenue end');
+    assert.ok(L.roadX.includes(l.roadEnd[0]) && l.roadEnd[1] === Math.max(...L.roadY), id + ' link meets the real avenue centre');
     const link = l.segs.find(s => s.kind === 'link')!, spine = l.segs.find(s => s.kind === 'spine')!;
     assert.deepEqual(link.a, l.roadEnd); assert.equal(link.b[1], spine.a[1]); assert.ok(link.b[0] >= spine.a[0] && link.b[0] <= spine.b[0]);
     for (const s of l.slots.filter(s => s.id !== 'park')) { const d = l.segs.find(g => g.kind === 'drive' && g.to === s.id)!;
@@ -94,7 +94,7 @@ test('access network: link starts at an exact city avenue end, spine + drives fo
       for (const o of l.slots) if (o.id !== s.id) assert.ok(!segHitsSlot(d, o, .1), id + ' ' + s.id + ' drive crosses ' + o.id); }
     for (const g of l.segs.filter(g => g.kind !== 'drive')) for (const o of l.slots.filter(o => o.id !== g.to)) assert.ok(!segHitsSlot(g, o, .05), id + ' ' + g.kind + ' crosses ' + o.id);
     for (const g of l.segs) { assert.ok(Math.min(g.a[0], g.b[0]) - g.half > 0, id + ' off the coast');
-      if (g.kind === 'branch') assert.ok(Math.min(g.a[0], g.b[0]) >= L.extent + .4 - 1e-9, id + ' park branch never inside the grid');
+      if (g.kind === 'branch') assert.ok(Math.min(g.a[0], g.b[0]) >= Math.max(...L.roadX) - 1e-9, id + ' park branch meets the perimeter');
       else assert.ok(Math.max(g.a[1], g.b[1]) >= L.extent + .4 - 1e-9, id + ' never inside the grid'); }
     for (const coastal of [false, true]) for (let i = 0; i < 28; i++) { const [tx, ty] = tentSpot(i, L.extent, 28, coastal);
       for (const g of l.segs) assert.ok(!segHitsSlot(g, { id: 't', lx: tx, ly: ty, size: 1 }), id + ' tent ' + i); }
@@ -170,16 +170,16 @@ test('park: east outskirt, screen right of the city and every other project; slo
 test('park branch: exact nearest roadY end -> exact west gate, straight, connected, no crossings', () => {
   for (const id of ids()) { const L = cityLayout(id), max = L.extent, l = siteLayout(max, L.roadX, L.roadY), p = l.slots.find(s => s.id === 'park')!; curRoadY = L.roadY;
     const br = l.segs.filter(g => g.kind === 'branch'); assert.equal(br.length, 1); const b = br[0];
-    assert.ok(L.roadY.includes(l.parkRoadEnd[1]) && l.parkRoadEnd[0] === max + .4, id + ' real roadY end');
+    assert.ok(L.roadY.includes(l.parkRoadEnd[1]) && l.parkRoadEnd[0] === Math.max(...L.roadX), id + ' real roadY end');
     const inner = L.roadY.filter(y => y > 3 && y < max - 3);
     assert.ok(inner.every(y => Math.abs(y - max / 2) >= Math.abs(l.parkRoadEnd[1] - max / 2)), id + ' nearest mid avenue');
     assert.deepEqual(b.a, l.parkRoadEnd); assert.deepEqual(b.b, l.parkGate);
     assert.equal(b.a[1], b.b[1], 'axis aligned');
     assert.ok(Math.abs(l.parkGate[0] - (p.lx - p.size / 2)) < 1e-9 && Math.abs(l.parkGate[1] - p.ly) < p.size / 2 - .5, id + ' exact west gate');
-    assert.ok(b.b[0] - b.a[0] < 1.5, id + ' short');
+    assert.ok(Math.abs((b.b[0]-b.a[0])-(max+.4+1.2-Math.max(...L.roadX)))<1e-9, id + ' direct connection without moving park');
     for (const o of l.slots) if (o.id !== 'park') { assert.ok(!segHitsSlot(b, o, .5), id + ' crosses ' + o.id); assert.ok(!segHitsSlot({ ...b, a: [p.lx, p.ly], b: [p.lx, p.ly], half: p.size / 2 }, o, .5), id + ' park overlaps ' + o.id); }
     // never inside the buildable grid, footprint never intrudes the grid
-    assert.ok(p.lx - p.size / 2 > max + .4 + 1 && b.a[0] >= max + .4 - 1e-9);
+    assert.ok(p.lx - p.size / 2 > max + .4 + 1 && b.a[0] === Math.max(...L.roadX));
     // tents (both regimes) clear of park footprint + branch; flag + its access clear
     for (const c of [false, true]) for (let i = 0; i < 28; i++) { const [tx, ty] = tentSpot(i, max, 28, c); const t = { id: 't', lx: tx, ly: ty, size: 1 };
       assert.ok(!segHitsSlot(b, t) && !(Math.abs(tx - p.lx) < p.size / 2 + .5 && Math.abs(ty - p.ly) < p.size / 2 + .5), id + ' tent ' + i);

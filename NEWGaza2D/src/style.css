@@ -380,8 +380,11 @@ dialog[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
 .cat-item,.build-detail,.bd-top{overflow-wrap:anywhere}
 /* Wallet: five resources in one compact row, explicit grid, wallet only. */
 @media (max-width:800px){
-  .wallet{display:grid!important;grid-template-columns:repeat(5,minmax(0,auto));flex-wrap:nowrap!important;gap:4px;justify-content:end}
-  .wallet>*{min-width:0;white-space:nowrap}
+  .hud-top .wallet{display:grid!important;grid-template-columns:minmax(0,1.35fr) repeat(4,minmax(0,1fr));flex-wrap:nowrap!important;gap:4px;justify-content:end;min-width:0;max-width:100%}
+  .wallet>*{min-width:0;white-space:nowrap;justify-content:center;padding-inline:4px;gap:3px}
+  .wallet .resource-label{display:none}
+  .wallet .num{min-width:0;font-size:clamp(9px,2.6vw,12px);letter-spacing:-.25px}
+  .wallet .resource-icon,.wallet .gem-icon{width:clamp(18px,5vw,24px);height:clamp(18px,5vw,24px)}
 }
 /* Portrait phones: dock is a horizontal strip; captions stay on one line so its
  * measured height (and the sheet above it) stays stable in English. */
@@ -399,9 +402,4 @@ dialog[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
   .sheet-head{padding:8px 12px}
   .sheet-head h2{margin:0;line-height:1.2}
   .sheet-head p{margin:3px 0 0;font-size:.78rem;line-height:1.25}
-}
-@media(max-width:400px),(max-width:760px) and (orientation:landscape){
-  /* The material icons identify the resource; keep full numeric balances visible. */
-  .wallet .pill.m{font-size:0;gap:3px}
-  .wallet .pill.m .num{font-size:.72rem}
 }

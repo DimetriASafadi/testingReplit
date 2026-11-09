@@ -30,6 +30,7 @@ import { bootError, bootMessage, bootProgress } from '../boot-screen';
 import { installGroundTiles } from '../ground-tiles';
 import { RoadAnimation } from '../road-animation';
 import { roadAt } from '../roads';
+import { groundRoadBounds } from '../road-paving';
 import { preloadExpansionArt, PROJECT_ART, projectArtScale } from '../expansion-art';
 import { DistrictLife, preloadLifeArt } from '../district-life';
 import { DEVICE_RENDER_PROFILE, PIXEL_DENSITY as DENSITY } from '../render-quality';
@@ -310,7 +311,7 @@ export class CityScene extends Phaser.Scene {
     const max = this.maxL; const f = this.frame; const cv = makeCanvas(f.w, f.h); const P = new Painter(cv, f, this.imgs());
     const r = this.seedRnd(7 + (this.district?.length ?? 0) * 13);
     const layout = cityLayout(this.district!);
-    const strip = (c: number, v: boolean, w: number, s0 = -0.4, s1 = max + 0.4) => v ? rect(c - w, s0, c + w, s1) : rect(s0, c - w, s1, c + w);
+    const strip = (c: number, v: boolean, w: number) => rect(...groundRoadBounds(c,v,w,layout.roadX,layout.roadY));
     const each = (fn: (c: number, v: boolean) => void) => { layout.roadX.forEach(c => fn(c, true)); layout.roadY.forEach(c => fn(c, false)); };
     const at = (c: number, v: boolean, s: number, o: number): [number, number] => v ? [c + o, s] : [s, c + o];
     if (stage === 0) {
@@ -319,6 +320,9 @@ export class CityScene extends Phaser.Scene {
         P.fillMany(lines.map(([c, v]) => strip(c, v, 0.42)), 'sand', 8, 0.18);
         P.fillMany(lines.map(([c, v]) => strip(c, v, 0.34)), 'sand', 8, 0.3);
         P.fillMany(lines.map(([c, v]) => strip(c, v, 0.27)), 'asphalt', 7, 0.96); }
+      P.ctx.save();
+      P.path(rect(Math.min(...layout.roadX)-.27,Math.min(...layout.roadY)-.27,Math.max(...layout.roadX)+.27,Math.max(...layout.roadY)+.27));
+      P.ctx.clip();
       const nearCross = (v: boolean, s: number) => (v ? layout.roadY : layout.roadX).some(k => Math.abs(k - s) < .4);
       each((c, v) => { for (let s = .12; s < max; s += .42) {
         if (r() > .3 && !nearCross(v, s) && !nearCross(v, s + .26)) for (const edge of [-.29, .29])
@@ -327,6 +331,7 @@ export class CityScene extends Phaser.Scene {
       each((c, v) => { for (let s = 0; s < max; s += 0.5) { const t = r(); const [x, y] = at(c, v, s + r() * 0.4, (r() - 0.5) * 0.4);
         if (t < 0.28) P.fill(blob(x, y, 0.13 + r() * 0.12, 0.1 + r() * 0.1, r, 7), 'earth', 3, 0.92, 0, 0, 'rgba(30,22,14,.35)');
         else if (t < 0.55) P.fill(blob(x, y, 0.16 + r() * 0.2, 0.08 + r() * 0.1, r, 7), 'gravel', 2.2, 0.9, r() * 3, r() * 3); } });
+      P.ctx.restore();
     } else if (stage === 1) {
       each((c, v) => { P.fill(strip(c, v, 0.35), 'earth', 6, 1, 0, 0, 'rgba(90,60,30,.18)'); for (let i = -2; i <= 2; i++) { const a = at(c, v, 0, i * 0.11), b = at(c, v, max, i * 0.11); P.stroke(a, b, 'rgba(60,40,20,.3)', 2); } });
     } else if (stage === 2) {
