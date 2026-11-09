@@ -122,7 +122,8 @@ test('completed neighborhoods reward automatically once and claiming only unlock
 test('test work is 30 seconds for every difficulty; production configuration retains final settings',()=>{
   const d=newGame().districts[0];
   for(const difficulty of ['easy','medium','hard']as const){d.difficulty=difficulty;assert.equal(actualWorkDuration(d,STREET_WORK_MS),30000);}
-  assert.equal(buildingIncomePeriod(),30000);
+  assert.equal(buildingIncomePeriod(),600000);
+  assert.equal(buildingIncomePeriod('wheat'),900000);
   assert.equal(projects().find(p=>p.id==='water')!.duration,18000);
   assert.equal(projects().find(p=>p.id==='power')!.duration,18000);
   assert.equal(projects().find(p=>p.id==='flag')!.duration,14400);
@@ -161,14 +162,17 @@ test('old clearing and paving timelines retain the current stage and uncompresse
     assert.deepEqual(new GameStore(storage,now).state,loaded.state);
   }
 });
-test('income waits for collection, is a single payout after ten production minutes, and never comes from housing',()=>{
+test('building income waits for collection: ten minutes for commercial buildings and fifteen for farms',()=>{
   setTestTimers(false);const {store,d}=fixture(),p=d.plots[4],now=store.state.lastSeen;
   Object.assign(p,{status:'built',buildingId:'wheat',incomeAt:now});
-  assert.equal(buildingIncomeDetails(p,now+599999).amount,0);
-  assert.equal(buildingIncomeDetails(p,now+600000*20).amount,building('wheat').income);
-  store.tick(now+600000*20);const coins=store.state.coins;
+  assert.equal(buildingIncomeDetails(p,now+899999).amount,0);
+  assert.equal(buildingIncomeDetails(p,now+900000*20).amount,building('wheat').income);
+  store.tick(now+900000*20);const coins=store.state.coins;
   store.dispatch({type:'collectBuilding',plotId:4});
   assert.equal(store.state.coins-coins,building('wheat').income);
   assert.equal(buildingIncomeDetails(p,store.state.lastSeen).amount,0);
   p.buildingId='small_house';assert.equal(buildingIncomeDetails(p,store.state.lastSeen+600000*30).amount,0);
+  p.buildingId='food_shop';
+  assert.equal(buildingIncomeDetails(p,store.state.lastSeen+599999).amount,0);
+  assert.equal(buildingIncomeDetails(p,store.state.lastSeen+600000).amount,Math.floor(building('food_shop').income*.8));
 });

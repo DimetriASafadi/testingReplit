@@ -565,7 +565,7 @@ export class CityScene extends Phaser.Scene {
       if (t === 'c') v.bar = this.add.graphics().setDepth(6e5);
     }
     // ready-to-collect badge
-    const ready = p.status === 'built' && building(p.buildingId).income > 0 && now >= p.incomeAt + buildingIncomePeriod();
+      const ready = p.status === 'built' && building(p.buildingId).income > 0 && now >= p.incomeAt + buildingIncomePeriod(p.buildingId);
     if (ready && !v.coin) {
       const coin = this.tex('income-badge', 32, 44, x => {
         x.fillStyle = 'rgba(43,35,32,.25)'; x.beginPath(); x.ellipse(16, 39, 13, 4, 0, 0, Math.PI * 2); x.fill();

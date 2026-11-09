@@ -15,13 +15,13 @@ Equipment purchases are now requested to be global across neighborhoods, rather 
 
 **How to apply:** Preserve all existing equipment and upgrades. Busy machines must remain reserved globally until their current trip ends; a district switch must not duplicate equipment or interrupt its return.
 
-Final gameplay durations must be stored separately from temporary testing overrides. The latest requested final durations are five hours each for water and electricity, four hours for the flagpole, and ten minutes per single collectible building-income payout.
+Final gameplay durations must be stored separately from temporary testing overrides. The requested water/electricity duration is five hours, and the flagpole duration is four hours; keep these final values separate while their work timers remain in the 30-second test profile. Building income is now active at ten-minute intervals, except productive agricultural plots at fifteen minutes.
 
-**Why:** The user explicitly asks to retain final settings for later activation, while testing all gameplay countdowns at 30 seconds now.
+**Why:** The user first asked to defer final work durations while testing at 30 seconds, then explicitly set the building-income intervals to ten minutes and fifteen minutes for farms.
 
-**How to apply:** Do not overwrite production durations with test values or activate production timings until requested. Income never accumulates multiple payouts and restarts only on collection. Preserve completed progress and keep migration from restarting timers on each launch.
+**How to apply:** Keep non-income work countdowns on the test profile until the user requests their final activation. Income timing is independent of that profile, never accumulates multiple payouts, and restarts only on collection. Migrate existing cycle progress once and preserve already-earned payouts.
 
-As confirmed on 2026-11-03, easy pays 100% of the listed building income, medium 80%, and hard 60%. Production work durations are ×1, ×1.2 and ×1.4 respectively. Difficulty affects only income and work duration, never the community-need targets. The 30-second testing override remains active until the user requests final timings.
+As confirmed on 2026-11-03, easy pays 100% of the listed building income, medium 80%, and hard 60%. Production work durations are ×1, ×1.2 and ×1.4 respectively. Difficulty affects only income and work duration, never the community-need targets. The 30-second testing override remains active for construction, projects, roads and machinery until final timings are requested.
 
 **Why:** The user explicitly selected full income for easy and requested 20%/40% harder income/time relative to easy.
 

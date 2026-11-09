@@ -9,7 +9,7 @@ import { CONVOY_SPEED } from './fleet-motion';
 import { isOrientation, nextOrientation } from './orientation';
 import { MIN_CAMERA_ZOOM } from './camera-overview';
 import { buildingAccruedIncome, buildingSaleValue } from './building-disposal';
-import { activityDuration, applyTimingProfile, incomeIntervalLabel, timingProfile } from './game-timing';
+import { activityDuration, applyTimingProfile, incomeIntervalLabel, migrateBuildingIncomeTiming, timingProfile } from './game-timing';
 import { districtIncome } from './district-income';
 import { buildingIncomeDetails } from './building-income';
 import { PROJECT_GEMS, DISTRICT_GEMS, HALF_TIME_GEMS } from './gems';
@@ -32,7 +32,7 @@ export const factoryRotationBlocked = (state: GameState, plotId: number) =>
 export function newGame(now = Date.now()): GameState {
   const homes = BUILDINGS.filter(b => b.category === 'housing');
   return {
-    version: 1, campaignVersion:1, reconstructionVersion:1, expansionVersion:1, flagBuildingVersion:1, pavers:[], exchanges:[], timerProfile: timingProfile(), coins: STARTING_COINS, gems: 0, inventory: { concrete: 0, iron: 0, wood: 0, other: 0, value: 0 },
+    version: 1, campaignVersion:1, reconstructionVersion:1, expansionVersion:1, flagBuildingVersion:1, incomeTimerVersion:1, pavers:[], exchanges:[], timerProfile: timingProfile(), coins: STARTING_COINS, gems: 0, inventory: { concrete: 0, iron: 0, wood: 0, other: 0, value: 0 },
     units: [], jobs: [], currentDistrict: null, campaignStart: null, lastSeen: now, sequence: 0,
     districts: DISTRICTS.map((d, index) => ({
       id: d.id, unlocked: index === 0, claimed: false, camera: null,
@@ -130,7 +130,7 @@ export class GameStore implements GameAPI {
       try { const parsed: unknown = JSON.parse(raw); validateSave(parsed); expandDistrictSave(parsed); expandCitySave(parsed); validateSave(parsed); this.state = parsed }
       catch { throw new Error('تعذر التحقق من ملف الحفظ. لم نحذفه أو نستبدله؛ نزّل نسخة منه قبل اختيار بداية جديدة.') }
     } else this.state = newGame(now);
-    if(raw!==null && (this.state.campaignVersion!==1 || this.state.reconstructionVersion!==1 || this.state.flagBuildingVersion!==1 || this.state.timerProfile!==timingProfile())) {
+    if(raw!==null && (this.state.campaignVersion!==1 || this.state.reconstructionVersion!==1 || this.state.flagBuildingVersion!==1 || this.state.incomeTimerVersion!==1 || this.state.timerProfile!==timingProfile())) {
       try { this.storage.setItem(UPGRADE_BACKUP_KEY,raw); }
       catch { throw new Error('تعذر حفظ نسخة احتياطية قبل تحديث التقدم. لم نغيّر الحفظ الأصلي؛ تحقق من مساحة التخزين.'); }
     }
@@ -154,7 +154,9 @@ export class GameStore implements GameAPI {
       this.state.flagBuildingVersion = 1;
       if (refunded) this.migrationNotice = 'أصبحت السارية مبنى من الخدمات العامة. أُعيدت تكلفة مشروع السارية الجاري إلى رصيدك.';
     }
-    applyTimingProfile(this.state, Math.max(now,this.state.lastSeen));
+    const migrationNow = Math.max(now,this.state.lastSeen);
+    migrateBuildingIncomeTiming(this.state, migrationNow);
+    applyTimingProfile(this.state, migrationNow);
     if(this.state.campaignVersion!==1) {
       // Archived districts remain in the save for their jobs, equipment and
       // paid construction; only the active chapter order changes.
@@ -499,7 +501,7 @@ export class GameStore implements GameAPI {
           const p = this.plot(action.plotId), def = building(p.buildingId);
           ensure(p.status === 'built' && def.income > 0, 'المبنى لا ينتج دخلًا حاليًا');
           const income = buildingIncomeDetails(p, now);
-          ensure(income.periods > 0, `يجهز الدخل بعد ${incomeIntervalLabel()}`);
+          ensure(income.periods > 0, `يجهز الدخل بعد ${incomeIntervalLabel(def.id)}`);
           this.state.coins += income.amount; p.incomeAt = now; p.incomeFactor=difficultyOf(this.district()).income; break;
         }
         case 'collectAllIncome': {

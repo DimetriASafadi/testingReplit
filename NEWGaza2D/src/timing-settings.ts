@@ -4,6 +4,7 @@ export const FINAL_TIMING = {
   powerSeconds: 5 * 3600,
   flagSeconds: 4 * 3600,
   incomeMs: 10 * 60_000,
+  farmIncomeMs: 15 * 60_000,
   wheelMs: 2 * 60 * 60_000,
   adBatchMs: 5 * 60 * 60_000,
 } as const;

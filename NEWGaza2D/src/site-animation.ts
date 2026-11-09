@@ -268,7 +268,7 @@ export class SiteAnimation {
   private farm(p: Plot, v: PV, now: number) {
     const def = building(p.buildingId); const bld = p.status === 'building';
     const f = bld ? clamp01((now - p.startedAt) / Math.max(1, p.endsAt - p.startedAt)) : 1;
-    const period = buildingIncomePeriod();
+    const period = buildingIncomePeriod(p.buildingId);
     const ripe = bld ? 0 : clamp01(1 - (p.incomeAt + period - now) / period);
     const ready = !bld && now >= p.incomeAt + period;
     const lat = farmLattice(def.id); const spots = lat.spots; const K = this.artK(p);

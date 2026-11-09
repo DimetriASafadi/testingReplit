@@ -20,8 +20,9 @@ function setup() {
   store.dispatch({type:'difficulty',difficulty:'easy'});
   return { store, storage };
 }
-test('construction, projects and income all use the 30-second testing profile', () => {
-  assert.equal(buildingIncomePeriod(), 30000);
+test('construction and projects keep 30-second testing while income uses its requested intervals', () => {
+  assert.equal(buildingIncomePeriod(), 600000);
+  assert.equal(buildingIncomePeriod('wheat'), 900000);
   for (const b of BUILDINGS) {
     const { store } = setup(), p = store.state.districts[0].plots[0];
     store.dispatch({ type: 'place', plotId: p.id, buildingId: b.id, orientation: 0 });
@@ -29,8 +30,9 @@ test('construction, projects and income all use the 30-second testing profile', 
     store.tick(p.endsAt - 1); assert.equal(p.status, 'building');
     store.tick(p.endsAt); assert.equal(p.status, 'built');
     if (b.income) {
-      assert.throws(() => store.dispatch({ type: 'collectBuilding', plotId: p.id }), /30 ثانية/);
-      store.tick(p.incomeAt + 30000);
+      const period = buildingIncomePeriod(b.id);
+      assert.throws(() => store.dispatch({ type: 'collectBuilding', plotId: p.id }), new RegExp(b.category === 'farm' ? '15 دقيقة' : '10 دقائق'));
+      store.tick(p.incomeAt + period);
       const coins = store.state.coins;
       store.dispatch({ type: 'collectBuilding', plotId: p.id });
       assert.equal(store.state.coins - coins, b.income);

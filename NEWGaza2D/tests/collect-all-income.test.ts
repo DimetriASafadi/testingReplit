@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { projectIncome } from '../src/economy';
-import { GameStore } from '../src/engine';
+import { GameStore, newGame, SAVE_KEY, UPGRADE_BACKUP_KEY } from '../src/engine';
 import { BUILDINGS, building, projects } from '../src/catalog';
 import { buildingIncomePeriod, activityDuration, setMinuteTestTimers } from '../src/game-timing';
 import { districtIncome } from '../src/district-income';
@@ -31,6 +31,34 @@ class Storage {
   getItem() { return this.value; }
   setItem(_key: string, value: string) { this.value = value; }
 }
+test('legacy 30-second income progress is migrated once to 10-minute buildings and 15-minute farms', () => {
+  setMinuteTestTimers(true);
+  const now = Date.now() + 1_000_000;
+  const previous = newGame(now);
+  previous.timerProfile = 'test-30s';
+  delete previous.incomeTimerVersion;
+  const district = previous.districts[0];
+  district.difficulty = 'easy';
+  Object.assign(district.plots[0], { status: 'built', buildingId: 'food_shop', incomeAt: now - 15_000 });
+  Object.assign(district.plots[1], { status: 'built', buildingId: 'wheat', incomeAt: now - 40_000 });
+  const original = JSON.stringify(previous);
+  class MigrationStorage {
+    values = new Map<string, string>();
+    getItem(key: string) { return this.values.get(key) ?? null; }
+    setItem(key: string, value: string) { this.values.set(key, value); }
+  }
+  const storage = new MigrationStorage();
+  storage.setItem(SAVE_KEY, original);
+  const migrated = new GameStore(storage, now);
+  const plots = migrated.state.districts[0].plots;
+  assert.equal(storage.getItem(UPGRADE_BACKUP_KEY), original);
+  assert.equal(plots[0].incomeAt, now - 300_000, 'commercial income keeps its relative cycle progress');
+  assert.equal(plots[1].incomeAt, now - 900_000, 'a payout already earned under the old timer remains ready');
+  assert.equal(buildingIncomeDetails(plots[0], now).amount, 0);
+  assert.equal(buildingIncomeDetails(plots[1], now).amount, building('wheat').income);
+  assert.equal(migrated.state.incomeTimerVersion, 1);
+  validateSave(migrated.state);
+});
 for(const testMode of [true,false]){
   test(`desalination income survives reload, waits for collection, and never accumulates cycles (${testMode?'test':'final'} timers)`,()=>{
     setMinuteTestTimers(testMode);
