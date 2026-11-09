@@ -59,6 +59,9 @@ function ensure(condition: unknown, message: string): asserts condition { if (!c
 /** Entry is provisional until the first district's difficulty is confirmed. */
 export const canEnterDistrict = (state: GameState, id: string) =>
   DISTRICTS.some(d=>d.id===id) && !!state.districts.find(d=>d.id===id && (d.unlocked || state.campaignStart===null));
+/** Canonical campaign order, excluding the district about to be handed over. */
+export const nextUnfinishedDistrict = (state: GameState, completingId: string) =>
+  DISTRICTS.find(def=>def.id!==completingId && state.districts.some(d=>d.id===def.id && !d.claimed)) ?? null;
 export function jobPhase(job: Job, now = Date.now()): 'travel' | 'work' | 'return' {
   return now < job.arrival ? 'travel' : now < job.workEnd ? 'work' : 'return';
 }
@@ -518,7 +521,8 @@ export class GameStore implements GameAPI {
             this.state.coins+=DISTRICTS.find(def=>def.id===d.id)!.reward;this.state.gems+=DISTRICT_GEMS;d.completionRewarded=true;
           }
           d.claimed = true;
-          const next=DISTRICTS.map(def=>this.state.districts.find(x=>x.id===def.id)!).find(x=>!x.claimed);
+          const nextDef=nextUnfinishedDistrict(this.state,d.id);
+          const next=nextDef && this.state.districts.find(x=>x.id===nextDef.id);
           if (next) {next.unlocked=true;this.state.currentDistrict=next.id;}
           else this.state.currentDistrict=null;
           break;

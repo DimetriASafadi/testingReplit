@@ -8,7 +8,7 @@ import './world-map.css';
 import './typography.css';
 import { activityDuration, buildingIncomePeriod, incomeIntervalLabel, MINUTE_TEST_TIMERS } from './game-timing';
 import { BUILDINGS, DISTRICTS, EQUIPMENT, building, projects } from './catalog';
-import { GameStore, SAVE_KEY, districtProgress, districtComplete, jobPhase, factoryRotationBlocked, canEnterDistrict } from './engine';
+import { GameStore, SAVE_KEY, districtProgress, districtComplete, jobPhase, factoryRotationBlocked, canEnterDistrict, nextUnfinishedDistrict } from './engine';
 import { difficultyOf, projectIncome, workDuration } from './economy';
 import { COIN_PACKS, WHEEL_PRIZES } from './rewards';
 import { roadsFor } from './roads';
@@ -411,7 +411,7 @@ function dialogHtml(st: GameState, now: number): [string, string] {
     const roads = roadsFor(d.id).length, paved = d.pavedRoads?.length ?? 0;
     const jobs = st.jobs.filter(j => j.districtId === d.id).length + (d.roadWorks ?? []).filter(w => w.returnEnd > now).length;
     const complete = districtComplete(d), ok = complete && !jobs && !d.claimed; const def = DISTRICTS.find(x => x.id === d.id)!;
-    const idx = DISTRICTS.indexOf(def), last = idx === DISTRICTS.length - 1;
+    const next = nextUnfinishedDistrict(st,d.id), last = !next;
     const pct = districtProgress(d), shown = complete ? pct : Math.min(99, pct);
     return ['استلام الحي', `<div class="big-num num">${fmt(shown)}٪</div><div class="meter"><i style="transform:scaleX(${shown / 100})"></i></div>
       <p class="note">الصعوبة: ${difficultyOf(d).name}</p>
@@ -424,7 +424,7 @@ function dialogHtml(st: GameState, now: number): [string, string] {
       ${secondarySummaryHtml(d,false)}
       <p class="note">إكمال عدادات الإسكان والعمل والخدمات والغذاء والترفيه شرط لاستلام الحي، مع إنهاء الإعمار والمشاريع والطرق.</p>
       <button class="btn" data-a="restart-open" data-k="restart-open">إعادة بدء الحي واختيار الصعوبة</button>
-      <p class="note">${last ? 'هذا الحي الختامي: يعرض الاستلام خاتمة الرحلة.' : `بعد الاستلام تنتقل مباشرة إلى حي ${esc(DISTRICTS[idx + 1].name)}.`}</p>
+      <p class="note">${last ? 'هذا الحي الختامي: يعرض الاستلام خاتمة الرحلة.' : `بعد الاستلام تنتقل مباشرة إلى حي ${esc(next!.name)}.`}</p>
       <button class="btn gold" data-a="claim" data-k="claim" ${ok ? '' : 'disabled'}>${d.claimed ? 'تم الاستلام' : last ? 'استلام الحي الختامي' : 'استلام الحي والانتقال للتالي'}</button>`];
   }
   if (ui.dialog === 'save') {
@@ -595,11 +595,11 @@ document.addEventListener('click', e => {
     case 'proj': act({ type: 'project', projectId: id }, 'بدأ المشروع'); break;
     case 'cproj': act({ type: 'collectProject', projectId: id }, 'تم الجمع'); break;
     case 'claim': {
-      const from = st.currentDistrict, last = DISTRICTS[DISTRICTS.length - 1].id === from;
+      const from = st.currentDistrict;
       if (act({ type: 'claim' })) {
         ui.dialog = null; ui.plot = null; scene?.select(null); resetScroll('body', 'cat', 'detail', 'dlg');
         const to = S().currentDistrict;
-        toast(last ? 'اكتمل إعمار أحياء غزة من الزيتون حتى الكرامة. شكرًا لصبرك.' : to && to !== from ? `تم الاستلام · مرحبًا في ${dName(to)}` : 'تم استلام الحي');
+        toast(!to ? 'اكتمل إعمار أحياء غزة من الزيتون حتى الكرامة. شكرًا لصبرك.' : to !== from ? `تم الاستلام · مرحبًا في ${dName(to)}` : 'تم استلام الحي');
       }
       break;
     }

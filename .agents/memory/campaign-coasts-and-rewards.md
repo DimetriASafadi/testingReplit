@@ -9,6 +9,12 @@ Requested campaign order: الزيتون، الشجاعية، التفاح، ا�
 
 **How to apply:** Migrate by district identity, preserve earned access and balances, and resolve active work in removed districts without losing or permanently reserving machines.
 
+The player may choose any first district. After handing it over, continue from the first unfinished district in the canonical order, skipping completed districts; the last entry in the list is not necessarily the last district played.
+
+**Why:** The user explicitly chose «نعود لأول حي غير منجز» and emphasized that completion and onward navigation must stay consistent when starting somewhere different.
+
+**How to apply:** Derive destination names, final-campaign messages and actual navigation from the same unfinished-district rule. Preserve the committed first choice across reloads.
+
 The playable campaign is in Gaza City only, not the entire Gaza Strip.
 
 **Why:** The user explicitly corrected the selection-map scope: «أنا ألعب فقط في مدينة غزة وليس كل قطاع غزة», and requested a closer view with no overlapping interface elements.

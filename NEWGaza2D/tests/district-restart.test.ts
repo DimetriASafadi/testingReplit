@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GameStore, SAVE_KEY, canEnterDistrict, districtComplete, districtProgress } from '../src/engine';
+import { GameStore, SAVE_KEY, canEnterDistrict, districtComplete, districtProgress, nextUnfinishedDistrict } from '../src/engine';
 import { DISTRICTS, building } from '../src/catalog';
 import { districtNeeds, NEED_KEYS } from '../src/community-needs';
 import { DIFFICULTIES, workDuration } from '../src/economy';
@@ -60,9 +60,9 @@ test('arbitrary first entry is provisional; cancel/reload retains choice and sta
   assert.equal(canEnterDistrict(restored.state,'zeitoun'),false);
 });
 
-for(const first of ['zeitoun','rimal','karama']){
+for(const first of DISTRICTS.map(d=>d.id)){
   test(`campaign from ${first} returns to first unfinished and finishes every district once`,()=>{
-    const storage=new MemoryStorage(),store=new GameStore(storage);
+    const storage=new MemoryStorage();let store=new GameStore(storage);
     store.dispatch({type:'enter',districtId:first});
     store.dispatch({type:'difficulty',difficulty:'easy'});
     const visited:string[]=[];
@@ -77,12 +77,18 @@ for(const first of ['zeitoun','rimal','karama']){
       d.pavedRoads=roadsFor(d.id).map(r=>r.id);d.roadWorks=[];
       assert.equal(districtNeeds(d).housing.value,30000);
       const beforeCoins=store.state.coins,beforeGems=store.state.gems;
+      const expectedNext=nextUnfinishedDistrict(store.state,d.id);
       store.dispatch({type:'claim'});
+      assert.equal(store.state.currentDistrict,expectedNext?.id??null,'handover preview agrees with actual destination');
       assert.equal(store.state.coins-beforeCoins,100000);
       assert.equal(store.state.gems-beforeGems,10);
       assert.equal(store.state.currentDistrict,DISTRICTS.find(def=>!store.state.districts.find(x=>x.id===def.id)!.claimed)?.id??null);
       validateSave(store.state);
-      assert.equal(new GameStore(storage,store.state.lastSeen).state.currentDistrict,store.state.currentDistrict);
+      const restored=new GameStore(storage,store.state.lastSeen);
+      assert.equal(restored.state.currentDistrict,store.state.currentDistrict);
+      assert.ok(restored.state.districts.filter(d=>d.claimed).every(d=>canEnterDistrict(restored.state,d.id)));
+      assert.deepEqual(restored.state.districts.filter(d=>d.unlocked&&!d.claimed).map(d=>d.id),expectedNext?[expectedNext.id]:[]);
+      store=restored;
     }
     assert.deepEqual(visited,[first,...DISTRICTS.map(d=>d.id).filter(id=>id!==first)]);
     const coins=store.state.coins;
