@@ -9,14 +9,14 @@ import { CONVOY_SPEED } from './fleet-motion';
 import { isOrientation, nextOrientation } from './orientation';
 import { MIN_CAMERA_ZOOM } from './camera-overview';
 import { buildingAccruedIncome, buildingSaleValue } from './building-disposal';
-import { activityDuration, applyTimingProfile, incomeIntervalLabel, migrateBuildingIncomeTiming, timingProfile } from './game-timing';
+import { activityDuration, applyTimingProfile, incomeIntervalLabel, migrateBalanceTiming, migrateBuildingIncomeTiming, timingProfile } from './game-timing';
 import { districtIncome } from './district-income';
 import { buildingIncomeDetails } from './building-income';
 import { PROJECT_GEMS, DISTRICT_GEMS, HALF_TIME_GEMS } from './gems';
-import { difficultyOf, isDifficulty, PAVER_COST, projectIncome, ROAD_COST, STARTING_COINS, workDuration } from './economy';
-import { COIN_PACKS, WHEEL_COOLDOWN, WHEEL_PRIZES, wheelResult } from './rewards';
+import { difficultyOf, isDifficulty, PAVER_COST, projectIncome, streetPavingCost, STARTING_COINS, workDuration } from './economy';
+import { COIN_PACKS, WHEEL_COOLDOWN, WHEEL_PRIZES, wheelResult, wheelReward, migrateWheelPrize } from './rewards';
 import { roadsFor, pavingRoute, pathLength, streetFor } from './roads';
-import { actualWorkDuration, clearingSeconds, STREET_WORK_MS, STREET_STAGE_SHARES } from './construction-rules';
+import { actualWorkDuration, buildingWorkDuration, clearingSeconds, STREET_WORK_MS, STREET_STAGE_SHARES } from './construction-rules';
 import { roadUnitBusy, localUnit } from './warehouse-capacity';
 import { migrateReconstruction } from './reconstruction-migration';
 import { wheelCooldown } from './timing-settings';
@@ -32,7 +32,7 @@ export const factoryRotationBlocked = (state: GameState, plotId: number) =>
 export function newGame(now = Date.now()): GameState {
   const homes = BUILDINGS.filter(b => b.category === 'housing');
   return {
-    version: 1, campaignVersion:1, reconstructionVersion:1, expansionVersion:1, flagBuildingVersion:1, incomeTimerVersion:1, pavers:[], exchanges:[], timerProfile: timingProfile(), coins: STARTING_COINS, gems: 0, inventory: { concrete: 0, iron: 0, wood: 0, other: 0, value: 0 },
+    version: 1, campaignVersion:1, reconstructionVersion:1, expansionVersion:1, flagBuildingVersion:1, balanceVersion:1, incomeTimerVersion:2, pavers:[], exchanges:[], timerProfile: timingProfile(), coins: STARTING_COINS, gems: 0, inventory: { concrete: 0, iron: 0, wood: 0, other: 0, value: 0 },
     units: [], jobs: [], currentDistrict: null, campaignStart: null, lastSeen: now, sequence: 0,
     districts: DISTRICTS.map((d, index) => ({
       id: d.id, unlocked: index === 0, claimed: false, camera: null,
@@ -130,7 +130,7 @@ export class GameStore implements GameAPI {
       try { const parsed: unknown = JSON.parse(raw); validateSave(parsed); expandDistrictSave(parsed); expandCitySave(parsed); validateSave(parsed); this.state = parsed }
       catch { throw new Error('تعذر التحقق من ملف الحفظ. لم نحذفه أو نستبدله؛ نزّل نسخة منه قبل اختيار بداية جديدة.') }
     } else this.state = newGame(now);
-    if(raw!==null && (this.state.campaignVersion!==1 || this.state.reconstructionVersion!==1 || this.state.flagBuildingVersion!==1 || this.state.incomeTimerVersion!==1 || this.state.timerProfile!==timingProfile())) {
+    if(raw!==null && (this.state.campaignVersion!==1 || this.state.reconstructionVersion!==1 || this.state.flagBuildingVersion!==1 || this.state.balanceVersion!==1 || this.state.incomeTimerVersion!==2 || (this.state.wheel && !this.state.wheel.prize) || this.state.timerProfile!==timingProfile())) {
       try { this.storage.setItem(UPGRADE_BACKUP_KEY,raw); }
       catch { throw new Error('تعذر حفظ نسخة احتياطية قبل تحديث التقدم. لم نغيّر الحفظ الأصلي؛ تحقق من مساحة التخزين.'); }
     }
@@ -155,7 +155,9 @@ export class GameStore implements GameAPI {
       if (refunded) this.migrationNotice = 'أصبحت السارية مبنى من الخدمات العامة. أُعيدت تكلفة مشروع السارية الجاري إلى رصيدك.';
     }
     const migrationNow = Math.max(now,this.state.lastSeen);
+    migrateBalanceTiming(this.state, migrationNow);
     migrateBuildingIncomeTiming(this.state, migrationNow);
+    migrateWheelPrize(this.state);
     applyTimingProfile(this.state, migrationNow);
     if(this.state.campaignVersion!==1) {
       // Archived districts remain in the save for their jobs, equipment and
@@ -331,10 +333,10 @@ export class GameStore implements GameAPI {
           const dozer=this.state.units.find(u=>u.kind==='bulldozer'&&localUnit(u,d)&&!this.busy(u.id)&&equipmentWarehouses(d).some(p=>p.id===u.home?.warehouseId));
           ensure(dozer,'يلزم جرافة متاحة في مخزن معدات هذا الحي لتجهيز الطريق');
           const warehouse=d.plots[dozer.home!.warehouseId];
-          this.pay(ROAD_COST*pending.length);
+          this.pay(streetPavingCost(street.length,pending.length));
           const route=pavingRoute(d,factory,road),travel=Math.max(1500,Math.ceil(pathLength(route)/CONVOY_SPEED*1000));
           const dozerRoute=pavingRoute(d,warehouse,road),dozerTravel=Math.max(1500,Math.ceil(pathLength(dozerRoute)/CONVOY_SPEED*1000));
-          const total=actualWorkDuration(d,STREET_WORK_MS),arrival=now+dozerTravel;
+          const total=buildingWorkDuration(d,STREET_WORK_MS),arrival=now+dozerTravel;
           const sandEnd=arrival+Math.round(total*STREET_STAGE_SHARES.sand),aggregateEnd=sandEnd+Math.round(total*STREET_STAGE_SHARES.aggregate);
           const asphaltStart=aggregateEnd+travel,workEnd=asphaltStart+(total-(aggregateEnd-arrival)),dozerReturnEnd=aggregateEnd+dozerTravel;
           const returnEnd=Math.max(dozerReturnEnd,workEnd+travel+Math.ceil(pathLength([road.a,road.b])/CONVOY_SPEED*1000));
@@ -348,10 +350,11 @@ export class GameStore implements GameAPI {
           if(bonus)this.state.ads!.spinCredits--;
           const result=wheelResult(Math.random()),prize=WHEEL_PRIZES[result];
           const nextAt=bonus?this.state.wheel!.nextAt:now+wheelCooldown();
-          this.state.wheel={nextAt,cooldownMs:nextAt-now,result,startedAt:now,...(bonus?{bonus:true}:{})};
+          this.state.wheel={nextAt,cooldownMs:nextAt-now,result,startedAt:now,prizeVersion:2,prize:wheelReward(prize),...(bonus?{bonus:true}:{})};
           this.state.coins+=prize.coins;this.state.gems+=prize.gems;
           this.state.inventory.iron+=prize.iron;this.state.inventory.wood+=prize.wood;
-          this.state.inventory.value+=prize.iron*60+prize.wood*35;break;
+          this.state.inventory.concrete+=prize.concrete;
+          this.state.inventory.value+=prize.iron*60+prize.wood*35+prize.concrete*20;break;
         }
         case 'exchange': {
           ensure(Number.isInteger(action.pack)&&COIN_PACKS[action.pack],'الباقة غير موجودة');
@@ -383,7 +386,7 @@ export class GameStore implements GameAPI {
             this.state.gems -= HALF_TIME_GEMS;
           }
           this.pay(def.cost);
-          Object.assign(p, { status: 'building', buildingId: def.id, orientation: action.orientation, startedAt: now, endsAt: now + Math.round(actualWorkDuration(this.district(),def.duration * 1000) / (action.accelerate ? 2 : 1)), incomeAt: 0, paidCost: def.cost, accelerated: !!action.accelerate, incomeFactor:difficultyOf(this.district()).income });
+          Object.assign(p, { status: 'building', buildingId: def.id, orientation: action.orientation, startedAt: now, endsAt: now + Math.round(buildingWorkDuration(this.district(),def.duration * 1000) / (action.accelerate ? 2 : 1)), incomeAt: 0, paidCost: def.cost, accelerated: !!action.accelerate, incomeFactor:difficultyOf(this.district()).income });
           break;
         }
         case 'accelerateBuilding': {

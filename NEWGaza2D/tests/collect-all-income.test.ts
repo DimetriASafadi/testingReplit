@@ -31,7 +31,7 @@ class Storage {
   getItem() { return this.value; }
   setItem(_key: string, value: string) { this.value = value; }
 }
-test('legacy 30-second income progress is migrated once to 10-minute buildings and 15-minute farms', () => {
+test('legacy 30-second income progress is migrated once to four-minute buildings and farms', () => {
   setMinuteTestTimers(true);
   const now = Date.now() + 1_000_000;
   const previous = newGame(now);
@@ -52,11 +52,11 @@ test('legacy 30-second income progress is migrated once to 10-minute buildings a
   const migrated = new GameStore(storage, now);
   const plots = migrated.state.districts[0].plots;
   assert.equal(storage.getItem(UPGRADE_BACKUP_KEY), original);
-  assert.equal(plots[0].incomeAt, now - 300_000, 'commercial income keeps its relative cycle progress');
-  assert.equal(plots[1].incomeAt, now - 900_000, 'a payout already earned under the old timer remains ready');
+  assert.equal(plots[0].incomeAt, now - 120_000, 'commercial income keeps its relative cycle progress');
+  assert.equal(plots[1].incomeAt, now - 240_000, 'a payout already earned under the old timer remains ready');
   assert.equal(buildingIncomeDetails(plots[0], now).amount, 0);
   assert.equal(buildingIncomeDetails(plots[1], now).amount, building('wheat').income);
-  assert.equal(migrated.state.incomeTimerVersion, 1);
+  assert.equal(migrated.state.incomeTimerVersion, 2);
   validateSave(migrated.state);
 });
 for(const testMode of [true,false]){

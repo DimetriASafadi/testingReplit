@@ -1,6 +1,6 @@
 import './wheel-art.css';
-import type { GameState } from './model';
-import { WHEEL_PRIZES, WHEEL_SPIN_MS } from './rewards';
+import type { GameState, WheelReward } from './model';
+import { WHEEL_PRIZES, WHEEL_SPIN_MS, savedWheelPrize, wheelPrizeTable } from './rewards';
 import { ADS } from './ads/config';
 import { adUnavailable } from './ads/ledger';
 import { formatNumber as fmt } from './number-format';
@@ -11,8 +11,6 @@ import { t, currentLanguage } from './i18n';
    N dimensional wedges with painted icons. The disc is a persistent node rotated by
    time derived from the persisted spin, so DOM patches never restart or replay it. */
 
-type Prize = { coins: number; gems: number; iron?: number; wood?: number; weight: number };
-const P = (i: number) => WHEEL_PRIZES[i] as unknown as Prize;
 const SEG = WHEEL_PRIZES.length, STEP = 360 / SEG;
 const ART = () => `${import.meta.env.BASE_URL}art/wheel/`;
 const COLORS: [string, string][] = [
@@ -24,11 +22,12 @@ function clock(ms: number) {
   const p = (n: number) => String(n).padStart(2, '0');
   return h ? `${h}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`;
 }
-function meta(p: Prize) {
+export function wheelPrizeMeta(p: WheelReward) {
   if (p.coins) return { n: p.coins, u: 'عملة', icon: 'coins', name: `${fmt(p.coins)} عملة` };
   if (p.gems) return { n: p.gems, u: p.gems > 2 ? 'جواهر' : 'جوهرة', icon: p.gems > 2 ? 'gems' : 'gem', name: `${fmt(p.gems)} ${p.gems > 2 ? 'جواهر' : 'جوهرة'}` };
   if (p.iron) return { n: p.iron, u: 'وحدة حديد', icon: 'iron', name: `${fmt(p.iron)} حديد` };
   if (p.wood) return { n: p.wood, u: 'وحدة خشب', icon: 'wood', name: `${fmt(p.wood)} خشب` };
+  if (p.concrete) return { n: p.concrete, u: 'وحدة إسمنت', icon: 'concrete', name: `${fmt(p.concrete)} إسمنت` };
   return { n: 0, u: 'حظ أوفر', icon: 'none', name: 'لا جائزة' };
 }
 
@@ -44,14 +43,15 @@ export function wheelButton(st: GameState, now: number) {
 }
 
 const pt = (r: number, deg: number) => { const a = (deg - 90) * Math.PI / 180; return `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`; };
-function discSvg() {
+export function wheelDiscSvg(wheel:GameState['wheel']) {
   const r = 100, base = ART();
+  const prizes = wheelPrizeTable(wheel);
   const defs = COLORS.slice(0, SEG).map((c, i) => `<radialGradient id="wg${i}" cx="0" cy="0" r="100" gradientUnits="userSpaceOnUse"><stop offset=".25" stop-color="${c[1]}"/><stop offset=".62" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></radialGradient>`).join('');
   const segs = Array.from({ length: SEG }, (_, i) => {
-    const p = P(i), m = meta(p), a0 = i * STEP - STEP / 2, a1 = i * STEP + STEP / 2;
+    const p = prizes[i], m = wheelPrizeMeta(p), a0 = i * STEP - STEP / 2, a1 = i * STEP + STEP / 2;
     const d = `M0 0L${pt(r, a0)}A${r} ${r} 0 0 1 ${pt(r, a1)}Z`;
     return `<path d="${d}" fill="url(#wg${i})"/><path d="M${pt(r - 3, a0 + 1)}A${r - 3} ${r - 3} 0 0 1 ${pt(r - 3, a1 - 1)}" class="gl"/>
-      <g transform="rotate(${i * STEP})"><image href="${m.icon === 'gem' ? GEM_ICON_URL() : m.icon === 'gems' ? GEMS_ICON_URL() : `${base}${m.icon}.webp`}" x="-13" y="-92" width="26" height="26" preserveAspectRatio="xMidYMid meet"/>
+      <g transform="rotate(${i * STEP})"><image href="${m.icon === 'gem' ? GEM_ICON_URL() : m.icon === 'gems' ? GEMS_ICON_URL() : m.icon === 'concrete' ? `${import.meta.env.BASE_URL}art/ui-resources/concrete.webp` : `${base}${m.icon}.webp`}" x="-13" y="-92" width="26" height="26" preserveAspectRatio="xMidYMid meet"/>
       <text y="-57" text-anchor="middle" class="wl">${fmt(m.n)}</text><text y="-50.5" text-anchor="middle" class="wu">${t(m.u)}</text></g>`;
   }).join('');
   const lines = Array.from({ length: SEG }, (_, i) => `<line x1="0" y1="0" x2="${pt(r, i * STEP + STEP / 2).replace(' ', '" y2="')}"/>`).join('');
@@ -77,7 +77,7 @@ function pointerSvg() {
     <circle cx="20" cy="17" r="6.5" fill="#ffe27a"/><circle cx="18" cy="15" r="2.4" fill="#fffbe6"/></svg>`;
 }
 
-let disc: HTMLDivElement | null = null, raf = 0, discLanguage = '';
+let disc: HTMLDivElement | null = null, raf = 0, discLanguage = '', discVersion = 0;
 const ease = (t: number) => 1 - Math.pow(1 - t, 4);
 /** Lands the centre of wedge `result` exactly under the pointer at the top. */
 function discAngle(st: GameState, now: number) {
@@ -91,7 +91,10 @@ export function mountWheel(root: ParentNode, getState: () => GameState) {
   const host = root.querySelector<HTMLElement>('[data-wheel-host]');
   if (!host) { cancelAnimationFrame(raf); raf = 0; return; }
   if (!disc) { disc = document.createElement('div'); disc.className = 'wheel-disc'; }
-  if(discLanguage!==currentLanguage()){disc.innerHTML=discSvg();discLanguage=currentLanguage();}
+  const wheel=getState().wheel, version=wheel ? wheel.prizeVersion??1 : 2;
+  if(discLanguage!==currentLanguage() || discVersion!==version){
+    disc.innerHTML=wheelDiscSvg(wheel);discLanguage=currentLanguage();discVersion=version;
+  }
   if (disc.parentElement !== host) host.appendChild(disc);
   const frame = () => {
     const st = getState(), now = Date.now();
@@ -104,8 +107,8 @@ export function mountWheel(root: ParentNode, getState: () => GameState) {
 export function wheelHtml(st: GameState, now: number) {
   const adReason=adUnavailable(st,'wheel',Math.max(now,st.lastSeen));
   const w = st.wheel, spin = wheelSpinning(st, now), ready = wheelReady(st, now);
-  const shown = w?.startedAt && !spin ? P(w.result) : null;
-  const sm = shown ? meta(shown) : null;
+  const shown = w?.startedAt && !spin ? savedWheelPrize(w) : null;
+  const sm = shown ? wheelPrizeMeta(shown) : null;
   return `<div class="wz${spin ? ' spinning' : ''}${ready ? ' is-ready' : ''}" style="background-image:linear-gradient(rgba(10,24,64,.35),rgba(10,24,64,.1) 45%,rgba(30,20,8,.45)),url('${ART()}bg.webp')">
     <header class="wz-head"><div class="wz-plank"><b>دولاب الحظ</b></div><p class="wz-ribbon">حظك اليوم… فرصة رائعة!</p>
       <button class="wz-close" data-a="close-dlg" data-k="wz-close" aria-label="إغلاق دولاب الحظ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></header>

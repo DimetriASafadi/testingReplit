@@ -6,10 +6,10 @@ import { roadsFor, pavingRoute, along, streetFor, workRoad } from '../src/roads'
 import { validateSave } from '../src/save';
 import { WHEEL_COOLDOWN, WHEEL_PRIZES, wheelResult } from '../src/rewards';
 import { wheelCooldown } from '../src/timing-settings';
-import { projectIncome, workDuration } from '../src/economy';
+import { projectIncome, workDuration, ROAD_COST, streetPavingCost } from '../src/economy';
 import { projects } from '../src/catalog';
 import { building } from '../src/catalog';
-import { actualWorkDuration } from '../src/construction-rules';
+import { buildingWorkDuration } from '../src/construction-rules';
 const setup=(difficulty:'easy'|'medium'|'hard'='medium')=>{
  let raw:string|null=null;let fail=false;
  const storage={getItem:()=>raw,setItem:(_k:string,v:string)=>{if(fail)throw Error('quota');raw=v;}};
@@ -30,7 +30,7 @@ test('road factory, equipment, charge, offline paving and return survive reload 
  store.dispatch({type:'buyPaver'});const before=store.state.coins;
  store.dispatch({type:'pave',roadId:r.id});const w=d.roadWorks![0];
  const street=streetFor(d.id,r.id);
- assert.equal(before-store.state.coins,120*street.length);assert.throws(()=>store.dispatch({type:'pave',roadId:street.at(-1)!.id}));
+ assert.equal(before-store.state.coins,ROAD_COST);assert.throws(()=>store.dispatch({type:'pave',roadId:street.at(-1)!.id}));
  assert.deepEqual(workRoad(d.id,w).a,street[0].a);assert.deepEqual(workRoad(d.id,w).b,street.at(-1)!.b);
  assert.throws(()=>store.dispatch({type:'rotateBuilding',plotId:0}));
  const restored=new GameStore(storage,w.workEnd);
@@ -44,7 +44,7 @@ test('whole street skips already paved costs and retains legacy single-segment j
  Object.assign(d.plots[0],{status:'built',buildingId:'asphalt'});store.dispatch({type:'buyPaver'});
  d.pavedRoads=[street[0].id];const before=store.state.coins;
  store.dispatch({type:'pave',roadId:street[0].id});
- assert.equal(before-store.state.coins,120*(street.length-1));assert.equal(d.roadWorks![0].roadIds!.length,street.length-1);
+ assert.equal(before-store.state.coins,streetPavingCost(street.length,street.length-1));assert.equal(d.roadWorks![0].roadIds!.length,street.length-1);
  const w=d.roadWorks![0];validateSave(store.state);
  const bad=structuredClone(store.state);bad.districts[0].roadWorks![0].roadIds!.push(roadsFor(d.id).find(r=>!street.includes(r))!.id);assert.throws(()=>validateSave(bad));
  const legacy=structuredClone(store.state);delete legacy.districts[0].roadWorks![0].roadIds;delete legacy.districts[0].roadWorks![0].preparation;legacy.districts[0].pavedRoads=[];storage.setItem('newgaza2d-save-v1',JSON.stringify(legacy));
@@ -73,7 +73,7 @@ test('wheel weighted results, persisted reward and two-hour cooldown',()=>{
  reloaded.tick(w.nextAt);reloaded.dispatch({type:'spin'});
  validateSave(reloaded.state);
 });
-test('all ten wheel prizes credit exactly once including saleable iron and wood, retaining legacy indices',()=>{
+test('all ten wheel prizes credit exactly once including saleable iron, wood and cement',()=>{
  const random=Math.random;
  try {
   let weight=0;
@@ -83,12 +83,13 @@ test('all ten wheel prizes credit exactly once including saleable iron and wood,
    store.dispatch({type:'spin'});const w=store.state.wheel!;
    assert.equal(w.result,i);assert.equal(store.state.coins,before.coins+p.coins);assert.equal(store.state.gems,before.gems+p.gems);
    assert.equal(store.state.inventory.iron,before.inventory.iron+p.iron);assert.equal(store.state.inventory.wood,before.inventory.wood+p.wood);
-   assert.equal(store.state.inventory.value,before.inventory.value+p.iron*60+p.wood*35);
+   assert.equal(store.state.inventory.concrete,before.inventory.concrete+p.concrete);
+   assert.equal(store.state.inventory.value,before.inventory.value+p.iron*60+p.wood*35+p.concrete*20);
    validateSave(store.state);const restored=new GameStore(storage,w.startedAt+5000);assert.deepEqual(restored.state.inventory,store.state.inventory);
    assert.throws(()=>restored.dispatch({type:'spin'}));assert.deepEqual(restored.state.inventory,store.state.inventory);
    weight+=p.weight;
   }
-  assert.equal(WHEEL_PRIZES[7].coins,150);assert.equal(WHEEL_PRIZES[4].weight,2);assert.equal(WHEEL_PRIZES[5].weight,1);
+  assert.equal(WHEEL_PRIZES[7].gems,10);assert.equal(WHEEL_PRIZES[4].weight,2);assert.equal(WHEEL_PRIZES[5].weight,1);
  }finally{Math.random=random;}
 });
 test('legacy progress retains rewards, deadlines and wallet; only rebuilt paved district reaches 100',()=>{
@@ -108,7 +109,7 @@ test('difficulty selected once retains farm-building income and effective work t
  assert.ok(building('wheat').income>0);
  assert.equal(projects(false).find(p=>p.id==='farm'),undefined);
  store.dispatch({type:'place',plotId:0,buildingId:'school',orientation:0});
- assert.equal(d.plots[0].endsAt-d.plots[0].startedAt,actualWorkDuration(d,building('school').duration*1000));
+ assert.equal(d.plots[0].endsAt-d.plots[0].startedAt,buildingWorkDuration(d,building('school').duration*1000));
 });
 test('pavers leave interior lots along parcel seams, never neighbouring building interiors',()=>{
  const d=newGame().districts[0],road=roadsFor(d.id)[0];

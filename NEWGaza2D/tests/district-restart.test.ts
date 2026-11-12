@@ -201,7 +201,7 @@ test('difficulty changes only returns and production time; all test durations re
     }
     setTestTimers(true);
     for(const difficulty of ['easy','medium','hard'] as const){
-      d.difficulty=difficulty;assert.equal(workDuration(d,100000),30000);assert.equal(actualWorkDuration(d,100000),30000);
+      d.difficulty=difficulty;assert.equal(workDuration(d,100000),Math.round(100000*DIFFICULTIES[difficulty].time));assert.equal(actualWorkDuration(d,100000),30000);
     }
   }finally{setTestTimers(true);}
 });

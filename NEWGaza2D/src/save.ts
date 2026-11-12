@@ -5,7 +5,7 @@ import { isOrientation } from './orientation';
 import { MIN_CAMERA_ZOOM } from './camera-overview';
 import { roadsFor, streetFor } from './roads';
 import { isDifficulty, PAVER_COST } from './economy';
-import { WHEEL_COOLDOWN, WHEEL_PRIZES } from './rewards';
+import { WHEEL_COOLDOWN, WHEEL_PRIZES, wheelPrizeTable, wheelReward } from './rewards';
 import { isAdPlacement } from './ads/config';
 import { validClearingDuration } from './construction-rules';
 
@@ -21,12 +21,21 @@ export function validateSave(value: unknown): asserts value is GameState {
   require(s.flagBuildingVersion===undefined || s.flagBuildingVersion===1);
   require(s.reconstructionVersion===undefined || s.reconstructionVersion===1);
   require(s.timerProfile===undefined || ['normal','minute-test','test-30s','production-v2','production-v3'].includes(s.timerProfile));
-  require(s.incomeTimerVersion===undefined || s.incomeTimerVersion===1);
+  require(s.balanceVersion===undefined || s.balanceVersion===1);
+  require(s.incomeTimerVersion===undefined || [1,2].includes(s.incomeTimerVersion));
   require(s.exchanges===undefined || (Array.isArray(s.exchanges)&&s.exchanges.every(x=>typeof x==='string'&&x.length>=8&&x.length<=100)&&new Set(s.exchanges).size===s.exchanges.length));
   if(s.wheel)require(integer(s.wheel.startedAt)&&s.wheel.startedAt<=s.lastSeen&&integer(s.wheel.nextAt)&&
     (s.wheel.cooldownMs!==undefined?
       integer(s.wheel.cooldownMs)&&s.wheel.cooldownMs>0&&s.wheel.cooldownMs<=WHEEL_COOLDOWN&&s.wheel.nextAt===s.wheel.startedAt+s.wheel.cooldownMs:
       s.wheel.bonus===true?s.wheel.nextAt>s.wheel.startedAt&&s.wheel.nextAt<=s.wheel.startedAt+WHEEL_COOLDOWN:s.wheel.bonus===undefined&&s.wheel.nextAt===s.wheel.startedAt+WHEEL_COOLDOWN)&&integer(s.wheel.result)&&!!WHEEL_PRIZES[s.wheel.result]);
+  if(s.wheel) {
+    require(s.wheel.prizeVersion===undefined || [1,2].includes(s.wheel.prizeVersion));
+    require(s.wheel.prizeVersion!==2 || !!s.wheel.prize);
+    if(s.wheel.prize) {
+      const expected=wheelReward(wheelPrizeTable(s.wheel)[s.wheel.result]);
+      require(Object.entries(expected).every(([key,n])=>s.wheel!.prize?.[key as keyof typeof expected]===n));
+    }
+  }
   if(s.ads!==undefined){
     const a=s.ads;require(a&&typeof a==='object'&&!Array.isArray(a)&&integer(a.nextAt)&&[0,1].includes(a.spinCredits));
     require(a.batchUsed===undefined || (integer(a.batchUsed)&&a.batchUsed<=5));

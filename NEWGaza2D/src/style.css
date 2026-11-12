@@ -394,6 +394,10 @@ dialog[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
   .sheet{bottom:calc(env(safe-area-inset-bottom) + min(var(--city-dock-height,86px),112px) + 18px)}
 }
 /* Rubble dispatch: compact spacing, readable type. */
+.income-clock{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:5ch;text-align:center;font-weight:800;color:#bdeaff;letter-spacing:.025em}
+.income-head-clock{align-self:center;flex:none;margin-inline-start:auto;border:1px solid #527b9c;background:#0c2b46;border-radius:9px;padding:5px 7px;font-size:clamp(12px,2.2vw,16px);line-height:1.2}
+.sheet-head>div{min-width:0;overflow-wrap:anywhere}
+.income-head-clock+.icon-btn{margin-inline-start:0}
 .rubble-sheet .sheet-body{gap:8px;padding:10px 12px}
 .rubble-sheet .item,.rubble-sheet .row{padding:6px 8px;gap:6px}
 .rubble-sheet .note,.rubble-sheet .kv{font-size:max(.78rem,12px);line-height:1.3}

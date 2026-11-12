@@ -6,18 +6,19 @@ import './navigation-icons.css';
 import './blue-theme.css';
 import './world-map.css';
 import './typography.css';
-import { activityDuration, buildingIncomePeriod, incomeIntervalLabel, MINUTE_TEST_TIMERS } from './game-timing';
+import { buildingIncomePeriod, incomeIntervalLabel } from './game-timing';
+import { incomeClock } from './income-clock';
 import { BUILDINGS, DISTRICTS, EQUIPMENT, building, projects } from './catalog';
 import { GameStore, SAVE_KEY, districtProgress, districtComplete, jobPhase, factoryRotationBlocked, canEnterDistrict, nextUnfinishedDistrict } from './engine';
 import { difficultyOf, projectIncome, workDuration } from './economy';
-import { COIN_PACKS, WHEEL_PRIZES } from './rewards';
+import { COIN_PACKS, savedWheelPrize } from './rewards';
 import { roadsFor } from './roads';
 import { difficultyHtml, wheelButton, wheelHtml, wheelSpinning, mountWheel, coinStoreHtml, gemStoreHtml, exchangeHtml, paverSection, roadHtml, roadWorkPhase, celebrate } from './expansion-ui';
 import type { Category, DistrictState, EquipmentKind, GameState, Plot, Orientation } from './model';
 import { BootScene, CityScene } from './scenes/CityScene';
 import { machinePreview } from './fleet-animation';
 import { equipmentWarehouses, unitInJob } from './fleet-depots';
-import { actualWorkDuration, clearingSeconds } from './construction-rules';
+import { actualWorkDuration, buildingWorkDuration, clearingSeconds } from './construction-rules';
 import { roadUnitBusy } from './warehouse-capacity';
 import { needsHudHtml,needsPanelHtml,buildingBenefitsHtml,secondarySummaryHtml } from './community-needs-ui';
 import { catalogCardHtml, catalogGridHtml } from './catalog-card-ui';
@@ -77,7 +78,7 @@ window.addEventListener('city-art-incomplete', () => {
   setTimeout(() => toast('بعض زوايا المباني غير مكتملة؛ نعرض نفس المبنى بوجه متاح دون تغيير حفظك.', true), 0);
 });
 function dur(ms: number) { const s = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${fmt(h)} س ${fmt(m)} د` : m ? `${fmt(m)} د ${fmt(x)} ث` : `${fmt(x)} ث`; }
-const secs = (s: number) => dur(cur()?actualWorkDuration(cur()!,s*1000):s*1000);
+const secs = (s: number) => dur(cur()?buildingWorkDuration(cur()!,s*1000):s*1000);
 const gemIcon = gemIconHtml();
 const resourceIcon = (name: 'iron' | 'concrete' | 'wood' | 'coins' | 'other') =>
   `<img class="resource-icon resource-${name}" src="${import.meta.env.BASE_URL}art/ui-resources/${name}.webp" width="160" height="160" alt="" aria-hidden="true" draggable="false"/>`;
@@ -272,7 +273,7 @@ function flagProjectRow(d: DistrictState, name: string, status: string, rewarded
 function plotSheet(st: GameState, d: DistrictState, now: number) {
   const p = d.plots.find(x => x.id === ui.plot); if (!p) return '';
   const b = building(p.buildingId);
-  let title = '', sub = '', body = '', bodyCls = '';
+  let title = '', sub = '', body = '', bodyCls = '', incomeBadge = '';
   if (p.status === 'rubble') {
     title = `أنقاض ${b.name}`; sub = 'أرض مغطاة بالركام';
     const free = st.units.filter(u => !busy(st).has(u.id));
@@ -291,10 +292,10 @@ function plotSheet(st: GameState, d: DistrictState, now: number) {
     const pick = ui.pick ? building(ui.pick) : null;
     bodyCls = 'build' + (pick ? ' has-pick' : '');
     const detail = pick ? `<button class="btn ghost catalog-back" data-a="back-catalog" data-k="back-catalog">رجوع إلى المباني والتصنيفات</button><div class="bd-top" data-sk="detail-top"><div class="preview"><span class="ori">${ORIENTATION_LABELS[ui.orient]}</span><img src="${prev(pick.id, ui.orient)}" alt="معاينة ${esc(pick.name)}: ${ORIENTATION_LABELS[ui.orient]}"/></div>
-        <div class="bd-info"><h3>${esc(pick.name)}</h3><small>${CAT[pick.category]}</small><dl class="kv"><dt>التكلفة</dt><dd class="num">${fmt(pick.cost)}</dd><dt>مواد البناء</dt><dd>غير مطلوبة</dd><dt>المدة</dt><dd>${secs(pick.duration)}</dd><dt>الطوابق</dt><dd class="num">${fmt(pick.floors)}</dd><dt>الدخل</dt><dd>${pick.income ? `<span class="num">${fmt(Math.floor(pick.income * difficultyOf(d).income))}</span> كل ${incomeIntervalLabel()}` : 'لا يوجد'}</dd></dl></div></div>
+        <div class="bd-info"><h3>${esc(pick.name)}</h3><small>${CAT[pick.category]}</small><dl class="kv"><dt>التكلفة</dt><dd class="num">${fmt(pick.cost)}</dd><dt>مواد البناء</dt><dd>غير مطلوبة</dd><dt>المدة</dt><dd>${secs(pick.duration)}</dd><dt>الطوابق</dt><dd class="num">${fmt(pick.floors)}</dd><dt>الدخل</dt><dd>${pick.income ? `<span class="num">${fmt(Math.floor(pick.income * difficultyOf(d).income))}</span> كل <bdi class="num income-clock">${incomeIntervalLabel()}</bdi>` : 'لا يوجد'}</dd></dl></div></div>
         ${buildingBenefitsHtml(pick.id,{assetBase:import.meta.env.BASE_URL})}
         <div class="row bd-actions"><button class="btn ghost" data-a="rot" data-k="rot" aria-label="${rotateLabel(pick.id)}">${IC.rotate} ${rotateLabel(pick.id)}</button><button class="btn gold" data-a="place" data-k="place" ${st.coins >= pick.cost ? '' : 'disabled'}>${st.coins >= pick.cost ? 'بناء عادي' : 'الرصيد غير كافٍ'}</button></div>
-        <button class="btn gem-build" data-a="place-half" data-k="place-half" ${st.coins >= pick.cost && st.gems >= 2 ? '' : 'disabled'}>${gemIcon} بناء بنصف الوقت · <span class="num">2</span> جواهر · <span class="num">${dur(actualWorkDuration(d,pick.duration * 1000) / 2)}</span></button>
+        <button class="btn gem-build" data-a="place-half" data-k="place-half" ${st.coins >= pick.cost && st.gems >= 2 ? '' : 'disabled'}>${gemIcon} بناء بنصف الوقت · <span class="num">2</span> جواهر · <span class="num">${dur(buildingWorkDuration(d,pick.duration * 1000) / 2)}</span></button>
         <small class="gem-help">الجواهر إضافية لسعر البناء. رصيدك: <span class="num">${fmt(st.gems)}</span> · كل مشروع أول مرة: <span class="num">1</span> جوهرة.</small>${pendingFaceNote(pick.id)}`
       : '<p class="note">اختر مبنى لمعاينة جهاته المتوفرة ثم ابنِه.</p>';
     body = `<div class="build-detail" data-sk="detail">${!recyclerStarted(st) ? '<p class="note">ابدأ بمصنع إعادة التدوير لاستلام الركام، ثم ابنِ مخزن المعدات لانطلاق الآليات.</p>' : ''}${detail}</div>
@@ -311,8 +312,10 @@ function plotSheet(st: GameState, d: DistrictState, now: number) {
     const incomeNow = Math.max(now, st.lastSeen);
     const income = buildingIncomeDetails(p, incomeNow);
     const ready = income.amount > 0;
+    // Keep the countdown visible even when a short landscape panel must scroll its artwork/details.
+    if(b.income) incomeBadge = `<bdi class="num income-clock income-head-clock" data-income-header aria-label="المتبقي للدخل">${incomeClock(income.nextAt-incomeNow)}</bdi>`;
     body = `<div class="preview"><img src="${prev(b.id, p.orientation)}" alt=""/></div>
-      ${b.income ? `<dl class="kv" data-sk="income-summary"><dt>دخل الدفعة</dt><dd><span class="num">${fmt(income.perPeriod)}</span> بعد ${incomeIntervalLabel()}</dd><dt>المتاح للجمع</dt><dd data-income-total="${income.amount}"><span class="num">${fmt(income.amount)}</span> عملة</dd><dt>حالة الدخل</dt><dd>${ready ? 'جاهز للجمع · يبدأ العداد بعد الجمع' : `بعد <span class="num">${dur(income.nextAt - incomeNow)}</span>`}</dd></dl>
+      ${b.income ? `<dl class="kv" data-sk="income-summary"><dt>دخل الدفعة</dt><dd><span class="num">${fmt(income.perPeriod)}</span> كل <bdi class="num income-clock">${incomeIntervalLabel()}</bdi></dd><dt>المتاح للجمع</dt><dd data-income-total="${income.amount}"><span class="num">${fmt(income.amount)}</span> عملة</dd><dt>المتبقي للدخل</dt><dd><bdi class="num income-clock" data-income-clock>${incomeClock(income.nextAt - incomeNow)}</bdi></dd><dt>حالة الدخل</dt><dd>${ready ? 'جاهز للجمع · يبدأ العداد بعد الجمع' : 'قيد التجهيز'}</dd></dl>
         ` : `<p class="note">${b.id === 'recycling' ? `محطة تفريغ الركام: تأتي إليها الشاحنة محمّلة ثم تعود فارغة إلى مخزن المعدات. الآليات المخصصة لخدمة المصنع: <b class="num">${fmt(st.units.filter(u => u.depotIds?.[d.id] === p.id).length)}</b>. تتوزع فرق الخدمة عند اكتمال مصنع جديد.` : b.id === 'equipment_store' ? 'مقر الآليات: تنطلق منه إلى الركام، ويعود إليه الحفار والجرافة مباشرة، والشاحنة بعد تفريغها في المصنع.' : b.category === 'housing' ? 'مبنى سكني؛ لا ينتج دخلًا.' : 'هذا المبنى لا ينتج دخلًا.'}</p>`}`;
     body += `<div class="row">${b.income ? `<button class="btn gold" data-a="collectB" data-k="collectB" data-income-amount="${income.amount}" ${ready ? '' : 'disabled'}>جمع الدخل · <span class="num">${fmt(income.amount)}</span></button>` : ''}<button class="btn ghost" data-a="rotate-building" data-k="rotate-building" ${factoryRotationBlocked(st, p.id) ? 'disabled' : ''}>${IC.rotate} ${rotateLabel(b.id)}</button></div>${pendingFaceNote(b.id)}`;
     if (factoryRotationBlocked(st, p.id)) body += `<p class="note">${b.id === 'asphalt' ? 'يمكن تدوير مصنع الأسفلت بعد عودة آلية السفلتة.' : 'يمكن تدوير المصنع بعد عودة آلياته؛ يبقى مدخل الفريق ثابتًا أثناء المهمة.'}</p>`;
@@ -324,7 +327,7 @@ function plotSheet(st: GameState, d: DistrictState, now: number) {
   }
   const layout = splitActions(body);
   if(p.status==='built'||p.status==='building')layout.body+=`${p.status==='building'?'<p class="note">تُضاف المساهمة التالية بعد اكتمال البناء.</p>':''}${buildingBenefitsHtml(b.id,{assetBase:import.meta.env.BASE_URL})}`;
-  return `<aside class="sheet${p.status==='rubble'?' rubble-sheet':''}" aria-labelledby="sh-t"><div class="sheet-head"><div><h2 id="sh-t">${esc(title)}</h2><p>${esc(sub)} · قطعة <span class="num">${fmt(p.id + 1)}</span></p></div><button class="icon-btn" data-a="close-sheet" data-k="close-sheet" aria-label="إغلاق اللوحة">${IC.close}</button></div><div class="sheet-body ${bodyCls}" data-sk="body">${layout.body}</div>${layout.footer ? `<footer class="sheet-footer">${layout.footer}</footer>` : ''}</aside>`;
+  return `<aside class="sheet${p.status==='rubble'?' rubble-sheet':''}" aria-labelledby="sh-t"><div class="sheet-head"><div><h2 id="sh-t">${esc(title)}</h2><p>${esc(sub)} · قطعة <span class="num">${fmt(p.id + 1)}</span></p></div>${incomeBadge}<button class="icon-btn" data-a="close-sheet" data-k="close-sheet" aria-label="إغلاق اللوحة">${IC.close}</button></div><div class="sheet-body ${bodyCls}" data-sk="body">${layout.body}</div>${layout.footer ? `<footer class="sheet-footer">${layout.footer}</footer>` : ''}</aside>`;
 }
 
 // ---------- dialogs ----------
@@ -396,13 +399,13 @@ function dialogHtml(st: GameState, now: number): [string, string] {
   }
   if (ui.dialog === 'projects' && d) {
     const defs = projects(d.id === 'rashid');
-    return ['مشاريع الحي', `<button class="btn gold" data-a="roads" data-k="main-road">تطوير الشوارع · تجهيز وسفلتة</button><p class="note">${MINUTE_TEST_TIMERS ? 'وضع الاختبار: كل نشاط 30 ثانية دون زيادة حسب الصعوبة. المدد النهائية محفوظة لتفعيلها لاحقًا.' : 'مدد العمل الأساسية تزيد حسب الصعوبة.'} لا تنتج مشاريع الخدمات دخلًا؛ الدخل من المباني المنتجة فقط، دفعة واحدة كل ${incomeIntervalLabel()}.</p><div class="list">${defs.map(def => { const ps = d.projects.find(x => x.id === def.id)!; const pre = def.prerequisite ? d.projects.find(x => x.id === def.prerequisite) : null; const locked = pre && pre.status !== 'complete';
+    return ['مشاريع الحي', `<button class="btn gold" data-a="roads" data-k="main-road">تطوير الشوارع · تجهيز وسفلتة</button><p class="note">مدد البناء والمشاريع والرصف الأساسية تزيد حسب الصعوبة. لا تنتج مشاريع الخدمات دخلًا؛ الدخل من المباني المنتجة فقط، دفعة واحدة كل <bdi class="num income-clock">${incomeIntervalLabel()}</bdi>.</p><div class="list">${defs.map(def => { const ps = d.projects.find(x => x.id === def.id)!; const pre = def.prerequisite ? d.projects.find(x => x.id === def.prerequisite) : null; const locked = pre && pre.status !== 'complete';
       const repeat = def.id === 'farm' || def.id === 'industry'; let btn = '', info = '';
       if (def.id === 'flag') return flagProjectRow(d, def.name, ps.status, !!ps.gemRewarded, now);
       if (ps.status === 'idle') { info = locked ? `يتطلب: ${esc(defs.find(x => x.id === def.prerequisite)!.name)}` : `<span class="num">${fmt(def.cost)}</span> · ${dur(workDuration(d,def.duration*1000))}${def.income ? ` · عائد <span class="num">${fmt(projectIncome(d, def))}</span>` : ''}`; btn = `<button class="btn sm" data-a="proj" data-id="${def.id}" data-k="p-${def.id}" ${locked || st.coins < def.cost ? 'disabled' : ''}>بدء</button>`; }
       else if (ps.status === 'building') { info = `قيد التنفيذ · متبقٍ <span class="num">${dur(ps.endsAt - now)}</span>`; }
       else if (ps.status === 'ready') { info = `جاهز · عائد <span class="num">${fmt(projectIncome(d, def))}</span>`; btn = `<button class="btn gold sm" data-a="cproj" data-id="${def.id}" data-k="c-${def.id}">جمع</button>`; }
-      else { if (def.period && ps.incomeAt) { const next = ps.incomeAt + activityDuration(def.period * 1000); const r = now >= next; info = r ? 'الدخل جاهز للجمع' : `الدخل التالي بعد <span class="num">${dur(next - now)}</span>`; btn = `<button class="btn gold sm" data-a="cproj" data-id="${def.id}" data-k="c-${def.id}" ${r ? '' : 'disabled'}>جمع</button>`; } else if (repeat) { info = 'مكتمل · يمكن تكرار الدورة'; btn = `<button class="btn ghost sm" data-a="proj" data-id="${def.id}" data-k="p-${def.id}" ${st.coins < def.cost ? 'disabled' : ''}>دورة جديدة</button>`; } else info = 'مكتمل'; }
+      else { if (def.period && ps.incomeAt) { const next = ps.incomeAt + buildingIncomePeriod(); const r = now >= next; info = `الدخل التالي <bdi class="num income-clock">${incomeClock(next - now)}</bdi>${r ? ' · الدخل جاهز للجمع' : ''}`; btn = `<button class="btn gold sm" data-a="cproj" data-id="${def.id}" data-k="c-${def.id}" ${r ? '' : 'disabled'}>جمع</button>`; } else if (repeat) { info = 'مكتمل · يمكن تكرار الدورة'; btn = `<button class="btn ghost sm" data-a="proj" data-id="${def.id}" data-k="p-${def.id}" ${st.coins < def.cost ? 'disabled' : ''}>دورة جديدة</button>`; } else info = 'مكتمل'; }
       return `<div class="item ${ps.status}"><span class="st"></span><div><h3>${esc(def.name)}</h3><p>${info}</p><small class="project-gems">${gemIcon} <span class="num">3</span> جواهر · ${ps.gemRewarded ? 'تمت مكافأة الإنجاز الأول' : 'مكافأة أول إنجاز فقط'}</small></div>${btn || '<span></span>'}</div>`; }).join('')}</div>`];
   }
   if (ui.dialog === 'progress' && d) {
@@ -461,7 +464,7 @@ function expansionChecks() {
   const w = st.wheel;
   if (w?.startedAt && !wheelSpinning(st, now) && announcedSpin.has(-w.startedAt)) {
     announcedSpin.delete(-w.startedAt); announcedSpin.add(w.startedAt);
-    const p = WHEEL_PRIZES[w.result]; toast(p.coins ? `ربحت ${fmt(p.coins)} عملة` : p.gems ? `ربحت ${fmt(p.gems)} جواهر` : p.iron ? `ربحت ${fmt(p.iron)} وحدة حديد` : p.wood ? `ربحت ${fmt(p.wood)} وحدة خشب` : 'حظًا أوفر في الدورة القادمة');
+    const p = savedWheelPrize(w); toast(p.coins ? `ربحت ${fmt(p.coins)} عملة` : p.gems ? `ربحت ${fmt(p.gems)} جواهر` : p.iron ? `ربحت ${fmt(p.iron)} وحدة حديد` : p.wood ? `ربحت ${fmt(p.wood)} وحدة خشب` : p.concrete ? `ربحت ${fmt(p.concrete)} وحدة إسمنت` : 'حظًا أوفر في الدورة القادمة');
   }
   if (d && !d.claimed && !d.celebrated && !celebratedNow.has(d.id) && districtComplete(d)) {
     celebratedNow.add(d.id); celebrate(dName(d.id),DISTRICTS.find(def=>def.id===d.id)!.reward,10,d);

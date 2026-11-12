@@ -67,7 +67,7 @@ test('active construction speeds up once, confirms its target and rolls back on 
   store.dispatch({type:'accelerateBuilding',plotId:4,expectedStartedAt:startedAt});
   const p=store.state.districts[0].plots[4];
   assert.equal(store.state.gems,4);assert.equal(store.state.coins,coins);
-  assert.equal(p.endsAt-store.state.lastSeen,10000);
+  assert.equal(p.endsAt-store.state.lastSeen,(building('small_house').duration*1000*1.2-10000)/2);
   assert.throws(()=>store.dispatch({type:'accelerateBuilding',plotId:4,expectedStartedAt:p.startedAt}),/بالفعل/);
   const reloaded=new GameStore(storage,store.state.lastSeen);
   assert.equal(reloaded.state.gems,4);assert.equal(reloaded.state.districts[0].plots[4].endsAt,p.endsAt);
@@ -75,7 +75,7 @@ test('active construction speeds up once, confirms its target and rolls back on 
   assert.equal(reloaded.state.gems,4);
 });
 test('legacy project replacement preserves earned funds, refunds unfinished removals exactly once, and backs up the source',()=>{
-  const now=Date.now()+100000,s=newGame(now),storage=new Storage();delete s.reconstructionVersion;s.timerProfile='minute-test';
+  const now=Date.now()+100000,s=newGame(now),storage=new Storage();delete s.reconstructionVersion;delete s.balanceVersion;s.timerProfile='minute-test';
   for(const d of s.districts)d.projects=legacyProjects(d.id==='rashid').map(p=>({id:p.id,status:'idle',startedAt:0,endsAt:0,incomeAt:0}));
   const d=s.districts[0],get=(id:string)=>d.projects.find(p=>p.id===id)!;
   Object.assign(get('road'),{status:'building',startedAt:now-60000,endsAt:now+100000});
@@ -89,11 +89,11 @@ test('legacy project replacement preserves earned funds, refunds unfinished remo
   assert.equal(storage.getItem(UPGRADE_BACKUP_KEY),raw);
   assert.equal(restored.state.coins,expected);assert.equal(restored.state.gems,2);
   assert.deepEqual(nd.projects.map(p=>p.id),projects().map(p=>p.id));
-  assert.equal(nd.projects.find(p=>p.id==='water')!.endsAt,now+22500);
+  assert.equal(nd.projects.find(p=>p.id==='water')!.endsAt,now+4860000);
   assert.equal(nd.projects.find(p=>p.id==='commerce')!.status,'complete');
   const second=new GameStore(storage,now+1000);
   assert.equal(second.state.coins,expected);assert.equal(second.state.gems,2);
-  assert.equal(second.state.districts[0].projects.find(p=>p.id==='water')!.endsAt,now+22500);
+  assert.equal(second.state.districts[0].projects.find(p=>p.id==='water')!.endsAt,now+4860000);
   validateSave(second.state);
 });
 test('failed migration backup leaves the original saved game untouched',()=>{
@@ -119,16 +119,16 @@ test('completed neighborhoods reward automatically once and claiming only unlock
   assert.equal(loaded.state.coins,coins+DISTRICTS[0].reward);
   assert.equal(loaded.state.currentDistrict,'shujaiya');
 });
-test('test work is 30 seconds for every difficulty; production configuration retains final settings',()=>{
+test('unrelated test work stays separate from final construction and uniform income',()=>{
   const d=newGame().districts[0];
   for(const difficulty of ['easy','medium','hard']as const){d.difficulty=difficulty;assert.equal(actualWorkDuration(d,STREET_WORK_MS),30000);}
-  assert.equal(buildingIncomePeriod(),600000);
-  assert.equal(buildingIncomePeriod('wheat'),900000);
-  assert.equal(projects().find(p=>p.id==='water')!.duration,18000);
-  assert.equal(projects().find(p=>p.id==='power')!.duration,18000);
-  assert.equal(projects().find(p=>p.id==='flag')!.duration,14400);
-  setTestTimers(false);assert.equal(buildingIncomePeriod(),600000);
-  d.difficulty='hard';assert.equal(actualWorkDuration(d,STREET_WORK_MS),672000);
+  assert.equal(buildingIncomePeriod(),240000);
+  assert.equal(buildingIncomePeriod('wheat'),240000);
+  assert.equal(projects().find(p=>p.id==='water')!.duration,5400);
+  assert.equal(projects().find(p=>p.id==='power')!.duration,5400);
+  assert.equal(projects().find(p=>p.id==='flag')!.duration,3300);
+  setTestTimers(false);assert.equal(buildingIncomePeriod(),240000);
+  d.difficulty='hard';assert.equal(actualWorkDuration(d,STREET_WORK_MS),2100000);
   assert.equal(FINAL_TIMING.wheelMs,7200000);
   for(const finale of [false,true]){
     const defs=projects(finale);assert.equal(defs.length,7);
@@ -150,7 +150,7 @@ test('old clearing and paving timelines retain the current stage and uncompresse
     setTestTimers(true);const loaded=new GameStore(storage,now);
     if(paving) {
       const w=loaded.state.districts[0].roadWorks![0],p=w.preparation!;
-      assert.equal(p.aggregateEnd-w.arrival+w.workEnd-p.asphaltStart,30000);
+      assert.equal(p.aggregateEnd-w.arrival+w.workEnd-p.asphaltStart,STREET_WORK_MS*1.2);
       assert.ok(now>w.arrival&&now<p.sandEnd);
       assert.equal(w.arrival-w.start,before.arrival-before.start);
     }else{
@@ -162,17 +162,17 @@ test('old clearing and paving timelines retain the current stage and uncompresse
     assert.deepEqual(new GameStore(storage,now).state,loaded.state);
   }
 });
-test('building income waits for collection: ten minutes for commercial buildings and fifteen for farms',()=>{
+test('building income waits for collection: four minutes for commercial buildings and farms',()=>{
   setTestTimers(false);const {store,d}=fixture(),p=d.plots[4],now=store.state.lastSeen;
   Object.assign(p,{status:'built',buildingId:'wheat',incomeAt:now});
-  assert.equal(buildingIncomeDetails(p,now+899999).amount,0);
-  assert.equal(buildingIncomeDetails(p,now+900000*20).amount,building('wheat').income);
-  store.tick(now+900000*20);const coins=store.state.coins;
+  assert.equal(buildingIncomeDetails(p,now+239999).amount,0);
+  assert.equal(buildingIncomeDetails(p,now+240000*20).amount,building('wheat').income);
+  store.tick(now+240000*20);const coins=store.state.coins;
   store.dispatch({type:'collectBuilding',plotId:4});
   assert.equal(store.state.coins-coins,building('wheat').income);
   assert.equal(buildingIncomeDetails(p,store.state.lastSeen).amount,0);
   p.buildingId='small_house';assert.equal(buildingIncomeDetails(p,store.state.lastSeen+600000*30).amount,0);
   p.buildingId='food_shop';
-  assert.equal(buildingIncomeDetails(p,store.state.lastSeen+599999).amount,0);
-  assert.equal(buildingIncomeDetails(p,store.state.lastSeen+600000).amount,Math.floor(building('food_shop').income*.8));
+  assert.equal(buildingIncomeDetails(p,store.state.lastSeen+239999).amount,0);
+  assert.equal(buildingIncomeDetails(p,store.state.lastSeen+240000).amount,Math.floor(building('food_shop').income*.8));
 });

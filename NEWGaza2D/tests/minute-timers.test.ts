@@ -20,18 +20,18 @@ function setup() {
   store.dispatch({type:'difficulty',difficulty:'easy'});
   return { store, storage };
 }
-test('construction and projects keep 30-second testing while income uses its requested intervals', () => {
-  assert.equal(buildingIncomePeriod(), 600000);
-  assert.equal(buildingIncomePeriod('wheat'), 900000);
+test('construction and projects use final durations while all income waits four minutes', () => {
+  assert.equal(buildingIncomePeriod(), 240000);
+  assert.equal(buildingIncomePeriod('wheat'), 240000);
   for (const b of BUILDINGS) {
     const { store } = setup(), p = store.state.districts[0].plots[0];
     store.dispatch({ type: 'place', plotId: p.id, buildingId: b.id, orientation: 0 });
-    assert.equal(p.endsAt - p.startedAt, 30000);
+    assert.equal(p.endsAt - p.startedAt, b.duration * 1000);
     store.tick(p.endsAt - 1); assert.equal(p.status, 'building');
     store.tick(p.endsAt); assert.equal(p.status, 'built');
     if (b.income) {
       const period = buildingIncomePeriod(b.id);
-      assert.throws(() => store.dispatch({ type: 'collectBuilding', plotId: p.id }), new RegExp(b.category === 'farm' ? '15 دقيقة' : '10 دقائق'));
+      assert.throws(() => store.dispatch({ type: 'collectBuilding', plotId: p.id }), /04:00/);
       store.tick(p.incomeAt + period);
       const coins = store.state.coins;
       store.dispatch({ type: 'collectBuilding', plotId: p.id });
@@ -48,14 +48,14 @@ test('construction and projects keep 30-second testing while income uses its req
       if (def.id === 'flag') {
         const plot = d.plots.find(p => p.status === 'empty')!;
         store.dispatch({ type: 'place', plotId: plot.id, buildingId: 'palestine_flag', orientation: 0 });
-        assert.equal(plot.endsAt - plot.startedAt, 30000);
+        assert.equal(plot.endsAt - plot.startedAt, building('palestine_flag').duration * 1000);
         store.tick(plot.endsAt);
         assert.equal(d.projects.find(p => p.id === 'flag')!.status, 'complete');
         continue;
       }
       store.dispatch({ type: 'project', projectId: def.id });
       const p = d.projects.find(x => x.id === def.id)!;
-      assert.equal(p.endsAt - p.startedAt, 30000);
+      assert.equal(p.endsAt - p.startedAt, def.duration * 1000);
       store.tick(p.endsAt);
       if (def.income) {
         if (def.period) store.tick(p.incomeAt + 60000);
@@ -108,8 +108,8 @@ test('existing counters retain deadlines and earned income without resetting on 
   setMinuteTestTimers(true);
   const migrated = new GameStore(storage, now);
   const mp = migrated.state.districts[0].projects.find(p => p.id === 'water')!;
-  assert.equal(mp.endsAt - mp.startedAt, 30000);
-  assert.equal(mp.endsAt - now, 29750);
+  assert.equal(mp.endsAt - mp.startedAt, 3600000);
+  assert.equal(mp.endsAt - now, 3570000, 'unrelated test-profile changes never retime current construction');
   const coins = migrated.state.coins;
   migrated.dispatch({ type: 'collectBuilding', plotId: 0 });
   assert.equal(migrated.state.coins - coins, building('food_shop').income);

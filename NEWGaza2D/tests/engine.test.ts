@@ -22,7 +22,7 @@ import { unitInJob } from '../src/fleet-depots';
 import { selectRecyclerVisit } from '../src/recycler-dispatch';
 import { roadsFor } from '../src/roads';
 import { projectIncome, STARTING_COINS } from '../src/economy';
-import { clearingSeconds, actualWorkDuration } from '../src/construction-rules';
+import { clearingSeconds, actualWorkDuration, buildingWorkDuration } from '../src/construction-rules';
 import { building } from '../src/catalog';
 
 test('gems reward each project once, including offline completions and legacy progress', () => {
@@ -57,7 +57,7 @@ test('half-time building costs two gems, keeps money cost and persists its deadl
     const before = store.state.coins;
     store.dispatch({ type: 'place', plotId: 0, buildingId: def.id, orientation: 2, accelerate: true });
     const plot = store.state.districts[0].plots[0];
-    assert.equal(plot.endsAt - plot.startedAt, actualWorkDuration(store.state.districts[0],def.duration * 1000) / 2);
+    assert.equal(plot.endsAt - plot.startedAt, buildingWorkDuration(store.state.districts[0],def.duration * 1000) / 2);
     assert.equal(store.state.gems, 0);
     assert.equal(store.state.coins, before - def.cost);
     const restored = new GameStore(storage, plot.startedAt);
@@ -129,7 +129,7 @@ test('flag: public-service catalog building has the original price and no income
   const def = building('palestine_flag');
   assert.equal(def.category, 'services');
   assert.equal(def.cost, projects(false).find(p => p.id === 'flag')!.cost);
-  assert.equal(def.duration, 4 * 60 * 60);
+  assert.equal(def.duration, 55 * 60);
   assert.equal(def.income, 0);
 });
 test('flag: manual project start is rejected without charging coins or gems', () => {
@@ -882,7 +882,7 @@ test('infrastructure prerequisites and removed investments cannot be restarted',
   for(const id of ['farm','road','industry'])assert.throws(()=>store.dispatch({type:'project',projectId:id}),/غير معروف/);
   store.dispatch({type:'project',projectId:'water'});
   const p=store.state.districts[0].projects.find(p=>p.id==='water')!;
-  assert.equal(p.endsAt-p.startedAt,5*3600000);
+  assert.equal(p.endsAt-p.startedAt,90*60000);
   store.tick(p.endsAt);store.dispatch({type:'project',projectId:'housing'});
   assert.equal(store.state.coins,1000000-18000-25000);
 });

@@ -26,3 +26,9 @@ Synthetic browser saves must survive the app's unload persistence.
 **Why:** Writing only localStorage before reload can be silently undone by pagehide saving the old live state, producing a false dense-city test on an almost empty map.
 
 **How to apply:** In a disposable test profile, seed the corresponding live state before reload too, then assert actual restored building counts and statuses before interpreting screenshots or texture estimates.
+
+When seeding before the app starts through a browser initialization script, guard that seed once per disposable session rather than reapplying it on every navigation.
+
+**Why:** An unconditional initialization script can silently restore the old fixture at reload and make correctly persisted income collections appear lost.
+
+**How to apply:** Use a session marker, rebase fixture timestamps once, and assert that the marker and collected income deadlines survive reload before judging persistence. Discard observations from any context that kept reseeding.

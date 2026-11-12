@@ -1,13 +1,12 @@
 import { localizeTree } from './i18n';
 import './expansion-ui.css';
 import type { DistrictState, GameState } from './model';
-import { DIFFICULTIES, PAVER_COST, ROAD_COST, difficultyOf, workDuration } from './economy';
+import { DIFFICULTIES, PAVER_COST, ROAD_COST, streetPavingCost, difficultyOf, workDuration } from './economy';
 import { roadsFor, roadMid, streetFor } from './roads';
 import { formatNumber as fmt } from './number-format';
-import { actualWorkDuration, STREET_WORK_MS } from './construction-rules';
+import { buildingWorkDuration, STREET_WORK_MS } from './construction-rules';
 import { localUnit, roadUnitBusy, warehousePlots } from './warehouse-capacity';
 import { unitInJob } from './fleet-depots';
-import { TEST_TIMERS } from './timing-settings';
 import { gameAudio } from './game-audio';
 import { secondarySummaryHtml } from './community-needs-ui';
 import { GEM_ICON_URL, HUD_COIN_ICON_URL } from './gem-icon';
@@ -34,7 +33,7 @@ export function difficultyHtml(d: DistrictState, name: string, picked: string, r
   return `<p>${restart?'إعادة بدء':'قبل بدء الإعمار في'} <b>${esc(name)}</b>: اختر مستوى الصعوبة. تغييره لاحقًا يتطلب إعادة بدء الحي.</p>
     ${restart?`<p class="note"><b>سيُحذف تقدم هذا الحي ومبانيه ومشاريعه وطرقُه، وتُلغى مهام آلياته الجارية، دون استرداد تكاليفها أو الدخل غير المجموع.</b> يبقى رصيد العملات والجواهر والمواد وملكية الآليات والأحياء الأخرى كما هو؛ ستحتاج إلى بناء مخزن معدات لاستخدام الآليات مجددًا.</p>${d.completionRewarded||d.claimed?'<p class="note">مكافأة الحي مستلمة سابقًا ولن تُمنح مرة أخرى.</p>':''}`:''}
     <div class="diff-grid" role="group" aria-label="مستوى الصعوبة">${rows}</div>
-    <p class="note">الأهداف ومتطلبات الإنجاز نفسها في كل الصعوبات؛ الاختلاف في العوائد والوقت فقط. المتوسط: عوائد أقل 20% ووقت أطول 20%، والصعب: أقل 40% وأطول 40%، مقارنة بالسهل. عائد السهل الحالي ${fmt(Math.round(DIFFICULTIES.easy.income*100))}% من الدخل الأساسي.${TEST_TIMERS?' وضع الاختبار حاليًا: مدة الأعمال 30 ثانية في كل المستويات، وتُطبّق معاملات الوقت عند تفعيل المدد النهائية.':''}</p>
+    <p class="note">الأهداف ومتطلبات الإنجاز نفسها في كل الصعوبات؛ الاختلاف في العوائد والوقت فقط. المتوسط: عوائد أقل 20% ووقت أطول 20%، والصعب: أقل 40% وأطول 40%، مقارنة بالسهل. عائد السهل الحالي ${fmt(Math.round(DIFFICULTIES.easy.income*100))}% من الدخل الأساسي. مدد البناء والمشاريع والرصف الجديدة مفعّلة.</p>
     <div class="row"><button class="btn ${restart?'':'gold'}" ${restart?'style="background:#a52e36;border-color:#e18d87"':''} data-a="${restart?'restart-confirm':'diff-confirm'}" data-k="${restart?'restart-confirm':'diff-confirm'}" ${picked ? '' : 'disabled'}>${picked ? `${restart?'حذف تقدم الحي والبدء':'بدء الحي'} بمستوى ${DIFFICULTIES[picked as keyof typeof DIFFICULTIES].name}` : 'اختر مستوى أولًا'}</button></div>`;
 }
 
@@ -72,7 +71,7 @@ export function paverSection(st: GameState, hasAsphalt: boolean, now: number) {
 export function roadHtml(st: GameState, d: DistrictState, roadId: string, hasAsphalt: boolean, now: number) {
   const r = roadsFor(d.id).find(x => x.id === roadId);
   if (!r) return '<p>المقطع غير موجود.</p><button class="btn" data-a="close-dlg">إغلاق</button>';
-  const street=streetFor(d.id,roadId),ids=new Set(street.map(r=>r.id)),pending=street.filter(r=>!d.pavedRoads?.includes(r.id)),cost=ROAD_COST*pending.length;
+  const street=streetFor(d.id,roadId),ids=new Set(street.map(r=>r.id)),pending=street.filter(r=>!d.pavedRoads?.includes(r.id)),cost=streetPavingCost(street.length,pending.length);
   const paved = pending.length===0, work = d.roadWorks?.find(w => (w.roadIds??[w.roadId]).some(id=>ids.has(id)));
   const free = (st.pavers ?? []).filter(p => !paverBusy(st, p.id, now));
   const [mx, my] = roadMid(r), total = roadsFor(d.id).length, done = d.pavedRoads?.length ?? 0;
@@ -86,7 +85,7 @@ export function roadHtml(st: GameState, d: DistrictState, roadId: string, hasAsp
     { ok: free.length > 0, t: `آلية سفلتة متاحة (${fmt(free.length)}/${fmt(st.pavers?.length ?? 0)})` },
     { ok: st.coins >= cost, t: `الرصيد يكفي التكلفة ${fmt(cost)}` },
   ];
-  return `${head}<dt>التكلفة</dt><dd class="num">${fmt(cost)}</dd><dt>مدة العمل في الموقع</dt><dd><bdi class="num">${clock(actualWorkDuration(d, STREET_WORK_MS))}</bdi> + سفر الآليات</dd><dt>الصعوبة</dt><dd>${difficultyOf(d).name}</dd></dl><p class="note">رمل ثم بيسكورس ثم أسفلت، من بداية الشارع إلى نهايته. ${TEST_TIMERS ? 'للاختبار: 30 ثانية للمراحل مجتمعة، دون زيادة حسب الصعوبة. المدة النهائية محفوظة.' : 'المدة الأساسية 8 دقائق للمراحل مجتمعة وتزيد حسب الصعوبة.'} التكلفة للأجزاء غير المنجزة فقط: ${fmt(ROAD_COST)} لكل جزء.</p>
+  return `${head}<dt>التكلفة</dt><dd class="num">${fmt(cost)}</dd><dt>مدة العمل في الموقع</dt><dd><bdi class="num">${clock(buildingWorkDuration(d, STREET_WORK_MS))}</bdi> + سفر الآليات</dd><dt>الصعوبة</dt><dd>${difficultyOf(d).name}</dd></dl><p class="note">رمل ثم بيسكورس ثم أسفلت، من بداية الشارع إلى نهايته. المدة الأساسية 25 دقيقة للمراحل مجتمعة وتزيد حسب الصعوبة. تكلفة الشارع الكامل ${fmt(ROAD_COST)} عملة؛ تُحسب الأجزاء غير المنجزة فقط بنسبة عددها.</p>
     ${reqs.map(q => `<div class="check ${q.ok ? 'ok' : ''}"><i></i>${q.t}</div>`).join('')}
     <div class="row">${(st.pavers?.length ?? 0) === 0 ? `<button class="btn ghost" data-a="dlg" data-id="fleet" data-k="road-fleet">شراء آلية سفلتة</button>` : ''}<button class="btn gold" data-a="pave" data-id="${esc(roadId)}" data-k="pave" ${reqs.every(q => q.ok) ? '' : 'disabled'}>سفلتة الشارع كاملًا · <span class="num">${fmt(cost)}</span></button></div>`;
 }

@@ -17,10 +17,10 @@ function fixture(){
  return {store,d,storage};
 }
 test('explicit production building and clearing bands are independent of income test mode',()=>{
- for(const [id,seconds] of [['small_house',300],['medium_house',600],['housing_complex',1800],['wood_factory',1800],['asphalt',1800],['recycling',120],['equipment_store',120]] as const)assert.equal(building(id).duration,seconds);
+ for(const [id,seconds] of [['small_house',300],['medium_house',600],['housing_complex',2700],['wood_factory',1800],['asphalt',600],['recycling',60],['equipment_store',60]] as const)assert.equal(building(id).duration,seconds);
  assert.equal(clearingSeconds(2),120);assert.equal(clearingSeconds(6),180);
  const d=newGame().districts[0];d.difficulty='hard';
- setMinuteTestTimers(false);assert.equal(actualWorkDuration(d,STREET_WORK_MS),672000);setMinuteTestTimers(true);
+ setMinuteTestTimers(false);assert.equal(actualWorkDuration(d,STREET_WORK_MS),2100000);setMinuteTestTimers(true);
 });
 test('global fleet purchases are not capped by warehouse capacity',()=>{
  const {store,d}=fixture();
@@ -36,7 +36,7 @@ test('eight minute stages persist without replay and reserve dozer against clear
  for(const kind of ['excavator','bulldozer','truck'] as const)store.dispatch({type:'buy',kind});
  store.dispatch({type:'buyPaver'});store.dispatch({type:'pave',roadId:roadsFor(d.id)[0].id});
  const w=structuredClone(d.roadWorks![0]),p=w.preparation!;
- assert.equal(p.aggregateEnd-w.arrival+w.workEnd-p.asphaltStart,30000);
+ assert.equal(p.aggregateEnd-w.arrival+w.workEnd-p.asphaltStart,25*60000);
  assert.ok(p.sandEnd>w.arrival&&p.aggregateEnd>p.sandEnd&&p.asphaltStart>p.aggregateEnd);
  assert.throws(()=>store.dispatch({type:'clear',plotId:3}));
  const restored=new GameStore(storage,p.sandEnd+1000);

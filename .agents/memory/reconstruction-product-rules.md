@@ -3,11 +3,11 @@ name: Reconstruction product rules
 description: User-approved work durations, staged paving, depot capacity and district life direction.
 ---
 
-Requested 2026-10-25: one whole street takes 8 base minutes of work, including bulldozer preparation to sand then compacted aggregate (بيسكورس) and subsequent asphalt-machine work. These and the requested building/clearing durations increase with district difficulty; the user explicitly confirmed both choices.
+One street's work budget includes bulldozer preparation to sand then compacted aggregate (بيسكورس), followed by asphalt-machine work. The user replaced the earlier eight-minute budget with 25 base minutes on 2026-11-12; the latest explicit building-duration table supersedes earlier floor-count bands.
 
-**Why:** The user replaced temporary one-minute testing and clarified that 8 minutes includes preparation, not just asphalt.
+**Why:** The user explicitly confirmed that the total includes preparation, not just asphalt, then supplied a new final balancing table.
 
-**How to apply:** Keep travel separate from work and avoid multiplying the 8 minutes by parcel-length pieces. Building bases: small 5 minutes, medium 10, progressing to residential complex 30. All factories 30 except rubble recycler and equipment warehouse 2. Rubble clearing: small 2, large 3. Other building-size mappings were not individually specified.
+**How to apply:** Keep travel separate from work and never multiply a street's total work budget by its parcel-length pieces. Use explicit per-building timings rather than inferring them from floors. The latest requested street price is 15,000 coins for the whole street, with only the proportional unfinished share charged for partially paved legacy streets.
 
 Equipment purchases are now requested to be global across neighborhoods, rather than owned by one neighborhood. A completed equipment warehouse is required in the neighborhood where the player uses the fleet.
 
@@ -15,13 +15,13 @@ Equipment purchases are now requested to be global across neighborhoods, rather 
 
 **How to apply:** Preserve all existing equipment and upgrades. Busy machines must remain reserved globally until their current trip ends; a district switch must not duplicate equipment or interrupt its return.
 
-Final gameplay durations must be stored separately from temporary testing overrides. On 2026-11-12 the user requested new explicit building durations, water/electricity/sewer projects at 90 minutes, a buildable flagpole at 55 minutes, and street work at 25 minutes. These replace the previously requested work durations; implementation must be verified rather than assumed. The user also replaced the ten-minute building/fifteen-minute farm income policy with four-minute payouts for every income-producing building, including farms.
+Final gameplay durations must be stored separately from temporary testing overrides. On 2026-11-12 the user requested and approved new explicit building durations, water/electricity/sewer projects at 90 minutes, a buildable flagpole at 55 minutes, and street work at 25 minutes. The user also replaced the ten-minute building/fifteen-minute farm income policy with four-minute payouts for every income-producing building, including farms.
 
 **Why:** The user supplied a new detailed balancing table after testing and explicitly said all income should take four minutes, superseding the earlier farm exception.
 
 **How to apply:** Use the latest approved balancing specification for individual building durations. Activate only requested work categories without accidentally changing unrelated ad, wheel, clearing or travel timers. Income timing is independent of the test profile, never accumulates multiple payouts, and restarts only on collection. Preserve already-earned payouts during migration. The requested income countdown is numeric MM:SS without minute/second words.
 
-As confirmed on 2026-11-03, easy pays 100% of the listed building income, medium 80%, and hard 60%. Production work durations are ×1, ×1.2 and ×1.4 respectively. Difficulty affects only income and work duration, never the community-need targets. The 30-second testing override remains active for construction, projects, roads and machinery until final timings are requested.
+As confirmed on 2026-11-03, easy pays 100% of the listed building income, medium 80%, and hard 60%. Production work durations are ×1, ×1.2 and ×1.4 respectively. Difficulty affects only income and work duration, never the community-need targets. The 2026-11-12 timing specification activates construction, project and street durations; unrelated clearing, wheel and ad timers retain their separate existing testing policy.
 
 **Why:** The user explicitly selected full income for easy and requested 20%/40% harder income/time relative to easy.
 

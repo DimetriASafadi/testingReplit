@@ -28,7 +28,7 @@ const rows: Array<[BuildingDef['category'], string[], string[], number[], number
  // Public flag plaza: same cost as the former flag project; completing one auto-completes project 'flag'.
  ['services',['palestine_flag'],['سارية علم فلسطين'],[1],[3000]],
 ];
-// Base coin payout per 10-minute collection. Difficulty factors remain applied
+// Base coin payout per four-minute collection. Difficulty factors remain applied
 // separately when a building is placed.
 const BUILDING_INCOME: Record<string, number> = {
  glass:900, cement:1000, steel:1200, asphalt:940, food_factory:1150,
@@ -42,7 +42,7 @@ const BUILDING_INCOME: Record<string, number> = {
  household_shop:340, supermarket:460, toy_shop:350, juice_shop:310,
 };
 export const BUILDINGS: BuildingDef[] = rows.flatMap(([category,ids,names,floors,costs]) => ids.map((id,i)=>({
- id,name:names[i],category,floors:floors[i],cost:costs[i],duration:id==='palestine_flag'?FINAL_TIMING.flagSeconds:constructionSeconds(id,category,floors[i]),income:BUILDING_INCOME[id] ?? 0,
+ id,name:names[i],category,floors:floors[i],cost:costs[i],duration:constructionSeconds(id),income:BUILDING_INCOME[id] ?? 0,
 })));
 export function building(id:string): BuildingDef { const def=BUILDINGS.find(b=>b.id===id); if(!def)throw new Error('نوع المبنى غير معروف'); return def }
 /** Immutable legacy definitions are needed to validate and settle older saves. */
@@ -65,9 +65,10 @@ export function projects(finale=false): ProjectDef[] {
   if(p.id==='water') return {...p,duration:FINAL_TIMING.waterSeconds};
   if(p.id==='power') return {...p,duration:FINAL_TIMING.powerSeconds};
   if(p.id==='flag') return {...p,duration:FINAL_TIMING.flagSeconds};
-  if(p.id==='housing') return {...p,name:'شبكة الصرف الصحي'};
-  if(p.id==='commerce') return {...p,name:'مبنى الأمن',income:0,period:0};
-  if(p.id==='park') return {...p,prerequisite:'water'};
+  if(p.id==='housing') return {...p,name:'شبكة الصرف الصحي',duration:90*60};
+  if(p.id==='commerce') return {...p,name:'مبنى الأمن',duration:60*60,income:0,period:0};
+  if(p.id==='park') return {...p,duration:60*60,prerequisite:'water'};
+  if(p.id==='services') return {...p,duration:65*60};
   return p;
  });
 }
