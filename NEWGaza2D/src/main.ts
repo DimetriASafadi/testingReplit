@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { t as translate, localizeTree, chooseLanguage } from './i18n';
 import { Capacitor } from '@capacitor/core';
+import { prepareAndroidFreshStart } from './android-clean-start';
 import './style.css';
 import './navigation-icons.css';
 import './blue-theme.css';
@@ -94,7 +95,7 @@ const PHASE = { travel: 'في الطريق عبر الشوارع', work: 'تعم
 
 // ---------- store (with explicit recovery) ----------
 let store: GameStore;
-try { store = new GameStore(); }
+try { prepareAndroidFreshStart(Capacitor.getPlatform(), localStorage); store = new GameStore(); }
 catch (e) { showRecovery(e instanceof Error ? e.message : String(e)); throw e; }
 const ads=new AdsController(store,busy=>{
   app.inert=busy;stage.inert=busy;gameAudio.pauseForAd(busy);

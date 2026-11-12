@@ -1342,3 +1342,17 @@ mtime_ms = 1794222016243
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/282c7d87-20ee-45b6-833a-0732d557264b/e33365e2-bd40-4007-bf4b-df409de22531"
 storage_version_token = "1794222032526009"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "Rr8xo3yJrCaxxA6nbvzKg"
+uri = "file://generated-artifacts/new-gaza-2d-1.16-offline-clean.apk"
+type = "unspecified"
+title = "نيو غزة — Android 1.16 ببداية نظيفة"
+description = "APK محدث بكل التعديلات، حجمه نحو33MB. يحذف التقدم القديم تلقائياً عند أول تشغيل بعد التحديث فقط، ثم يحفظ التقدم الجديد. توقيعه مطابق لنسخة1.15."
+logical_id = "25cd0760-e18e-4ea1-96ff-99085ec559cd"
+content_hash = "sha256:4ba2e8f2efa526218ff62cae10ef356d0a0f1ea6411f17531f220fa849f7d1a1"
+size = 34222657
+mtime_ms = 1794479213642
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/25cd0760-e18e-4ea1-96ff-99085ec559cd/30a7ab4d-d448-44ae-9548-0722f5a2dec5"
+storage_version_token = "1794479293786462"
+content_type = "application/octet-stream"
