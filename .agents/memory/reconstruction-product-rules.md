@@ -15,11 +15,11 @@ Equipment purchases are now requested to be global across neighborhoods, rather 
 
 **How to apply:** Preserve all existing equipment and upgrades. Busy machines must remain reserved globally until their current trip ends; a district switch must not duplicate equipment or interrupt its return.
 
-Final gameplay durations must be stored separately from temporary testing overrides. The requested water/electricity duration is five hours, and the flagpole duration is four hours; keep these final values separate while their work timers remain in the 30-second test profile. Building income is now active at ten-minute intervals, except productive agricultural plots at fifteen minutes.
+Final gameplay durations must be stored separately from temporary testing overrides. On 2026-11-12 the user requested new explicit building durations, water/electricity/sewer projects at 90 minutes, a buildable flagpole at 55 minutes, and street work at 25 minutes. These replace the previously requested work durations; implementation must be verified rather than assumed. The user also replaced the ten-minute building/fifteen-minute farm income policy with four-minute payouts for every income-producing building, including farms.
 
-**Why:** The user first asked to defer final work durations while testing at 30 seconds, then explicitly set the building-income intervals to ten minutes and fifteen minutes for farms.
+**Why:** The user supplied a new detailed balancing table after testing and explicitly said all income should take four minutes, superseding the earlier farm exception.
 
-**How to apply:** Keep non-income work countdowns on the test profile until the user requests their final activation. Income timing is independent of that profile, never accumulates multiple payouts, and restarts only on collection. Migrate existing cycle progress once and preserve already-earned payouts.
+**How to apply:** Use the latest approved balancing specification for individual building durations. Activate only requested work categories without accidentally changing unrelated ad, wheel, clearing or travel timers. Income timing is independent of the test profile, never accumulates multiple payouts, and restarts only on collection. Preserve already-earned payouts during migration. The requested income countdown is numeric MM:SS without minute/second words.
 
 As confirmed on 2026-11-03, easy pays 100% of the listed building income, medium 80%, and hard 60%. Production work durations are ×1, ×1.2 and ×1.4 respectively. Difficulty affects only income and work duration, never the community-need targets. The 30-second testing override remains active for construction, projects, roads and machinery until final timings are requested.
 
