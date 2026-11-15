@@ -9,6 +9,8 @@ import './world-map.css';
 import './typography.css';
 import { buildingIncomePeriod, incomeIntervalLabel } from './game-timing';
 import { incomeClock } from './income-clock';
+import { gameNow } from './game-clock';
+import { clockNotice } from './clock-start';
 import { BUILDINGS, DISTRICTS, EQUIPMENT, building, projects } from './catalog';
 import { GameStore, SAVE_KEY, districtProgress, districtComplete, jobPhase, factoryRotationBlocked, canEnterDistrict, nextUnfinishedDistrict } from './engine';
 import { difficultyOf, projectIncome, workDuration } from './economy';
@@ -124,7 +126,7 @@ let needsCollapsed=false;
 const hudLayout=watchHudLayout(()=>document.getElementById('hud'));
 let accelerating: {districtId:string;plotId:number;startedAt:number}|null=null;
 const hasAsphalt = (d: DistrictState) => d.plots.some(p => p.buildingId === 'asphalt' && p.status === 'built');
-const uuid = () => (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+const uuid = () => (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() ?? `${gameNow().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 let disposal: { districtId: string; plotId: number; buildingId: string; startedAt: number; mode: 'sellBuilding' | 'removeBuilding' } | null = null;
 let toastTimer = 0;
 function toast(msg: string, err = false) { document.querySelector('.toast')?.remove(); const box = document.createElement('div'); box.className = 'toast' + (err ? ' err' : ''); box.setAttribute('role', err ? 'alert' : 'status'); box.textContent = translate(msg); document.body.appendChild(box); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => box.remove(), 3200); }
@@ -201,7 +203,7 @@ function objective(st: GameState, d: DistrictState) {
 }
 
 function renderCity() {
-  const st = S(); const d = cur()!; const now = Date.now(); const def = DISTRICTS.find(x => x.id === d.id)!;
+  const st = S(); const d = cur()!; const now = gameNow(); const def = DISTRICTS.find(x => x.id === d.id)!;
   const inv = st.inventory; const readyProj = d.projects.filter(p => p.status === 'ready' || (p.status === 'complete' && p.id === 'commerce' && p.incomeAt && now >= p.incomeAt + buildingIncomePeriod())).length;
   const income = districtIncome(d, Math.max(now, st.lastSeen));
   const compactIncome = formatCompactNumber(income.total);
@@ -442,7 +444,7 @@ function dialogHtml(st: GameState, now: number): [string, string] {
 function renderDialog() {
   if(ads.busy){if(dlg.open)dlg.close();return;}
   if (!ui.dialog) { if (dlg.open) dlg.close(); return; }
-  const [t, body] = dialogHtml(S(), Date.now()); if (!t) { dlg.close(); return; }
+  const [t, body] = dialogHtml(S(), gameNow()); if (!t) { dlg.close(); return; }
   const layout = dialogLayout(body, ui.dialogTab, ui.dialogPage);
   const html = `<div class="dlg-head"><h2 id="dlg-t">${t}</h2><button class="icon-btn" data-a="close-dlg" data-k="close-dlg" aria-label="إغلاق">${IC.close}</button></div>${layout.tabs}<div class="dlg-body" data-sk="dlg">${layout.body}</div>${layout.footer ? `<footer class="dlg-footer">${layout.footer}</footer>` : ''}`;
   if (regions.get('dlg') !== html) { const f = document.activeElement as HTMLElement | null; const k = f && dlg.contains(f) ? f.dataset.k : undefined; const pos = snap(dlg); patchContent(dlg, html); regions.set('dlg', html); restore(dlg, pos); if (k) (dlg.querySelector(`[data-k="${CSS.escape(k)}"]`) as HTMLElement | null)?.focus({ preventScroll: true }); }
@@ -459,7 +461,7 @@ function dismissDialog(){
 dlg.addEventListener('cancel', e => { e.preventDefault();dismissDialog(); });
 /** Forced difficulty, wheel result announcement and one-time celebration. */
 function expansionChecks() {
-  const st = S(), d = cur(), now = Date.now();
+  const st = S(), d = cur(), now = gameNow();
   if (d && !d.claimed && !d.difficultyChosen) { if (ui.dialog !== 'difficulty') { ui.dialog = 'difficulty'; ui.dialogTab = 0; ui.dialogPage = 0; ui.diffPick = d.difficulty ?? ''; resetScroll('dlg'); } }
   else if (ui.dialog === 'difficulty') ui.dialog = null;
   const w = st.wheel;
@@ -584,7 +586,7 @@ document.addEventListener('click', e => {
     }
     case 'collect-all': {
       const district = st.districts.find(d => d.id === st.currentDistrict);
-      if (!district || districtIncome(district, Date.now()).total <= 0) {
+      if (!district || districtIncome(district, gameNow()).total <= 0) {
         gameAudio.click();
         toast('لا يوجد شيء لجمعه');
         break;
@@ -701,6 +703,7 @@ game.registry.set('hooks', {
 game.events.once('booted', () => {
   bootLoading = false;
   if(store.migrationNotice){toast(store.migrationNotice);store.migrationNotice=null;}
+  else if(clockNotice)toast(clockNotice);
   scene = game.scene.getScene('city') as CityScene;
   finishBootScreen();
   render();
@@ -741,6 +744,7 @@ const refreshViewport = () => {
 window.addEventListener('resize', refreshViewport);
 window.visualViewport?.addEventListener('resize', refreshViewport);
 // tick already notifies the UI. Do not rebuild it twice every half second.
-setInterval(() => { if(!document.hidden)store.tick(Date.now()); }, 500);
-document.addEventListener('visibilitychange', () => { store.tick(Date.now()); });
+setInterval(() => { if(!document.hidden)store.tick(); }, 500);
+document.addEventListener('visibilitychange', () => { store.tick(); });
+window.addEventListener('game-clock-sync', () => { store.tick(); });
 render();

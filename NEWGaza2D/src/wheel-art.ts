@@ -1,3 +1,4 @@
+import { gameNow } from './game-clock';
 import './wheel-art.css';
 import type { GameState, WheelReward } from './model';
 import { WHEEL_PRIZES, WHEEL_SPIN_MS, savedWheelPrize, wheelPrizeTable } from './rewards';
@@ -97,7 +98,7 @@ export function mountWheel(root: ParentNode, getState: () => GameState) {
   }
   if (disc.parentElement !== host) host.appendChild(disc);
   const frame = () => {
-    const st = getState(), now = Date.now();
+    const st = getState(), now = gameNow();
     disc!.style.transform = `rotate(${discAngle(st, now)}deg)`;
     raf = wheelSpinning(st, now) && disc!.isConnected ? requestAnimationFrame(frame) : 0;
   };

@@ -9,6 +9,12 @@ Run browser tests that override the browser clock only after frontend edits have
 
 **How to apply:** Keep fake clocks inside disposable test browser contexts, never in shipped game code; do not edit frontend files concurrently with time-advance browser checks.
 
+After the offline clock-protection policy was adopted on 2026-11-15, changing Date.now is an anti-tamper test and must NOT accelerate gameplay. Earlier wall-clock acceleration recipes no longer test honest elapsed progression.
+
+**Why:** The user explicitly chose to reject phone-date changes and unverified offline gaps rather than use wall time for timer settlement.
+
+**How to apply:** Use injectable monotonic clocks in unit tests, or carefully constructed saved fixtures in isolated browser contexts, to test later gameplay stages. Leave real-browser monotonic time untouched when testing resistance to date changes, and never reseed the fixture on reload.
+
 CDP reload acknowledgement does not guarantee replacement of the old window. A readiness check can briefly observe the previous initialized scene.
 
 **Why:** A factory-motion check observed the old scene, then attempted to inspect the replacement while its artwork was still loading.

@@ -40,7 +40,8 @@ export class AdsController {
   }
   request(placement: AdPlacement) {
     if (this.busy) return;
-    const unavailable = adUnavailable(this.store.state, placement, Math.max(Date.now(), this.store.state.lastSeen));
+    this.store.tick();
+    const unavailable = adUnavailable(this.store.state, placement, this.store.state.lastSeen);
     if (unavailable) { this.notify(unavailable, true); return; }
     this.lock(true);
     const previousFocus = document.activeElement as HTMLElement | null;

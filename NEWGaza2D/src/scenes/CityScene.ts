@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { districtOverview, MAX_CITY_ZOOM } from '../camera-overview';
 import { building, projects } from '../catalog';
 import { buildingIncomePeriod } from '../game-timing';
+import { gameNow } from '../game-clock';
 import type { GameState, Plot, Orientation } from '../model';
 import { TEX_H, TEX_W, U, makeCanvas } from '../art';
 import { GROUND_KEYS, SPR, SPRITE_KEYS, builtKey, groundUrl, isFarm, ruinKey, siteKey, sprUrl } from '../realart';
@@ -206,10 +207,10 @@ export class CityScene extends Phaser.Scene {
     else { cam.setZoom(Phaser.Math.Clamp(Math.min(this.scale.width / (max * U * 2.0), this.scale.height / (max * U * 1.1)), 0.45 * DENSITY, DENSITY)); this.syncCameraBounds(); cam.centerOn(c.x, c.y); }
     this.hooks.onWorldState?.('loading', 'تجهيز شوارع الحي…');
     this.drawRoads(0);
-    this.roadAnimation.update(d, Date.now());
+    this.roadAnimation.update(d, gameNow());
     await new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
-    this.syncClearing(st, Date.now(), false);
-    return renderInBatches(d.plots, p => this.syncPlot(p, Date.now()), alive,
+    this.syncClearing(st, gameNow(), false);
+    return renderInBatches(d.plots, p => this.syncPlot(p, gameNow()), alive,
       (done, total) => this.hooks.onWorldState?.('loading', `تجهيز مباني الحي ${Math.round(done / total * 100)}%`),
       undefined, undefined, DEVICE_RENDER_PROFILE.plotBatchSize);
   }
@@ -264,7 +265,7 @@ export class CityScene extends Phaser.Scene {
 
   private syncWorld(st: GameState) {
     const d = st.districts.find(x => x.id === this.district)!;
-    const now = Date.now();
+    const now = gameNow();
     this.syncClearing(st, now, false);
     for (const p of d.plots) this.syncPlot(p, now);
     this.drawSel(d.plots);
@@ -637,7 +638,7 @@ export class CityScene extends Phaser.Scene {
     if(document.hidden || frameTime<this.animationAt)return;
     this.animationAt=frameTime+1000/30-((frameTime-this.animationAt)%(1000/30));
     if(frameTime>=this.textureSweepAt){this.textureSweepAt=frameTime+5000;this.releaseUnusedStages();}
-    const d = st.districts.find(x => x.id === this.district)!; const now = Date.now();
+    const d = st.districts.find(x => x.id === this.district)!; const now = gameNow();
     if (now >= this.clearingAt) { this.clearingAt = now + 160; this.syncClearing(st, now, true); }
     // construction progress bars
     if (now >= this.barsAt) {

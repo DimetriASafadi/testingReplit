@@ -21,6 +21,7 @@
 - [Native save performance](native-save-performance.md) — camera checkpoints use detached background snapshots; actual fleet markers fade at close zoom.
 - [Generated machinery preparation](generated-machinery-preparation.md) — split meshes are not complete rigs; check cut topology and request a textured model when UVs are absent.
 - [Browser clock testing](browser-clock-testing.md) — run accelerated browser-clock checks after frontend edits settle; hot reload resets injected clocks, not persisted deadlines.
+- [Offline timer protection](offline-clock-policy.md) — user chose monotonic offline timing; pause unverifiable absences rather than trusting the phone date.
 - [Consistent 2D machinery and workers](2d-mechanical-art.md) — preserve articulated vehicle identity and the accepted worker style; check grounded movement and foreground occlusion.
 - [Live device testing](live-device-testing.md) — user wants the same testing link to reflect ongoing updates across devices; distinguish live development from published builds.
 - [2D layout persistence](2d-layout-persistence.md) — generator changes require recognized-layout migrations; live reloads can persist earlier geometry during updates.

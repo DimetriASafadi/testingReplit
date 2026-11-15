@@ -8,6 +8,7 @@ import { isDifficulty, PAVER_COST } from './economy';
 import { WHEEL_COOLDOWN, WHEEL_PRIZES, wheelPrizeTable, wheelReward } from './rewards';
 import { isAdPlacement } from './ads/config';
 import { validClearingDuration } from './construction-rules';
+import { isClockAnchor } from './game-clock';
 
 /** Reject damaged domain data; leave the original storage entry untouched. */
 export function validateSave(value: unknown): asserts value is GameState {
@@ -16,6 +17,7 @@ export function validateSave(value: unknown): asserts value is GameState {
   require(value && typeof value === 'object');
   const s = value as GameState;
   require(s.version === 1 && integer(s.coins) && integer(s.lastSeen) && integer(s.sequence));
+  require(s.clockAnchor === undefined || isClockAnchor(s.clockAnchor));
   require(s.gems === undefined || integer(s.gems));
   require(s.expansionVersion===undefined || s.expansionVersion===1);
   require(s.flagBuildingVersion===undefined || s.flagBuildingVersion===1);

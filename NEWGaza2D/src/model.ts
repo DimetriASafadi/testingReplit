@@ -1,4 +1,5 @@
 export type EquipmentKind = 'excavator' | 'bulldozer' | 'truck';
+export interface GameState { clockAnchor?: import('./game-clock').ClockAnchor }
 export type Category = 'equipment' | 'industry' | 'housing' | 'farm' | 'commerce' | 'leisure' | 'services';
 export type Orientation = 0 | 1 | 2 | 3;
 export interface BuildingDef { id: string; name: string; category: Category; floors: number; cost: number; duration: number; income: number }

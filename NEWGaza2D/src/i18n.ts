@@ -13,6 +13,7 @@ export function setLanguage(value:Language):boolean{
   try{localStorage.setItem(KEY,value);return true;}catch{return false;}
 }
 const dictionary:Record<string,string>={...english,
+  'تعذر التحقق من مدة الغياب. استؤنفت العدادات من آخر وقت محفوظ دون حذف تقدمك.':'Your time away could not be verified. Timers resumed from the last saved time without deleting your progress.',
   'اختر أي حي للبداية. يُثبت اختيارك بعد تأكيد مستوى الصعوبة.':'Choose any starting district. Your choice is saved when you confirm its difficulty.',
   'مقفل. أكمل الحي المتاح أولًا لمتابعة مسار الإعمار.':'Locked. Finish the available district to continue reconstruction.',
   'اختر حي البداية بحرية. بعد إنجازه نعود إلى أول حي غير منجز، ثم نكمل الأحياء حسب الترتيب.':'Choose any first district. After finishing it, return to the first unfinished district and continue in order.',

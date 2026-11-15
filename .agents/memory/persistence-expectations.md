@@ -9,6 +9,8 @@ description: طلب المستخدم بشأن استعادة التقدم وال
 
 **How to apply:** عند إضافة إجراء لعب جديد، اجعل أثره قابلًا للاستعادة دون خصم أو مكافأة متكررة، وبيّن حدود الحفظ المحلي والاختبارات غير المشغّلة داخل Unity دون ادعاء تحقق المحرر.
 
+تحديث 2026-11-15: اختار المستخدم حماية الأوفلاين من تغيير ساعة الهاتف، مع عدم احتساب مدة الغياب إذا تعذّر إثباتها. راجع [سياسة حماية الوقت](offline-clock-policy.md)؛ طلب وقت النظام السابق لا يعني الثقة بتاريخ الهاتف القابل للتعديل.
+
 Optional camera and vehicle poses must not make otherwise valid earned progress unreadable. Repair these only after verifying the original checksum, report the presentation reset, preserve the original payload, and keep gameplay validation and new-save validation strict.
 
 **Why:** After introducing view persistence, the user's Unity startup rejected an existing save with “Invalid saved camera.” Unity can materialize an absent optional camera as a zero-valued object, unlike the .NET serializer used by the fixtures.

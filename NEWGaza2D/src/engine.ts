@@ -1,4 +1,5 @@
 import { BUILDINGS, DISTRICTS, EQUIPMENT, building, projects, legacyProjects } from './catalog';
+import { gameClock, gameNow } from './game-clock';
 import type { Action, DistrictState, GameAPI, GameState, Job, Plot } from './model';
 import { validateSave } from './save';
 import { factoryWindows, nextFactorySlot, outgoingTravelDuration, returnTravelDuration } from './fleet-motion';
@@ -29,7 +30,7 @@ export const UPGRADE_BACKUP_KEY = 'newgaza2d-save-before-upgrade';
 export const factoryRotationBlocked = (state: GameState, plotId: number) =>
   state.jobs.some(j => j.districtId === state.currentDistrict && (j.originPlotId === plotId || j.recyclingPlotId === plotId) && j.returnEnd > state.lastSeen) ||
   !!state.districts.find(d=>d.id===state.currentDistrict)?.roadWorks?.some(w=>(w.factoryId===plotId || w.preparation?.warehouseId===plotId) && w.returnEnd>state.lastSeen);
-export function newGame(now = Date.now()): GameState {
+export function newGame(now = gameNow()): GameState {
   const homes = BUILDINGS.filter(b => b.category === 'housing');
   return {
     version: 1, clearingTimerVersion:1, campaignVersion:1, reconstructionVersion:1, expansionVersion:1, flagBuildingVersion:1, balanceVersion:1, incomeTimerVersion:2, pavers:[], exchanges:[], timerProfile: timingProfile(), coins: STARTING_COINS, gems: 0, inventory: { concrete: 0, iron: 0, wood: 0, other: 0, value: 0 },
@@ -62,7 +63,7 @@ export const canEnterDistrict = (state: GameState, id: string) =>
 /** Canonical campaign order, excluding the district about to be handed over. */
 export const nextUnfinishedDistrict = (state: GameState, completingId: string) =>
   DISTRICTS.find(def=>def.id!==completingId && state.districts.some(d=>d.id===def.id && !d.claimed)) ?? null;
-export function jobPhase(job: Job, now = Date.now()): 'travel' | 'work' | 'return' {
+export function jobPhase(job: Job, now = gameNow()): 'travel' | 'work' | 'return' {
   return now < job.arrival ? 'travel' : now < job.workEnd ? 'work' : 'return';
 }
 export function districtProgress(d: DistrictState): number {
@@ -123,7 +124,8 @@ export class GameStore implements GameAPI {
   migrationNotice: string | null = null;
   private listeners = new Set<() => void>();
   private savedAt = 0;
-  constructor(private storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage, now = Date.now()) {
+  constructor(private storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage, now = gameNow(),
+      private readonly clock: Pick<typeof gameClock, 'now' | 'checkpoint'> = gameClock) {
     let raw: string | null;
     try { raw = storage.getItem(SAVE_KEY) } catch { throw new Error('تعذر قراءة الحفظ المحلي. اسمح بتخزين بيانات الموقع ثم أعد المحاولة.') }
     if (raw !== null) {
@@ -181,9 +183,11 @@ export class GameStore implements GameAPI {
   }
   subscribe(fn: () => void) { this.listeners.add(fn); return () => { this.listeners.delete(fn) } }
   exportSave() { return JSON.stringify(this.state, null, 2) }
-  reset(now = Date.now()) {
+  reset(now = this.clock.now()) {
     ensure(Number.isSafeInteger(now) && now >= 0, 'وقت الجهاز غير صالح');
     const fresh = newGame(now);
+    const anchor = this.clock.checkpoint(now);
+    if (anchor) fresh.clockAnchor = anchor;
     validateSave(fresh);
     // Commit before changing live state; old timers then also see the fresh save.
     try { this.storage.setItem(SAVE_KEY, JSON.stringify(fresh)); }
@@ -214,11 +218,17 @@ export class GameStore implements GameAPI {
   cancelRewardedAd(id: string) { this.adTransition(() => cancelAd(this.state, id)); }
   private persist() {
     try {
+      this.syncClockAnchor();
       this.storage.setItem(SAVE_KEY, JSON.stringify(this.state));
       this.storageError = null; this.savedAt = this.state.lastSeen; return true;
     } catch { this.storageError = 'لم يُحفظ آخر تقدم: مساحة التخزين ممتلئة أو محظورة. صدّر الحفظ قبل إغلاق الصفحة.'; return false; }
   }
-  tick(now = Date.now()) {
+  private syncClockAnchor() {
+    const anchor = this.clock.checkpoint(this.state.lastSeen);
+    if (anchor) this.state.clockAnchor = anchor;
+    else delete this.state.clockAnchor;
+  }
+  tick(now = this.clock.now()) {
     ensure(Number.isSafeInteger(now) && now >= 0, 'وقت الجهاز غير صالح');
     now = Math.max(now, this.state.lastSeen);
     let changed = false;
@@ -268,6 +278,7 @@ export class GameStore implements GameAPI {
       this.state.gems+=DISTRICT_GEMS;d.completionRewarded=true;changed=true;
     }
     this.state.lastSeen = now;
+    this.syncClockAnchor();
     if (changed) balanceFleetDepots(this.state);
     if (changed || now - this.savedAt >= 10000) this.persist();
     this.notify();

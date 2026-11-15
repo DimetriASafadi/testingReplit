@@ -16,7 +16,7 @@ try {
   // Bundle the canvas-rendering tests with Vite's build dependency: their type
   // graph includes import.meta, which the CommonJS-only tsc list cannot compile.
   createRequire(import.meta.resolve('vite'))('esbuild').buildSync({
-    entryPoints:['tests/construction-stages.test.ts','tests/traditional-housing.test.ts','tests/balance-ui.test.ts'],bundle:true,platform:'node',format:'cjs',
+    entryPoints:['tests/construction-stages.test.ts','tests/traditional-housing.test.ts','tests/balance-ui.test.ts','tests/game-clock.test.ts'],bundle:true,platform:'node',format:'cjs',
     define:{'import.meta.env':JSON.stringify({BASE_URL:'/',DEV:false,PROD:true})},
     outdir:join(directory,'tests'),
   });
@@ -34,7 +34,7 @@ try {
     join(directory, 'tests/performance-samples.test.js'),
     join(directory, 'tests/performance-diagnostics.test.js'),
     join(directory, 'tests/collect-all-income.test.js'),
-    join(directory, 'tests/balance-timing.test.js'), join(directory, 'tests/android-clean-start.test.js'),
+    join(directory, 'tests/balance-timing.test.js'), join(directory, 'tests/android-clean-start.test.js'), join(directory, 'tests/game-clock.test.js'),
     join(directory, 'tests/balance-ui.test.js'),
     fileURLToPath(new URL('./dev-server.test.mjs', import.meta.url)),
     join(directory, 'tests/district-environment.test.js'),
