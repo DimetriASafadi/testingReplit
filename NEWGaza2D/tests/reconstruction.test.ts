@@ -18,7 +18,7 @@ function fixture(){
 }
 test('explicit production building and clearing bands are independent of income test mode',()=>{
  for(const [id,seconds] of [['small_house',300],['medium_house',600],['housing_complex',2700],['wood_factory',1800],['asphalt',600],['recycling',60],['equipment_store',60]] as const)assert.equal(building(id).duration,seconds);
- assert.equal(clearingSeconds(2),120);assert.equal(clearingSeconds(6),180);
+ assert.equal(clearingSeconds(1),120);assert.equal(clearingSeconds(2),180);assert.equal(clearingSeconds(6),180);
  const d=newGame().districts[0];d.difficulty='hard';
  setMinuteTestTimers(false);assert.equal(actualWorkDuration(d,STREET_WORK_MS),2100000);setMinuteTestTimers(true);
 });

@@ -20,7 +20,11 @@ export function constructionSeconds(id: string, _category?: BuildingDef['categor
   return BUILDING_MINUTES[id] * 60;
 }
 import { DIFFICULTIES, difficultyOf } from './economy';
-export const clearingSeconds = (floors: number) => floors <= 2 ? 120 : 180;
+// A two-floor medium house is medium rubble, not a small one-floor house.
+export const clearingSeconds = (floors: number) => floors <= 1 ? 120 : 180;
+/** Clearing is live even while wheel/ad timers retain their playtest profile. */
+export const clearingWorkDuration = (d: DistrictState, floors: number) =>
+  constructionDuration(clearingSeconds(floors) * 1000, difficultyOf(d).time);
 // Current policy plus historical budgets: queued work must remain loadable after a policy change.
 const acceptedClearingTimes=new Set([30000,60000,...[60000,120000,180000,clearingSeconds(2)*1000,clearingSeconds(6)*1000]
   .flatMap(base=>[1,1.15,1.3,...Object.values(DIFFICULTIES).map(d=>d.time)].map(mult=>Math.round(base*mult)))]);

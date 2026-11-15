@@ -19,7 +19,7 @@ import type { Category, DistrictState, EquipmentKind, GameState, Plot, Orientati
 import { BootScene, CityScene } from './scenes/CityScene';
 import { machinePreview } from './fleet-animation';
 import { equipmentWarehouses, unitInJob } from './fleet-depots';
-import { actualWorkDuration, buildingWorkDuration, clearingSeconds } from './construction-rules';
+import { clearingWorkDuration, buildingWorkDuration } from './construction-rules';
 import { roadUnitBusy } from './warehouse-capacity';
 import { needsHudHtml,needsPanelHtml,buildingBenefitsHtml,secondarySummaryHtml } from './community-needs-ui';
 import { catalogCardHtml, catalogGridHtml } from './catalog-card-ui';
@@ -279,7 +279,7 @@ function plotSheet(st: GameState, d: DistrictState, now: number) {
     title = `أنقاض ${b.name}`; sub = 'أرض مغطاة بالركام';
     const free = st.units.filter(u => !busy(st).has(u.id));
     const j = jobFor(st, d, p);
-    body = j ? jobHtml(st, d, p, now) : `<p>تنطلق الآليات من مخزن المعدات عبر الشوارع، ثم <b class="num">${dur(actualWorkDuration(d,clearingSeconds(building(p.buildingId).floors)*1000))}</b> عمل في الموقع حسب الحجم والصعوبة. يعود الحفار والجرافة للمخزن، وتذهب الشاحنة محمّلة إلى مصنع إعادة التدوير للتفريغ ثم تعود فارغة للمخزن. تصبح الأرض نظيفة عند انتهاء العمل.</p>
+    body = j ? jobHtml(st, d, p, now) : `<p>تنطلق الآليات من مخزن المعدات عبر الشوارع، ثم <b class="num">${dur(clearingWorkDuration(d,b.floors))}</b> عمل في الموقع حسب الحجم والصعوبة. يعود الحفار والجرافة للمخزن، وتذهب الشاحنة محمّلة إلى مصنع إعادة التدوير للتفريغ ثم تعود فارغة للمخزن. تصبح الأرض نظيفة عند انتهاء العمل.</p>
       ${!hasRecycler(st) ? '<p class="note">يلزم أولًا بناء مصنع إعادة التدوير على أرض نظيفة.</p>' : !hasWarehouse(st) ? '<p class="note">ابنِ مخزن معدات مكتملًا ليكون مقر الآليات.</p>' : !st.units.length ? '<p class="note">لا توجد آليات بعد. اشترِ آلية من لوحة الآليات.</p>' : `<p class="note">آليات متاحة: <b class="num">${fmt(free.length)}</b> من ${fmt(st.units.length)}</p>`}
       <button class="btn gold" data-a="clear" data-k="clear" ${hasRecycler(st) && hasWarehouse(st) && free.length ? '' : 'disabled'}>إرسال الآليات لإزالة الأنقاض</button>`;
   } else if (p.status === 'empty') {

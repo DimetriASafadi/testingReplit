@@ -19,13 +19,19 @@ Final gameplay durations must be stored separately from temporary testing overri
 
 **Why:** The user supplied a new detailed balancing table after testing and explicitly said all income should take four minutes, superseding the earlier farm exception.
 
-**How to apply:** Use the latest approved balancing specification for individual building durations. Activate only requested work categories without accidentally changing unrelated ad, wheel, clearing or travel timers. Income timing is independent of the test profile, never accumulates multiple payouts, and restarts only on collection. Preserve already-earned payouts during migration. The requested income countdown is numeric MM:SS without minute/second words.
+**How to apply:** Use the latest approved balancing specification for individual building durations. Activate only requested work categories without accidentally changing unrelated ad, wheel or travel timers. Clearing was subsequently activated explicitly; see its rule below. Income timing is independent of the test profile, never accumulates multiple payouts, and restarts only on collection. Preserve already-earned payouts during migration. The requested income countdown is numeric MM:SS without minute/second words.
 
-As confirmed on 2026-11-03, easy pays 100% of the listed building income, medium 80%, and hard 60%. Production work durations are ×1, ×1.2 and ×1.4 respectively. Difficulty affects only income and work duration, never the community-need targets. The 2026-11-12 timing specification activates construction, project and street durations; unrelated clearing, wheel and ad timers retain their separate existing testing policy.
+As confirmed on 2026-11-03, easy pays 100% of the listed building income, medium 80%, and hard 60%. Production work durations are ×1, ×1.2 and ×1.4 respectively. Difficulty affects only income and work duration, never the community-need targets. Construction, project, street and clearing durations are now active; wheel and ad timers retain their separate existing testing policy.
 
 **Why:** The user explicitly selected full income for easy and requested 20%/40% harder income/time relative to easy.
 
 **How to apply:** Use the same policy for construction, clearing and street work. Preserve acceptance of historical active-work durations when updating save validation; a new timing policy must not make an existing queued job unloadable.
+
+On 2026-11-15 the user explicitly activated rubble clearing: small buildings take two base minutes; medium and large buildings take three base minutes. A two-floor medium house must not be grouped with the small one-floor house.
+
+**Why:** The user supplied the three size bands after the final construction schedule; clearing was still shortened by the separate playtest profile.
+
+**How to apply:** Apply difficulty only to on-site work, not travel. Keep these timings independent of ad/wheel testing switches. Preserve unfinished work progress once when updating old timers; work already due must settle instead of being restarted.
 
 District replay clears that district's construction, projects, roads and active work after explicit confirmation. Keep the global wallet, materials, owned fleet and other districts; do not refund costs or repeat already-earned district/project rewards.
 

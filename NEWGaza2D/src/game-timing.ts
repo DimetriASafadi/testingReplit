@@ -1,6 +1,6 @@
 import { building } from './catalog';
 import type { GameState } from './model';
-import { actualWorkDuration, buildingWorkDuration, clearingSeconds, STREET_WORK_MS } from './construction-rules';
+import { buildingWorkDuration, clearingWorkDuration, STREET_WORK_MS } from './construction-rules';
 import { effectiveDuration, FINAL_TIMING, setTestTimers, TEST_TIMERS, wheelCooldown } from './timing-settings';
 import { incomeClock } from './income-clock';
 
@@ -74,17 +74,23 @@ export function migrateBalanceTiming(state: GameState, now: number) {
   }
   state.balanceVersion = 1;
 }
-/** Only these legacy timers still follow the test-profile switch. */
-export function applyTimingProfile(state: GameState, now: number) {
-  const wanted = timingProfile();
-  if (state.timerProfile === wanted) return;
+/** Upgrade unfinished clearing once, preserving stage progress and physical trips.
+ * Overdue work must settle normally, never be resurrected by a timing upgrade. */
+export function migrateClearingTiming(state: GameState, now: number) {
+  if (state.clearingTimerVersion === 1) return;
   for(const j of state.jobs)if(j.workEnd>now) {
     const d=state.districts.find(d=>d.id===j.districtId)!;
-    const total=actualWorkDuration(d,clearingSeconds(building(d.plots[j.plotId].buildingId).floors)*1000);
+    const total=clearingWorkDuration(d,building(d.plots[j.plotId].buildingId).floors);
     const retime=timeline(now,[[j.arrival,j.workEnd,total]]);
     for(const k of ['start','arrival','workEnd','returnEnd','departureAt','returnStartAt','toolsReturnEnd',
       'unloadAt','unloadStartAt','unloadEnd','truckHomeDepartureAt'] as const)if(j[k]!==undefined)j[k]=retime(j[k]!);
   }
+  state.clearingTimerVersion = 1;
+}
+/** Only ad and wheel cooldowns still follow the test-profile switch. */
+export function applyTimingProfile(state: GameState, now: number) {
+  const wanted = timingProfile();
+  if (state.timerProfile === wanted) return;
   const w=state.wheel;
   if(w && w.nextAt>now) {
     const old=state.timerProfile==='test-30s'?30_000:FINAL_TIMING.wheelMs;

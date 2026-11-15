@@ -136,7 +136,7 @@ test('unrelated test work stays separate from final construction and uniform inc
     assert.ok(defs.every(p=>!p.income));
   }
 });
-test('old clearing and paving timelines retain the current stage and uncompressed travel on test migration',()=>{
+test('clearing and paving retain final work times and uncompressed travel when the test profile changes',()=>{
   for(const paving of [false,true]) {
     setTestTimers(false);
     const {store,storage,d}=fixture();
@@ -154,7 +154,7 @@ test('old clearing and paving timelines retain the current stage and uncompresse
       assert.ok(now>w.arrival&&now<p.sandEnd);
       assert.equal(w.arrival-w.start,before.arrival-before.start);
     }else{
-      const j=loaded.state.jobs[0];assert.equal(j.workEnd-j.arrival,30000);
+      const j=loaded.state.jobs[0];assert.equal(j.workEnd-j.arrival,before.workEnd-before.arrival);
       assert.equal(j.arrival-j.start,before.arrival-before.start);
       assert.equal(j.unloadEnd!-j.unloadStartAt!,6000);
     }

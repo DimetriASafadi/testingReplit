@@ -22,6 +22,7 @@ export function validateSave(value: unknown): asserts value is GameState {
   require(s.reconstructionVersion===undefined || s.reconstructionVersion===1);
   require(s.timerProfile===undefined || ['normal','minute-test','test-30s','production-v2','production-v3'].includes(s.timerProfile));
   require(s.balanceVersion===undefined || s.balanceVersion===1);
+  require(s.clearingTimerVersion===undefined || s.clearingTimerVersion===1);
   require(s.incomeTimerVersion===undefined || [1,2].includes(s.incomeTimerVersion));
   require(s.exchanges===undefined || (Array.isArray(s.exchanges)&&s.exchanges.every(x=>typeof x==='string'&&x.length>=8&&x.length<=100)&&new Set(s.exchanges).size===s.exchanges.length));
   if(s.wheel)require(integer(s.wheel.startedAt)&&s.wheel.startedAt<=s.lastSeen&&integer(s.wheel.nextAt)&&

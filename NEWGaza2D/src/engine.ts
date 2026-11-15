@@ -9,14 +9,14 @@ import { CONVOY_SPEED } from './fleet-motion';
 import { isOrientation, nextOrientation } from './orientation';
 import { MIN_CAMERA_ZOOM } from './camera-overview';
 import { buildingAccruedIncome, buildingSaleValue } from './building-disposal';
-import { activityDuration, applyTimingProfile, incomeIntervalLabel, migrateBalanceTiming, migrateBuildingIncomeTiming, timingProfile } from './game-timing';
+import { activityDuration, applyTimingProfile, incomeIntervalLabel, migrateBalanceTiming, migrateBuildingIncomeTiming, migrateClearingTiming, timingProfile } from './game-timing';
 import { districtIncome } from './district-income';
 import { buildingIncomeDetails } from './building-income';
 import { PROJECT_GEMS, DISTRICT_GEMS, HALF_TIME_GEMS } from './gems';
 import { difficultyOf, isDifficulty, PAVER_COST, projectIncome, streetPavingCost, STARTING_COINS, workDuration } from './economy';
 import { COIN_PACKS, WHEEL_COOLDOWN, WHEEL_PRIZES, wheelResult, wheelReward, migrateWheelPrize } from './rewards';
 import { roadsFor, pavingRoute, pathLength, streetFor } from './roads';
-import { actualWorkDuration, buildingWorkDuration, clearingSeconds, STREET_WORK_MS, STREET_STAGE_SHARES } from './construction-rules';
+import { clearingWorkDuration, buildingWorkDuration, STREET_WORK_MS, STREET_STAGE_SHARES } from './construction-rules';
 import { roadUnitBusy, localUnit } from './warehouse-capacity';
 import { migrateReconstruction } from './reconstruction-migration';
 import { wheelCooldown } from './timing-settings';
@@ -32,7 +32,7 @@ export const factoryRotationBlocked = (state: GameState, plotId: number) =>
 export function newGame(now = Date.now()): GameState {
   const homes = BUILDINGS.filter(b => b.category === 'housing');
   return {
-    version: 1, campaignVersion:1, reconstructionVersion:1, expansionVersion:1, flagBuildingVersion:1, balanceVersion:1, incomeTimerVersion:2, pavers:[], exchanges:[], timerProfile: timingProfile(), coins: STARTING_COINS, gems: 0, inventory: { concrete: 0, iron: 0, wood: 0, other: 0, value: 0 },
+    version: 1, clearingTimerVersion:1, campaignVersion:1, reconstructionVersion:1, expansionVersion:1, flagBuildingVersion:1, balanceVersion:1, incomeTimerVersion:2, pavers:[], exchanges:[], timerProfile: timingProfile(), coins: STARTING_COINS, gems: 0, inventory: { concrete: 0, iron: 0, wood: 0, other: 0, value: 0 },
     units: [], jobs: [], currentDistrict: null, campaignStart: null, lastSeen: now, sequence: 0,
     districts: DISTRICTS.map((d, index) => ({
       id: d.id, unlocked: index === 0, claimed: false, camera: null,
@@ -130,7 +130,7 @@ export class GameStore implements GameAPI {
       try { const parsed: unknown = JSON.parse(raw); validateSave(parsed); expandDistrictSave(parsed); expandCitySave(parsed); validateSave(parsed); this.state = parsed }
       catch { throw new Error('تعذر التحقق من ملف الحفظ. لم نحذفه أو نستبدله؛ نزّل نسخة منه قبل اختيار بداية جديدة.') }
     } else this.state = newGame(now);
-    if(raw!==null && (this.state.campaignVersion!==1 || this.state.reconstructionVersion!==1 || this.state.flagBuildingVersion!==1 || this.state.balanceVersion!==1 || this.state.incomeTimerVersion!==2 || (this.state.wheel && !this.state.wheel.prize) || this.state.timerProfile!==timingProfile())) {
+    if(raw!==null && (this.state.clearingTimerVersion!==1 || this.state.campaignVersion!==1 || this.state.reconstructionVersion!==1 || this.state.flagBuildingVersion!==1 || this.state.balanceVersion!==1 || this.state.incomeTimerVersion!==2 || (this.state.wheel && !this.state.wheel.prize) || this.state.timerProfile!==timingProfile())) {
       try { this.storage.setItem(UPGRADE_BACKUP_KEY,raw); }
       catch { throw new Error('تعذر حفظ نسخة احتياطية قبل تحديث التقدم. لم نغيّر الحفظ الأصلي؛ تحقق من مساحة التخزين.'); }
     }
@@ -156,6 +156,7 @@ export class GameStore implements GameAPI {
     }
     const migrationNow = Math.max(now,this.state.lastSeen);
     migrateBalanceTiming(this.state, migrationNow);
+    migrateClearingTiming(this.state, migrationNow);
     migrateBuildingIncomeTiming(this.state, migrationNow);
     migrateWheelPrize(this.state);
     applyTimingProfile(this.state, migrationNow);
@@ -446,7 +447,7 @@ export class GameStore implements GameAPI {
            const { team, warehouse: source } = assigned;
           const level = Math.min(...team.map(u => u.level));
           const travel = outgoingTravelDuration(source, p, level);
-           const arrival = now + travel, workEnd = arrival + actualWorkDuration(d,clearingSeconds(building(p.buildingId).floors)*1000);
+           const arrival = now + travel, workEnd = arrival + clearingWorkDuration(d,building(p.buildingId).floors);
           const returning = returnTravelDuration(source, p, travel);
           const job: Job = { id: `job-${++this.state.sequence}`, districtId: d.id, plotId: p.id,
             unitIds: team.map(u => u.id), start: now, arrival, workEnd, returnEnd: workEnd + returning,

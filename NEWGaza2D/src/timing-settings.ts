@@ -16,6 +16,6 @@ export const effectiveWorkDuration = (normalMs: number, multiplier: number) =>
   TEST_TIMERS ? TEST_DURATION_MS : Math.round(normalMs * multiplier);
 export const wheelCooldown = () => effectiveDuration(FINAL_TIMING.wheelMs);
 
-/** Requested construction is live; unrelated clearing/ad/wheel test timers stay separate. */
+/** Construction and clearing are live; ad/wheel test timers stay separate. */
 export const constructionDuration = (normalMs: number, multiplier: number) =>
   Math.round(normalMs * multiplier);
