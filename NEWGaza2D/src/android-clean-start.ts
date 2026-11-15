@@ -4,7 +4,8 @@ import { gameNow } from './game-clock';
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export const ANDROID_CLEAN_START_KEY = 'newgaza2d-android-clean-start';
 // A content-policy epoch, NOT an APK version: future ordinary updates keep it.
-export const ANDROID_CLEAN_START_EPOCH = '2026-11-balance-reset';
+// A second clean generation was explicitly requested with the offline-clock release.
+export const ANDROID_CLEAN_START_EPOCH = '2026-11-offline-clock-reset';
 
 /**
  * Explicitly approved clean start for this Android save generation.
