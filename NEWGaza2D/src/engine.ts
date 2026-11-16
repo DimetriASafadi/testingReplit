@@ -183,6 +183,8 @@ export class GameStore implements GameAPI {
   }
   subscribe(fn: () => void) { this.listeners.add(fn); return () => { this.listeners.delete(fn) } }
   exportSave() { return JSON.stringify(this.state, null, 2) }
+  /** Best effort lifecycle checkpoint, not a background worker. */
+  flush() { this.tick(); return this.persist(); }
   reset(now = this.clock.now()) {
     ensure(Number.isSafeInteger(now) && now >= 0, 'وقت الجهاز غير صالح');
     const fresh = newGame(now);

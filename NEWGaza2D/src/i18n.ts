@@ -13,6 +13,8 @@ export function setLanguage(value:Language):boolean{
   try{localStorage.setItem(KEY,value);return true;}catch{return false;}
 }
 const dictionary:Record<string,string>={...english,
+  'لوحظ تغيير في ساعة الهاتف. تم تجاهل فرق الوقت غير الموثوق؛ تقدمك محفوظ والعدادات مستمرة.':'A device clock change was detected. The untrusted difference was ignored; your progress is safe and timers keep running.',
+  'تم تحديث حفظ الوقت. سيُحتسب الغياب القادم تلقائيًا دون الحاجة لترك اللعبة مفتوحة.':'Time saving was updated. Future time away will count automatically without keeping the game open.',
   'تعذر التحقق من مدة الغياب. استؤنفت العدادات من آخر وقت محفوظ دون حذف تقدمك.':'Your time away could not be verified. Timers resumed from the last saved time without deleting your progress.',
   'اختر أي حي للبداية. يُثبت اختيارك بعد تأكيد مستوى الصعوبة.':'Choose any starting district. Your choice is saved when you confirm its difficulty.',
   'مقفل. أكمل الحي المتاح أولًا لمتابعة مسار الإعمار.':'Locked. Finish the available district to continue reconstruction.',

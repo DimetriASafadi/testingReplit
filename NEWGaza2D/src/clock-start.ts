@@ -5,6 +5,7 @@ import { SAVE_KEY } from './engine';
 
 const nativeClock = registerPlugin<{ sample(): Promise<NativeClockSample> }>('NewGazaClock');
 let busy = false;
+let removeListeners: (() => void) | undefined;
 export let clockNotice = '';
 async function sample(): Promise<NativeClockSample> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -20,6 +21,9 @@ async function sample(): Promise<NativeClockSample> {
 
 /** Must finish before any save hydration, settlement, UI or animation begins. */
 export async function initializeGameClock() {
+  removeListeners?.();
+  removeListeners = undefined;
+  clockNotice = '';
   let saved;
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -32,24 +36,42 @@ export async function initializeGameClock() {
   let initial: NativeClockSample | undefined;
   if (android) {
     try { initial = await sample(); }
-    catch { clockNotice = 'تعذر التحقق من مدة الغياب. استؤنفت العدادات من آخر وقت محفوظ دون حذف تقدمك.'; }
+    catch { /* Offline fallback is intentional; lack of a bridge must not pause normal absence. */ }
   }
-  if (saved && (!initial || !saved.clockAnchor || initial.bootCount < 0 ||
-      initial.bootCount !== saved.clockAnchor.bootCount || initial.elapsedMs < saved.clockAnchor.elapsedMs))
-    clockNotice = 'تعذر التحقق من مدة الغياب. استؤنفت العدادات من آخر وقت محفوظ دون حذف تقدمك.';
   gameClock.restore(saved?.lastSeen, saved?.clockAnchor, initial);
-  if (!android) return;
-  const refresh = async () => {
-    if (busy || document.hidden) return;
+  if (gameClock.restoreSource === 'clock-change')
+    clockNotice = 'لوحظ تغيير في ساعة الهاتف. تم تجاهل فرق الوقت غير الموثوق؛ تقدمك محفوظ والعدادات مستمرة.';
+  else if (saved && gameClock.restoreSource === 'legacy')
+    clockNotice = 'تم تحديث حفظ الوقت. سيُحتسب الغياب القادم تلقائيًا دون الحاجة لترك اللعبة مفتوحة.';
+  if (typeof document === 'undefined') return;
+  const doc = document, win = window;
+  let pendingResume = false;
+  const refresh = async (resuming = false) => {
+    pendingResume ||= resuming;
+    if (busy || doc.hidden) return;
     busy = true;
     try {
-      gameClock.synchronize(await sample());
-      window.dispatchEvent(new Event('game-clock-sync'));
-    } catch {
-      // Keep the last monotonic session clock, never fall back to wall time.
+      let value: NativeClockSample | undefined;
+      if (android) { try { value = await sample(); } catch { /* Bounded offline fallback on resume. */ } }
+      if (doc.hidden) return;
+      if (pendingResume) { gameClock.resume(value); pendingResume = false; }
+      else if (value) gameClock.synchronize(value);
+      win.dispatchEvent(new Event('game-clock-sync'));
     } finally { busy = false; }
   };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
+  const visibility = () => { if (doc.hidden) gameClock.suspend(); else void refresh(true); };
+  const hide = () => gameClock.suspend();
+  const show = (event: PageTransitionEvent) => { if (event.persisted) void refresh(true); };
+  doc.addEventListener('visibilitychange', visibility);
+  win.addEventListener('pagehide', hide);
+  win.addEventListener('pageshow', show);
   // One tiny bridge sample every 15 seconds, not every frame or timer update.
-  setInterval(() => { void refresh(); }, 15000);
+  const interval = android ? setInterval(() => { void refresh(); }, 15000) : undefined;
+  removeListeners = () => {
+    clearInterval(interval);
+    doc.removeEventListener('visibilitychange', visibility);
+    win.removeEventListener('pagehide', hide);
+    win.removeEventListener('pageshow', show);
+  };
+  if (doc.hidden) gameClock.suspend();
 }

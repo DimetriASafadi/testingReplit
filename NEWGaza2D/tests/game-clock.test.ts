@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { OfflineGameClock, isClockAnchor, isNativeClockSample, gameNow } from '../src/game-clock';
+import { OfflineGameClock, isClockAnchor, isNativeClockSample, gameNow, MAX_OFFLINE_FALLBACK_MS } from '../src/game-clock';
 import { initializeGameClock } from '../src/clock-start';
 import { GameStore, SAVE_KEY, newGame } from '../src/engine';
 import { building } from '../src/catalog';
@@ -86,7 +86,7 @@ test('rubble, projects and street stages ignore wall time and still settle exact
   }finally{Date.now=realNow;}
 });
 
-test('browser reloads and rebooted/unknown Android boot identities never credit an unverified absence',()=>{
+test('legacy saves without a wall anchor remain readable and never mistake logical epochs for real dates',()=>{
   for(const sample of [undefined,{bootCount:8,elapsedMs:5000},{bootCount:-1,elapsedMs:800000},{bootCount:7,elapsedMs:10}]) {
     const clock=new OfflineGameClock(()=>1000,BASE+10*86400000);
     clock.restore(BASE,{version:1,bootCount:7,elapsedMs:100000},sample);
@@ -183,7 +183,7 @@ test('all gameplay timer consumers use one protected source, initialized before 
   assert.match(readFileSync('android/app/src/main/java/com/newgaza/citygame/MainActivity.java','utf8'),/registerPlugin\(NewGazaClockPlugin\.class\)/);
 });
 
-test('real browser bootstrap path ignores a future wall clock before hydration and again on reload',async()=>{
+test('legacy browser bootstrap does not treat logical time as a wall anchor; observed changes are flushed before closing',async()=>{
   const storage=new Storage(),saved=newGame(BASE);
   saved.currentDistrict=saved.campaignStart=saved.districts[0].id;
   saved.districts[0].difficultyChosen=true;
@@ -198,7 +198,7 @@ test('real browser bootstrap path ignores a future wall clock before hydration a
     const store=new GameStore(storage);
     assert.equal(store.state.districts[0].plots[0].status,'building');
     assert.equal(store.state.coins,saved.coins);
-    Date.now=()=>BASE-7*86400000;store.tick();
+    Date.now=()=>BASE-7*86400000;store.flush();
     assert.ok(store.state.lastSeen>=BASE && store.state.lastSeen<BASE+5000);
     Date.now=()=>BASE+365*86400000;
     await initializeGameClock();
@@ -209,5 +209,170 @@ test('real browser bootstrap path ignores a future wall clock before hydration a
     Date.now=realNow;
     if(oldStorage)Object.defineProperty(globalThis,'localStorage',oldStorage);
     else Reflect.deleteProperty(globalThis,'localStorage');
+  }
+});
+
+test('closed browser, rebooted Android and unavailable bridges count two hours offline from the saved wall anchor',()=>{
+  let wall=BASE,mono=0;
+  const before=new OfflineGameClock(()=>mono,BASE,()=>wall);
+  before.restore(BASE,undefined,{bootCount:7,elapsedMs:100000});
+  mono=2000;wall+=2000;
+  const lastSeen=before.now(),anchor=before.checkpoint(lastSeen)!;
+  assert.equal(anchor.version,2);
+  wall+=7200000;
+  for(const sample of [undefined,{bootCount:8,elapsedMs:5000},{bootCount:-1,elapsedMs:800000}]) {
+    const after=new OfflineGameClock(()=>0,BASE,()=>wall);
+    after.restore(lastSeen,anchor,sample);
+    assert.equal(after.now(),lastSeen+7200000);
+    assert.equal(after.restoreSource,'offline');
+    const again=new OfflineGameClock(()=>0,BASE,()=>wall);
+    again.restore(after.now(),after.checkpoint(after.now()),sample);
+    assert.equal(again.now(),after.now(),'reopening at the same time cannot credit the same absence again');
+  }
+});
+
+test('same-boot Android uptime takes priority over a backwards or years-ahead phone clock',()=>{
+  for(const wall of [BASE-86400000,BASE+365*86400000]) {
+    const clock=new OfflineGameClock(()=>0,BASE,()=>wall);
+    clock.restore(BASE,{version:2,wallMs:BASE,wallSuspect:true,bootCount:7,elapsedMs:100000},
+      {bootCount:7,elapsedMs:7300000});
+    assert.equal(clock.now(),BASE+7200000);
+    assert.equal(clock.restoreSource,'native');
+  }
+});
+
+test('fallback rejects negative gaps, caps unverifiable absence, and never freezes subsequent honest play',()=>{
+  let wall=BASE-86400000,mono=0;
+  const c=new OfflineGameClock(()=>mono,BASE,()=>wall);
+  c.restore(BASE,{version:2,wallMs:BASE,wallSuspect:false});
+  assert.equal(c.now(),BASE);
+  assert.equal(c.restoreSource,'clock-change');
+  mono=1000;wall+=1000;
+  assert.equal(c.now(),BASE+1000);
+  const saved=c.checkpoint(c.now())!;
+  wall+=600000;
+  const next=new OfflineGameClock(()=>0,BASE,()=>wall);
+  next.restore(c.now(),saved);
+  assert.equal(next.now(),BASE+601000,'a backwards wall change does not freeze later sessions');
+  const far=new OfflineGameClock(()=>0,BASE,()=>BASE+365*86400000);
+  far.restore(BASE,{version:2,wallMs:BASE,wallSuspect:false});
+  assert.equal(far.now(),BASE+MAX_OFFLINE_FALLBACK_MS);
+});
+
+test('a wall jump observed while playing is not converted into a fallback reward after closing',()=>{
+  let wall=BASE,mono=0;
+  const c=new OfflineGameClock(()=>mono,BASE,()=>wall);
+  c.restore(BASE);
+  wall+=7200000;mono=1000;
+  assert.equal(c.now(),BASE+1000);
+  const anchor=c.checkpoint(c.now())!;
+  assert.equal(anchor.version===2 && anchor.wallSuspect,true);
+  const after=new OfflineGameClock(()=>0,BASE,()=>wall);
+  after.restore(c.now(),anchor);
+  assert.equal(after.now(),BASE+1000);
+  assert.equal(after.restoreSource,'clock-change');
+  const nextAnchor=after.checkpoint(after.now());
+  wall+=600000;
+  const next=new OfflineGameClock(()=>0,BASE,()=>wall);
+  next.restore(after.now(),nextAnchor);
+  assert.equal(next.now(),BASE+601000);
+});
+
+test('screen-off resume counts frozen browser time, without double counting when performance time keeps advancing',()=>{
+  for(const perfRuns of [true,false]) {
+    let wall=BASE,mono=0;
+    const c=new OfflineGameClock(()=>mono,BASE,()=>wall);
+    c.restore(BASE);
+    c.suspend();c.suspend();
+    wall+=7200000;
+    if(perfRuns)mono+=7200000;
+    c.checkpoint(c.now()); // visibility flush must not label a genuine sleep as a wall cheat
+    c.resume();
+    assert.equal(c.now(),BASE+7200000);
+    c.resume();assert.equal(c.now(),BASE+7200000);
+    const anchor=c.checkpoint(c.now())!;
+    assert.equal(anchor.version===2 && anchor.wallSuspect,false);
+    c.suspend();wall+=600000;if(perfRuns)mono+=600000;c.resume();
+    assert.equal(c.now(),BASE+7800000);
+  }
+});
+
+test('offline return settles buildings, rubble, roads, projects and income once without a background process',()=>{
+  let mono=0,wall=BASE;
+  const c=new OfflineGameClock(()=>mono,BASE,()=>wall);
+  c.restore(BASE);
+  const storage=new Storage(),store=new GameStore(storage,c.now(),c),d=store.state.districts[0];
+  store.dispatch({type:'enter',districtId:d.id});
+  store.dispatch({type:'difficulty',difficulty:'easy'});
+  store.state.coins=10000000;
+  for(const [i,id] of [[0,'recycling'],[1,'equipment_store'],[2,'asphalt']] as const)
+    Object.assign(d.plots[i],{status:'built',buildingId:id});
+  for(const kind of ['excavator','bulldozer','truck','bulldozer'] as const)store.dispatch({type:'buy',kind});
+  store.dispatch({type:'clear',plotId:3});
+  d.plots[4].status='empty';
+  store.dispatch({type:'place',plotId:4,buildingId:'food_shop',orientation:0});
+  store.dispatch({type:'buyPaver'});
+  store.dispatch({type:'pave',roadId:roadsFor(d.id)[0].id});
+  store.dispatch({type:'project',projectId:'water'});
+  mono+=1000;wall+=1000;assert.equal(store.flush(),true);
+  const saved=JSON.parse(storage.getItem(SAVE_KEY)!);
+  validateSave(saved);
+  wall+=7200000;
+  const reopenedClock=new OfflineGameClock(()=>0,BASE,()=>wall);
+  reopenedClock.restore(saved.lastSeen,saved.clockAnchor);
+  const reopened=new GameStore(storage,reopenedClock.now(),reopenedClock),rd=reopened.state.districts[0];
+  assert.equal(rd.plots[3].status,'empty');
+  assert.equal(rd.plots[4].status,'built');
+  assert.equal(rd.projects.find(p=>p.id==='water')!.status,'complete');
+  assert.ok(rd.pavedRoads!.length>0);
+  const coins=reopened.state.coins;
+  reopened.dispatch({type:'collectBuilding',plotId:4});
+  assert.equal(reopened.state.coins-coins,building('food_shop').income);
+  assert.throws(()=>reopened.dispatch({type:'collectBuilding',plotId:4}));
+  const final=JSON.parse(storage.getItem(SAVE_KEY)!);
+  const againClock=new OfflineGameClock(()=>0,BASE,()=>wall);
+  againClock.restore(final.lastSeen,final.clockAnchor);
+  const again=new GameStore(storage,againClock.now(),againClock);
+  assert.equal(again.state.coins,reopened.state.coins);
+  assert.deepEqual(again.state.inventory,reopened.state.inventory);
+  assert.throws(()=>again.dispatch({type:'collectBuilding',plotId:4}));
+});
+
+test('browser startup and visibility events actually use offline progression, not just the clock helper',async()=>{
+  const storage=new Storage(),saved=newGame(BASE);
+  saved.currentDistrict=saved.campaignStart=saved.districts[0].id;
+  saved.districts[0].difficultyChosen=true;
+  saved.clockAnchor={version:2,wallMs:BASE,wallSuspect:false};
+  Object.assign(saved.districts[0].plots[0],{status:'building',buildingId:'small_house',startedAt:BASE,endsAt:BASE+7200000});
+  storage.setItem(SAVE_KEY,JSON.stringify(saved));
+  const originals=new Map(['localStorage','document','window'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+  const doc=new EventTarget(),win=new EventTarget();
+  let hidden=false,wall=BASE+3600000;
+  Object.defineProperty(doc,'hidden',{get:()=>hidden});
+  for(const [key,value] of [['localStorage',storage],['document',doc],['window',win]])
+    Object.defineProperty(globalThis,key as string,{value,configurable:true});
+  const realNow=Date.now;
+  try {
+    Date.now=()=>wall;
+    await initializeGameClock();
+    const store=new GameStore(storage);
+    assert.ok(store.state.lastSeen>=BASE+3600000 && store.state.lastSeen<BASE+3605000);
+    assert.equal(store.state.districts[0].plots[0].status,'building');
+    win.addEventListener('game-clock-sync',()=>store.tick());
+    hidden=true;doc.dispatchEvent(new Event('visibilitychange'));store.flush();
+    wall+=3600000;
+    hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
+    assert.equal(store.state.districts[0].plots[0].status,'built');
+    const before=store.state.lastSeen;
+    store.flush();await initializeGameClock();
+    const again=new GameStore(storage);
+    assert.ok(again.state.lastSeen>=before && again.state.lastSeen<before+5000);
+    assert.equal(again.state.districts[0].plots[0].status,'built');
+  } finally {
+    Date.now=realNow;
+    for(const [key,value] of originals) {
+      if(value)Object.defineProperty(globalThis,key,value);
+      else Reflect.deleteProperty(globalThis,key);
+    }
   }
 });

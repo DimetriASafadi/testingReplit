@@ -9,7 +9,7 @@ description: طلب المستخدم بشأن استعادة التقدم وال
 
 **How to apply:** عند إضافة إجراء لعب جديد، اجعل أثره قابلًا للاستعادة دون خصم أو مكافأة متكررة، وبيّن حدود الحفظ المحلي والاختبارات غير المشغّلة داخل Unity دون ادعاء تحقق المحرر.
 
-تحديث 2026-11-15: اختار المستخدم حماية الأوفلاين من تغيير ساعة الهاتف، مع عدم احتساب مدة الغياب إذا تعذّر إثباتها. راجع [سياسة حماية الوقت](offline-clock-policy.md)؛ طلب وقت النظام السابق لا يعني الثقة بتاريخ الهاتف القابل للتعديل.
+تحديث 2026-11-16: شدّد المستخدم على احتساب العدادات أثناء إغلاق اللعبة، واختار صراحة احتساب الأوفلاين بحماية محدودة بعد إعادة تشغيل الهاتف دون إنترنت. هذا يلغي سياسة عدم احتساب الغياب المجهول السابقة؛ راجع [سياسة حماية الوقت](offline-clock-policy.md).
 
 Optional camera and vehicle poses must not make otherwise valid earned progress unreadable. Repair these only after verifying the original checksum, report the presentation reset, preserve the original payload, and keep gameplay validation and new-save validation strict.
 

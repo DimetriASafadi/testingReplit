@@ -745,6 +745,7 @@ window.addEventListener('resize', refreshViewport);
 window.visualViewport?.addEventListener('resize', refreshViewport);
 // tick already notifies the UI. Do not rebuild it twice every half second.
 setInterval(() => { if(!document.hidden)store.tick(); }, 500);
-document.addEventListener('visibilitychange', () => { store.tick(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) store.flush(); else store.tick(); });
+window.addEventListener('pagehide', () => { store.flush(); });
 window.addEventListener('game-clock-sync', () => { store.tick(); });
 render();
