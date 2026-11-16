@@ -14,8 +14,9 @@ export function setTestTimers(enabled: boolean) { TEST_TIMERS = enabled; }
 export const effectiveDuration = (normalMs: number) => TEST_TIMERS ? TEST_DURATION_MS : normalMs;
 export const effectiveWorkDuration = (normalMs: number, multiplier: number) =>
   TEST_TIMERS ? TEST_DURATION_MS : Math.round(normalMs * multiplier);
-export const wheelCooldown = () => effectiveDuration(FINAL_TIMING.wheelMs);
+// Free spins use their live two-hour cooldown, independently of ad playtests.
+export const wheelCooldown = () => FINAL_TIMING.wheelMs;
 
-/** Construction and clearing are live; ad/wheel test timers stay separate. */
+/** Construction, clearing and free spins are live; ad test timers stay separate. */
 export const constructionDuration = (normalMs: number, multiplier: number) =>
   Math.round(normalMs * multiplier);

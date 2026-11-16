@@ -21,7 +21,7 @@ Final gameplay durations must be stored separately from temporary testing overri
 
 **How to apply:** Use the latest approved balancing specification for individual building durations. Activate only requested work categories without accidentally changing unrelated ad, wheel or travel timers. Clearing was subsequently activated explicitly; see its rule below. Income timing is independent of the test profile, never accumulates multiple payouts, and restarts only on collection. Preserve already-earned payouts during migration. The requested income countdown is numeric MM:SS without minute/second words.
 
-As confirmed on 2026-11-03, easy pays 100% of the listed building income, medium 80%, and hard 60%. Production work durations are ×1, ×1.2 and ×1.4 respectively. Difficulty affects only income and work duration, never the community-need targets. Construction, project, street and clearing durations are now active; wheel and ad timers retain their separate existing testing policy.
+As confirmed on 2026-11-03, easy pays 100% of the listed building income, medium 80%, and hard 60%. Production work durations are ×1, ×1.2 and ×1.4 respectively. Difficulty affects only income and work duration, never the community-need targets. Construction, project, street and clearing durations are active. On 2026-11-16 the user explicitly activated the free wheel every two hours, independent of testing switches; only ad timers retain their separate testing policy. Do not rescale an active free-wheel deadline when changing that unrelated profile.
 
 **Why:** The user explicitly selected full income for easy and requested 20%/40% harder income/time relative to easy.
 

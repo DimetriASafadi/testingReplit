@@ -42,6 +42,8 @@ export const CORE_ENLARGE:Readonly<Record<string,number>>={
   food_factory:1.85, drinks:1.76, juicef:1.76, wood:2.03,
   // housing / services
   complex:1.44, house:1.12, villa:1.3, tourist:1.3, trad:1.35, school:1.25, church:1.3,
+  // Slightly smaller residential tower; keep every face and construction stage uniform.
+  tower:.90,
   // restaurants named by the user
   falafel:1.3, shawarma:1.3, western:1.25, cafe:1.3,
   // every commerce family except traditional_mall (tmall) and modern_mall (mmall)

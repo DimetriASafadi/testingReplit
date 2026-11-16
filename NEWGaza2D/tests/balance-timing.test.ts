@@ -179,9 +179,29 @@ test('new balance migration does not alter clearing jobs, advertisements or whee
   assert.equal(migrated.state.wheel!.nextAt,old.wheel.nextAt);
   assert.deepEqual(migrated.state.ads,old.ads);
   assert.equal(actualWorkDuration(d,180000),30000);
-  assert.equal(wheelCooldown(),30000);
+  assert.equal(wheelCooldown(),7200000);
   assert.equal(effectiveDuration(FINAL_TIMING.adBatchMs),30000);
 });
+test('free wheel waits exactly two hours, including reloads and test-profile changes',()=>{
+  for(const testing of [true,false]){
+    setTestTimers(testing);
+    const storage=new Storage(),store=new GameStore(storage,BASE);
+    store.dispatch({type:'spin'});
+    const deadline=BASE+7200000;
+    assert.equal(store.state.wheel!.nextAt,deadline);
+    assert.equal(store.state.wheel!.cooldownMs,7200000);
+    setTestTimers(!testing);
+    const reopened=new GameStore(storage,BASE+60000);
+    assert.equal(reopened.state.wheel!.nextAt,deadline);
+    reopened.tick(deadline-1);
+    assert.throws(()=>reopened.dispatch({type:'spin'}),/انتظر/);
+    reopened.tick(deadline);
+    reopened.dispatch({type:'spin'});
+    assert.equal(reopened.state.wheel!.nextAt,deadline+7200000);
+  }
+  setTestTimers(true);
+});
+
 test('historical wheel results keep their old rewards and indices without a second grant',()=>{
   for(const [i,prize] of LEGACY_WHEEL_PRIZES.entries()){
     const old=newGame(BASE);old.wheel={startedAt:BASE-5000,nextAt:BASE+25000,cooldownMs:30000,result:i};

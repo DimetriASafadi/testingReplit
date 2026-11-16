@@ -1,7 +1,7 @@
 import { building } from './catalog';
 import type { GameState } from './model';
 import { buildingWorkDuration, clearingWorkDuration, STREET_WORK_MS } from './construction-rules';
-import { effectiveDuration, FINAL_TIMING, setTestTimers, TEST_TIMERS, wheelCooldown } from './timing-settings';
+import { effectiveDuration, FINAL_TIMING, setTestTimers, TEST_TIMERS } from './timing-settings';
 import { incomeClock } from './income-clock';
 
 // Preserve the fixture API; it now toggles the explicitly requested 30s profile.
@@ -87,16 +87,10 @@ export function migrateClearingTiming(state: GameState, now: number) {
   }
   state.clearingTimerVersion = 1;
 }
-/** Only ad and wheel cooldowns still follow the test-profile switch. */
+/** Only ad cooldowns still follow the test-profile switch. */
 export function applyTimingProfile(state: GameState, now: number) {
   const wanted = timingProfile();
   if (state.timerProfile === wanted) return;
-  const w=state.wheel;
-  if(w && w.nextAt>now) {
-    const old=state.timerProfile==='test-30s'?30_000:FINAL_TIMING.wheelMs;
-    w.nextAt=now+Math.max(1,Math.round(Math.min(1,(w.nextAt-now)/old)*wheelCooldown()));
-    w.cooldownMs=w.nextAt-w.startedAt;
-  }
   if(state.ads?.batchNextAt && state.ads.batchNextAt>now) {
     const old=state.timerProfile==='test-30s'?30_000:FINAL_TIMING.adBatchMs;
     const remaining=Math.min(1,(state.ads.batchNextAt-now)/old);

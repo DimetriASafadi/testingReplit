@@ -152,6 +152,16 @@ test('courtyard furniture bands stay inside the parcel and outside the actual re
     assert.equal(radius,buildingYardRadius(key.replace('_front','_right')));
   }
 });
+
+test('residential tower is ten percent smaller on all four faces without changing its design or ground anchor',()=>{
+  assert.equal(coreEnlargement('tower'),.90);
+  const previousScale=1.5701333333333334;
+  for(const face of ['front','right','back','left'] as const){
+    const key=`tower_${face}` as const,m=manifest[key];
+    assert.ok(Math.abs(buildingRenderScale(key,m)-previousScale*.90)<1e-9,key);
+    assert.equal(buildingMaxHeight(key),187*.90);
+  }
+});
 test('packing resolution does not change world dimensions of a sprite family',()=>{
   // An unknown family lets the supplied metadata be the sole face. Doubling
   // pixels and the ground diamond must halve scale, not enlarge the building.

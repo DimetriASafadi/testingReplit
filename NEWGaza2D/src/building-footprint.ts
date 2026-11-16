@@ -64,7 +64,7 @@ const LAND_COVERAGE: Record<string,number> = {
   wheat:.82, citrus:.82, olive:.82, veg:.82, straw:.82, cattle:.82,
   palms:.82, corn:.82, trees:.82, orn:.82, grapes:.82,
   western:.66, luxury:.74, cafe:.56,
-  tower:.92,
+  tower:.828, // 10% reduction, matching the tower's architectural and roof scale.
   // walled desalination parcel reaches the kerb like farmland
   // Civic flag plaza (tools/pack_flag.py): paved square reaches the kerb like farmland.
   pflag:.82,
