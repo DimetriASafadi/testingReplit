@@ -89,11 +89,11 @@ test('legacy project replacement preserves earned funds, refunds unfinished remo
   assert.equal(storage.getItem(UPGRADE_BACKUP_KEY),raw);
   assert.equal(restored.state.coins,expected);assert.equal(restored.state.gems,2);
   assert.deepEqual(nd.projects.map(p=>p.id),projects().map(p=>p.id));
-  assert.equal(nd.projects.find(p=>p.id==='water')!.endsAt,now+4860000);
+  assert.equal(nd.projects.find(p=>p.id==='water')!.endsAt,now+8100000);
   assert.equal(nd.projects.find(p=>p.id==='commerce')!.status,'complete');
   const second=new GameStore(storage,now+1000);
   assert.equal(second.state.coins,expected);assert.equal(second.state.gems,2);
-  assert.equal(second.state.districts[0].projects.find(p=>p.id==='water')!.endsAt,now+4860000);
+  assert.equal(second.state.districts[0].projects.find(p=>p.id==='water')!.endsAt,now+8100000);
   validateSave(second.state);
 });
 test('failed migration backup leaves the original saved game untouched',()=>{
@@ -124,11 +124,11 @@ test('unrelated test work stays separate from final construction and uniform inc
   for(const difficulty of ['easy','medium','hard']as const){d.difficulty=difficulty;assert.equal(actualWorkDuration(d,STREET_WORK_MS),30000);}
   assert.equal(buildingIncomePeriod(),240000);
   assert.equal(buildingIncomePeriod('wheat'),240000);
-  assert.equal(projects().find(p=>p.id==='water')!.duration,5400);
-  assert.equal(projects().find(p=>p.id==='power')!.duration,5400);
-  assert.equal(projects().find(p=>p.id==='flag')!.duration,3300);
+  assert.equal(projects().find(p=>p.id==='water')!.duration,9000);
+  assert.equal(projects().find(p=>p.id==='power')!.duration,9000);
+  assert.equal(projects().find(p=>p.id==='flag')!.duration,3600);
   setTestTimers(false);assert.equal(buildingIncomePeriod(),240000);
-  d.difficulty='hard';assert.equal(actualWorkDuration(d,STREET_WORK_MS),2100000);
+  d.difficulty='hard';assert.equal(actualWorkDuration(d,STREET_WORK_MS),2520000);
   assert.equal(FINAL_TIMING.wheelMs,7200000);
   for(const finale of [false,true]){
     const defs=projects(finale);assert.equal(defs.length,7);

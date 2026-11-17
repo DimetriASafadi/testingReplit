@@ -3,7 +3,7 @@ name: Reconstruction product rules
 description: User-approved work durations, staged paving, depot capacity and district life direction.
 ---
 
-One street's work budget includes bulldozer preparation to sand then compacted aggregate (بيسكورس), followed by asphalt-machine work. The user replaced the earlier eight-minute budget with 25 base minutes on 2026-11-12; the latest explicit building-duration table supersedes earlier floor-count bands.
+One street's work budget includes bulldozer preparation to sand then compacted aggregate (بيسكورس), followed by asphalt-machine work. The user's latest balancing table replaces the earlier 25-minute budget with 30 base minutes; the latest explicit building-duration table supersedes earlier floor-count bands.
 
 **Why:** The user explicitly confirmed that the total includes preparation, not just asphalt, then supplied a new final balancing table.
 
@@ -15,7 +15,7 @@ Equipment purchases are now requested to be global across neighborhoods, rather 
 
 **How to apply:** Preserve all existing equipment and upgrades. Busy machines must remain reserved globally until their current trip ends; a district switch must not duplicate equipment or interrupt its return.
 
-Final gameplay durations must be stored separately from temporary testing overrides. On 2026-11-12 the user requested and approved new explicit building durations, water/electricity/sewer projects at 90 minutes, a buildable flagpole at 55 minutes, and street work at 25 minutes. The user also replaced the ten-minute building/fifteen-minute farm income policy with four-minute payouts for every income-producing building, including farms.
+Final gameplay durations must be stored separately from temporary testing overrides. The user's latest explicit table supersedes the earlier construction schedule: water/electricity 150 minutes, sewer 160, park 90, services 120, security 95, buildable flagpole 60 and street work 30. The four-minute payout policy remains unchanged for every income-producing building, including farms.
 
 **Why:** The user supplied a new detailed balancing table after testing and explicitly said all income should take four minutes, superseding the earlier farm exception.
 

@@ -22,15 +22,25 @@ beforeEach(()=>setTestTimers(true));
 
 // Independent acceptance table, not derived from the configuration under test.
 const EXPECTED = {
-  work:1,equipment_store:1,recycling:1,glass:30,cement:30,steel:35,asphalt:10,food_factory:35,water_treatment:35,
-  small_house:5,medium_house:10,villa:15,housing_4:20,housing_6:23,housing_complex:45,modern_housing:35,
-  traditional_housing:18,housing_tower:40,tourist_villa:30,wheat:10,citrus:17,olive:17,vegetables:15,
-  strawberry:16,cattle:25,palms:15,corn:15,protective_trees:10,ornamental_trees:10,
-  food_shop:15,clothes_shop:15,shoe_shop:15,traditional_mall:30,modern_mall:40,municipality:15,
-  zoo:25,falafel:15,shawarma:20,western_food:30,luxury_restaurant:35,cafe:20,snack_kiosk:10,
-  school:30,hospital:40,mosque:45,church:45,sports_club:30,recreation_park:50,wood_factory:30,
-  household_shop:20,supermarket:25,toy_shop:25,juice_shop:20,drinks_factory:35,juice_factory:35,grapes:15,palestine_flag:55,
+  work:1,equipment_store:1,recycling:1,glass:90,cement:90,steel:120,asphalt:30,food_factory:120,water_treatment:120,
+  small_house:7,medium_house:17,villa:30,housing_4:40,housing_6:50,housing_complex:120,modern_housing:100,
+  traditional_housing:40,housing_tower:110,tourist_villa:50,wheat:30,citrus:40,olive:40,vegetables:35,
+  strawberry:35,cattle:70,palms:35,corn:40,protective_trees:25,ornamental_trees:30,
+  food_shop:35,clothes_shop:40,shoe_shop:35,traditional_mall:90,modern_mall:120,municipality:30,
+  zoo:55,falafel:35,shawarma:45,western_food:75,luxury_restaurant:120,cafe:45,snack_kiosk:30,
+  school:90,hospital:120,mosque:90,church:90,sports_club:65,recreation_park:110,wood_factory:75,
+  household_shop:50,supermarket:55,toy_shop:50,juice_shop:45,drinks_factory:90,juice_factory:95,grapes:35,palestine_flag:60,
 };
+test('existing balanced saves retain active deadlines when the construction schedule changes',()=>{
+  const state=newGame(BASE),d=state.districts[0],storage=new Storage();
+  Object.assign(d.plots[0],{status:'building',buildingId:'glass',startedAt:BASE-60000,endsAt:BASE+29*60000});
+  Object.assign(d.projects[0],{status:'building',startedAt:BASE-60000,endsAt:BASE+89*60000});
+  storage.setItem(SAVE_KEY,JSON.stringify(state));
+  const restored=new GameStore(storage,BASE).state.districts[0];
+  assert.equal(restored.plots[0].endsAt,BASE+29*60000);
+  assert.equal(restored.projects[0].endsAt,BASE+89*60000);
+  validateSave(new GameStore(storage,BASE).state);
+});
 test('every catalogue building has its exact requested minutes in every difficulty, independent of test mode',()=>{
   assert.deepEqual(BUILDING_MINUTES,EXPECTED);
   assert.deepEqual(BUILDINGS.map(b=>b.id).sort(),Object.keys(EXPECTED).sort());
@@ -43,9 +53,9 @@ test('every catalogue building has its exact requested minutes in every difficul
         assert.equal(building(id).duration,minutes*60,id);
         assert.equal(buildingWorkDuration(d,building(id).duration*1000),Math.round(minutes*60000*policy.time),`${id}:${difficulty}`);
       }
-      assert.equal(buildingWorkDuration(d,STREET_WORK_MS),Math.round(25*60000*policy.time));
+      assert.equal(buildingWorkDuration(d,STREET_WORK_MS),Math.round(30*60000*policy.time));
       for(const p of projects()) {
-        const minutes={water:90,power:90,housing:90,park:60,services:65,commerce:60,flag:55}[p.id as 'water'];
+        const minutes={water:150,power:150,housing:160,park:90,services:120,commerce:95,flag:60}[p.id as 'water'];
         assert.equal(p.duration,minutes*60,p.id);
         assert.equal(workDuration(d,p.duration*1000),Math.round(minutes*60000*policy.time));
       }
@@ -122,10 +132,10 @@ test('in-progress accelerated construction and projects retain progress; overdue
   Object.assign(d.projects[0],{status:'building',startedAt:BASE-15000,endsAt:BASE+15000});
   const storage=new Storage(); storage.setItem(SAVE_KEY,JSON.stringify(previous));
   const store=new GameStore(storage,BASE),nd=store.state.districts[0],p=nd.plots[0];
-  const duration=Math.round(23*60000*1.4)/2;
+  const duration=Math.round(50*60000*1.4)/2;
   assert.equal(p.endsAt-p.startedAt,duration);
   assert.equal(BASE-p.startedAt,duration*.25);
-  assert.equal(nd.projects[0].endsAt-BASE,Math.round(90*60000*1.4)*.5);
+  assert.equal(nd.projects[0].endsAt-BASE,Math.round(150*60000*1.4)*.5);
   assert.equal(nd.plots[1].status,'built');
   assert.equal(nd.plots[1].endsAt,BASE-5000);
   assert.deepEqual(new GameStore(storage,BASE).state,store.state);
@@ -155,7 +165,7 @@ for(const offset of [0,8000,16000,22000,33000,45000]) {
     assert.equal(p.asphaltStart-p.aggregateEnd,5000);
     assert.equal(p.dozerReturnEnd-p.aggregateEnd,5000);
     assert.equal(w.returnEnd-w.workEnd,10000);
-    assert.equal(p.aggregateEnd-w.arrival+w.workEnd-p.asphaltStart,offset<40000?25*60000*1.2:30000);
+    assert.equal(p.aggregateEnd-w.arrival+w.workEnd-p.asphaltStart,offset<40000?30*60000*1.2:30000);
     assert.equal(store.state.wheel!.nextAt,old.wheel.nextAt);
     assert.deepEqual(store.state.ads,old.ads);
     assert.deepEqual(new GameStore(storage,now).state,store.state);

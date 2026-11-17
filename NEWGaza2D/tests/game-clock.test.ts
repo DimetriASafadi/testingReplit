@@ -46,7 +46,7 @@ test('wall clock jumps in either direction never complete buildings or grant inc
     }
     f.advance(1000);store.tick();
     assert.equal(store.state.lastSeen,BASE+1000,'returning the wall clock does not freeze real elapsed progress');
-    f.advance(900000);store.tick();assert.equal(store.state.districts[0].plots[0].status,'built');
+    f.advance(building('food_shop').duration*1000);store.tick();assert.equal(store.state.districts[0].plots[0].status,'built');
     assert.throws(()=>store.dispatch({type:'collectBuilding',plotId:0}));
     f.advance(240000);store.tick();
     const before=store.state.coins;store.dispatch({type:'collectBuilding',plotId:0});
@@ -107,7 +107,7 @@ test('a previously advanced saved epoch keeps progressing instead of freezing un
 
 test('Android same-boot absence uses elapsedRealtime, includes deep sleep, and cannot be credited twice',()=>{
   const {store,clock,storage,advance}=fixture(true),d=store.state.districts[0];
-  store.dispatch({type:'place',plotId:0,buildingId:'food_shop',orientation:0});
+  store.dispatch({type:'place',plotId:0,buildingId:'recycling',orientation:0});
   advance(10000);store.tick();
   const previous=JSON.parse(storage.getItem(SAVE_KEY)!);
   assert.equal(previous.clockAnchor.elapsedMs,110000);
@@ -118,7 +118,7 @@ test('Android same-boot absence uses elapsedRealtime, includes deep sleep, and c
   assert.equal(reopened.state.lastSeen,BASE+1200000);
   assert.equal(reopened.state.districts[0].plots[0].status,'built');
   const coins=reopened.state.coins;reopened.dispatch({type:'collectBuilding',plotId:0});
-  assert.equal(reopened.state.coins-coins,building('food_shop').income);
+  assert.equal(reopened.state.coins-coins,building('recycling').income);
   const current=JSON.parse(storage.getItem(SAVE_KEY)!);
   const againClock=new OfflineGameClock(()=>0,BASE-86400000);
   againClock.restore(current.lastSeen,current.clockAnchor,{bootCount:7,elapsedMs:1300000});
@@ -317,7 +317,7 @@ test('offline return settles buildings, rubble, roads, projects and income once 
   mono+=1000;wall+=1000;assert.equal(store.flush(),true);
   const saved=JSON.parse(storage.getItem(SAVE_KEY)!);
   validateSave(saved);
-  wall+=7200000;
+  wall+=3*60*60_000;
   const reopenedClock=new OfflineGameClock(()=>0,BASE,()=>wall);
   reopenedClock.restore(saved.lastSeen,saved.clockAnchor);
   const reopened=new GameStore(storage,reopenedClock.now(),reopenedClock),rd=reopened.state.districts[0];

@@ -129,7 +129,7 @@ test('flag: public-service catalog building has the original price and no income
   const def = building('palestine_flag');
   assert.equal(def.category, 'services');
   assert.equal(def.cost, projects(false).find(p => p.id === 'flag')!.cost);
-  assert.equal(def.duration, 55 * 60);
+  assert.equal(def.duration, 60 * 60);
   assert.equal(def.income, 0);
 });
 test('flag: manual project start is rejected without charging coins or gems', () => {
@@ -882,7 +882,7 @@ test('infrastructure prerequisites and removed investments cannot be restarted',
   for(const id of ['farm','road','industry'])assert.throws(()=>store.dispatch({type:'project',projectId:id}),/غير معروف/);
   store.dispatch({type:'project',projectId:'water'});
   const p=store.state.districts[0].projects.find(p=>p.id==='water')!;
-  assert.equal(p.endsAt-p.startedAt,90*60000);
+  assert.equal(p.endsAt-p.startedAt,150*60000);
   store.tick(p.endsAt);store.dispatch({type:'project',projectId:'housing'});
   assert.equal(store.state.coins,1000000-18000-25000);
 });

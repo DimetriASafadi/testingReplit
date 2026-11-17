@@ -85,7 +85,7 @@ export function roadHtml(st: GameState, d: DistrictState, roadId: string, hasAsp
     { ok: free.length > 0, t: `آلية سفلتة متاحة (${fmt(free.length)}/${fmt(st.pavers?.length ?? 0)})` },
     { ok: st.coins >= cost, t: `الرصيد يكفي التكلفة ${fmt(cost)}` },
   ];
-  return `${head}<dt>التكلفة</dt><dd class="num">${fmt(cost)}</dd><dt>مدة العمل في الموقع</dt><dd><bdi class="num">${clock(buildingWorkDuration(d, STREET_WORK_MS))}</bdi> + سفر الآليات</dd><dt>الصعوبة</dt><dd>${difficultyOf(d).name}</dd></dl><p class="note">رمل ثم بيسكورس ثم أسفلت، من بداية الشارع إلى نهايته. المدة الأساسية 25 دقيقة للمراحل مجتمعة وتزيد حسب الصعوبة. تكلفة الشارع الكامل ${fmt(ROAD_COST)} عملة؛ تُحسب الأجزاء غير المنجزة فقط بنسبة عددها.</p>
+  return `${head}<dt>التكلفة</dt><dd class="num">${fmt(cost)}</dd><dt>مدة العمل في الموقع</dt><dd><bdi class="num">${clock(buildingWorkDuration(d, STREET_WORK_MS))}</bdi> + سفر الآليات</dd><dt>الصعوبة</dt><dd>${difficultyOf(d).name}</dd></dl><p class="note">رمل ثم بيسكورس ثم أسفلت، من بداية الشارع إلى نهايته. المدة الأساسية 30 دقيقة للمراحل مجتمعة وتزيد حسب الصعوبة. تكلفة الشارع الكامل ${fmt(ROAD_COST)} عملة؛ تُحسب الأجزاء غير المنجزة فقط بنسبة عددها.</p>
     ${reqs.map(q => `<div class="check ${q.ok ? 'ok' : ''}"><i></i>${q.t}</div>`).join('')}
     <div class="row">${(st.pavers?.length ?? 0) === 0 ? `<button class="btn ghost" data-a="dlg" data-id="fleet" data-k="road-fleet">شراء آلية سفلتة</button>` : ''}<button class="btn gold" data-a="pave" data-id="${esc(roadId)}" data-k="pave" ${reqs.every(q => q.ok) ? '' : 'disabled'}>سفلتة الشارع كاملًا · <span class="num">${fmt(cost)}</span></button></div>`;
 }

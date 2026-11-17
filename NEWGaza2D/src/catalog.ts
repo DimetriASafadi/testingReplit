@@ -65,10 +65,10 @@ export function projects(finale=false): ProjectDef[] {
   if(p.id==='water') return {...p,duration:FINAL_TIMING.waterSeconds};
   if(p.id==='power') return {...p,duration:FINAL_TIMING.powerSeconds};
   if(p.id==='flag') return {...p,duration:FINAL_TIMING.flagSeconds};
-  if(p.id==='housing') return {...p,name:'شبكة الصرف الصحي',duration:90*60};
-  if(p.id==='commerce') return {...p,name:'مبنى الأمن',duration:60*60,income:0,period:0};
-  if(p.id==='park') return {...p,duration:60*60,prerequisite:'water'};
-  if(p.id==='services') return {...p,duration:65*60};
+  if(p.id==='housing') return {...p,name:'شبكة الصرف الصحي',duration:FINAL_TIMING.sewerSeconds};
+  if(p.id==='commerce') return {...p,name:'مبنى الأمن',duration:FINAL_TIMING.securitySeconds,income:0,period:0};
+  if(p.id==='park') return {...p,duration:FINAL_TIMING.parkSeconds,prerequisite:'water'};
+  if(p.id==='services') return {...p,duration:FINAL_TIMING.servicesSeconds};
   return p;
  });
 }

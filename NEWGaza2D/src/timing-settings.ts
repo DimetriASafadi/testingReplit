@@ -1,8 +1,12 @@
 /** Production values never change when enabling the temporary playtest profile. */
 export const FINAL_TIMING = {
-  waterSeconds: 90 * 60,
-  powerSeconds: 90 * 60,
-  flagSeconds: 55 * 60,
+  waterSeconds: 150 * 60,
+  powerSeconds: 150 * 60,
+  sewerSeconds: 160 * 60,
+  parkSeconds: 90 * 60,
+  servicesSeconds: 120 * 60,
+  securitySeconds: 95 * 60,
+  flagSeconds: 60 * 60,
   incomeMs: 4 * 60_000,
   farmIncomeMs: 4 * 60_000,
   wheelMs: 2 * 60 * 60_000,
