@@ -13,8 +13,8 @@ android {
         applicationId "com.newgaza.citygame"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 18
-        versionName "1.17-offline"
+        versionCode 19
+        versionName "1.18-offline"
         manifestPlaceholders = [admobAppId: adAppId]
         buildConfigField 'boolean', 'ADS_TEST_MODE', "${adConfig.testMode}"
         buildConfigField 'boolean', 'ADS_UNDER_AGE', "${adConfig.android.underAgeOfConsent}"

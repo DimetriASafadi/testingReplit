@@ -60,13 +60,13 @@ test('reopening or updating again preserves newly earned progress, and later cor
   assert.equal(storage.getItem(SAVE_KEY),'{damaged new progress');
 });
 
-test('the explicitly requested clock-protection generation resets a completed previous clean-start generation once', () => {
+for(const previousEpoch of ['2026-11-balance-reset','2026-11-offline-clock-reset'])test(`the requested clean generation resets ${previousEpoch} exactly once`, () => {
   const storage=new Storage(),old=newGame(NOW-60000);
   old.coins=999999;old.gems=99;
   storage.setItem(SAVE_KEY,JSON.stringify(old));
   storage.setItem(UPGRADE_BACKUP_KEY,'previous generation backup');
-  storage.setItem(ANDROID_CLEAN_START_KEY,'2026-11-balance-reset');
-  assert.notEqual(ANDROID_CLEAN_START_EPOCH,'2026-11-balance-reset');
+  storage.setItem(ANDROID_CLEAN_START_KEY,previousEpoch);
+  assert.notEqual(ANDROID_CLEAN_START_EPOCH,previousEpoch);
   assert.equal(prepareAndroidFreshStart('android',storage,NOW),true);
   assert.deepEqual(JSON.parse(storage.getItem(SAVE_KEY)!),newGame(NOW));
   assert.equal(storage.getItem(UPGRADE_BACKUP_KEY),null);
