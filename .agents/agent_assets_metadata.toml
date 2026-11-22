@@ -1384,3 +1384,17 @@ mtime_ms = 1794909190816
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/9e7fee00-8d21-44e3-950c-a8cbbfd2e8cc/bc1a4694-23c1-4c51-bb0f-ef9d7e1e7897"
 storage_version_token = "1794909229408332"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "KNB5iCL748ykeljAjEZFa"
+uri = "file://generated-artifacts/new-gaza-2d-1.19.apk"
+type = "unspecified"
+title = "NewGaza Android 1.19 APK"
+description = "33.14 MB APK with the latest wheel, income, project-gem and collection updates. App display name is NewGaza. Updating from 1.18 preserves existing progress; no new reset was added."
+logical_id = "e4dd5a13-230c-4fbb-98c9-efe84c48c53e"
+content_hash = "sha256:df59ac53f55d22a10c90c9d0d51cca9ad275bfa953bbf69f45b410b4494aa75b"
+size = 34749194
+mtime_ms = 1795345077674
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/e4dd5a13-230c-4fbb-98c9-efe84c48c53e/1e0d0f3c-6c6e-4959-a771-b5f87c73ff06"
+storage_version_token = "1795345177197280"
+content_type = "application/octet-stream"
