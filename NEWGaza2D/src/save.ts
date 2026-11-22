@@ -25,15 +25,15 @@ export function validateSave(value: unknown): asserts value is GameState {
   require(s.timerProfile===undefined || ['normal','minute-test','test-30s','production-v2','production-v3'].includes(s.timerProfile));
   require(s.balanceVersion===undefined || s.balanceVersion===1);
   require(s.clearingTimerVersion===undefined || s.clearingTimerVersion===1);
-  require(s.incomeTimerVersion===undefined || [1,2].includes(s.incomeTimerVersion));
+  require(s.incomeTimerVersion===undefined || [1,2,3].includes(s.incomeTimerVersion));
   require(s.exchanges===undefined || (Array.isArray(s.exchanges)&&s.exchanges.every(x=>typeof x==='string'&&x.length>=8&&x.length<=100)&&new Set(s.exchanges).size===s.exchanges.length));
   if(s.wheel)require(integer(s.wheel.startedAt)&&s.wheel.startedAt<=s.lastSeen&&integer(s.wheel.nextAt)&&
     (s.wheel.cooldownMs!==undefined?
       integer(s.wheel.cooldownMs)&&s.wheel.cooldownMs>0&&s.wheel.cooldownMs<=WHEEL_COOLDOWN&&s.wheel.nextAt===s.wheel.startedAt+s.wheel.cooldownMs:
-      s.wheel.bonus===true?s.wheel.nextAt>s.wheel.startedAt&&s.wheel.nextAt<=s.wheel.startedAt+WHEEL_COOLDOWN:s.wheel.bonus===undefined&&s.wheel.nextAt===s.wheel.startedAt+WHEEL_COOLDOWN)&&integer(s.wheel.result)&&!!WHEEL_PRIZES[s.wheel.result]);
+      s.wheel.bonus===true?s.wheel.nextAt>s.wheel.startedAt&&s.wheel.nextAt<=s.wheel.startedAt+WHEEL_COOLDOWN:s.wheel.bonus===undefined&&[7200000,WHEEL_COOLDOWN].includes(s.wheel.nextAt-s.wheel.startedAt))&&integer(s.wheel.result)&&!!WHEEL_PRIZES[s.wheel.result]);
   if(s.wheel) {
-    require(s.wheel.prizeVersion===undefined || [1,2].includes(s.wheel.prizeVersion));
-    require(s.wheel.prizeVersion!==2 || !!s.wheel.prize);
+    require(s.wheel.prizeVersion===undefined || [1,2,3].includes(s.wheel.prizeVersion));
+    require(![2,3].includes(s.wheel.prizeVersion??0) || !!s.wheel.prize);
     if(s.wheel.prize) {
       const expected=wheelReward(wheelPrizeTable(s.wheel)[s.wheel.result]);
       require(Object.entries(expected).every(([key,n])=>s.wheel!.prize?.[key as keyof typeof expected]===n));
@@ -43,6 +43,9 @@ export function validateSave(value: unknown): asserts value is GameState {
     const a=s.ads;require(a&&typeof a==='object'&&!Array.isArray(a)&&integer(a.nextAt)&&[0,1].includes(a.spinCredits));
     require(a.batchUsed===undefined || (integer(a.batchUsed)&&a.batchUsed<=5));
     require(a.batchNextAt===undefined || integer(a.batchNextAt));
+    require(a.wheelDayUsed===undefined || (integer(a.wheelDayUsed)&&a.wheelDayUsed<=5));
+    require(a.wheelDayAt===undefined || (integer(a.wheelDayAt)&&a.wheelDayAt<=s.lastSeen));
+    require(!(a.wheelDayUsed??0) || a.wheelDayAt!==undefined);
     require((a.batchUsed??0)<5 ? !a.batchNextAt : (a.batchNextAt??0)>0);
     const id=(v:unknown)=>typeof v==='string'&&/^ad-[1-9]\d*$/.test(v)&&Number(v.slice(3))<=s.sequence;
     require(a.lastClaimId===undefined||id(a.lastClaimId));

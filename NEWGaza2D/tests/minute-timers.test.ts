@@ -21,9 +21,9 @@ function setup() {
   store.dispatch({type:'difficulty',difficulty:'easy'});
   return { store, storage };
 }
-test('construction and projects use final durations while all income waits four minutes', () => {
-  assert.equal(buildingIncomePeriod(), 240000);
-  assert.equal(buildingIncomePeriod('wheat'), 240000);
+test('construction and projects use final durations while all income waits six minutes', () => {
+  assert.equal(buildingIncomePeriod(), 360000);
+  assert.equal(buildingIncomePeriod('wheat'), 360000);
   for (const b of BUILDINGS) {
     const { store } = setup(), p = store.state.districts[0].plots[0];
     store.dispatch({ type: 'place', plotId: p.id, buildingId: b.id, orientation: 0 });
@@ -32,7 +32,7 @@ test('construction and projects use final durations while all income waits four 
     store.tick(p.endsAt); assert.equal(p.status, 'built');
     if (b.income) {
       const period = buildingIncomePeriod(b.id);
-      assert.throws(() => store.dispatch({ type: 'collectBuilding', plotId: p.id }), /04:00/);
+      assert.throws(() => store.dispatch({ type: 'collectBuilding', plotId: p.id }), /06:00/);
       store.tick(p.incomeAt + period);
       const coins = store.state.coins;
       store.dispatch({ type: 'collectBuilding', plotId: p.id });

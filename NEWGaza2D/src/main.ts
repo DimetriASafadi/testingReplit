@@ -15,6 +15,7 @@ import { BUILDINGS, DISTRICTS, EQUIPMENT, building, projects } from './catalog';
 import { GameStore, SAVE_KEY, districtProgress, districtComplete, jobPhase, factoryRotationBlocked, canEnterDistrict, nextUnfinishedDistrict } from './engine';
 import { difficultyOf, projectIncome, workDuration } from './economy';
 import { COIN_PACKS, savedWheelPrize } from './rewards';
+import { PROJECT_GEMS } from './gems';
 import { roadsFor } from './roads';
 import { difficultyHtml, wheelButton, wheelHtml, wheelSpinning, mountWheel, coinStoreHtml, gemStoreHtml, exchangeHtml, paverSection, roadHtml, roadWorkPhase, celebrate } from './expansion-ui';
 import type { Category, DistrictState, EquipmentKind, GameState, Plot, Orientation } from './model';
@@ -122,6 +123,8 @@ function download(text: string, name: string) { const a = document.createElement
 // ---------- UI state ----------
 const ui = { selDistrict: null as string | null, plot: null as number | null, cat: 'all' as Category | 'all', catPage: 0, dialogTab: 0, dialogPage: 0, pick: null as string | null, orient: 0 as Orientation, dialog: null as null | 'needs' | 'fleet' | 'mats' | 'projects' | 'progress' | 'save' | 'audio' | 'building-disposal' | 'difficulty' | 'restart' | 'wheel' | 'coins' | 'gems' | 'exchange' | 'accelerate' | 'road', objectiveHidden: false, road: null as string | null, diffPick: '' as string, restartRun: 0, exchangePack: 0, exchangeReq: '' };
 const announcedSpin = new Set<number>(); const celebratedNow = new Set<string>();
+// Seed from loaded receipts: only newly earned project gems trigger a notice.
+const announcedProjectRewards = new Set(store.state.districts.flatMap(d=>d.projects.filter(p=>p.gemRewarded).map(p=>`${d.id}:${p.id}`)));
 let needsCollapsed=false;
 const hudLayout=watchHudLayout(()=>document.getElementById('hud'));
 let accelerating: {districtId:string;plotId:number;startedAt:number}|null=null;
@@ -270,7 +273,7 @@ function flagProjectRow(d: DistrictState, name: string, status: string, rewarded
   if (status === 'complete') info = 'مكتمل';
   else if (building) info = `قيد بناء السارية · متبقٍ <span class="num">${dur(building.endsAt - now)}</span>`;
   else { info = 'يُنجز تلقائيًا بعد اكتمال بناء سارية علم فلسطين من مباني الخدمات العامة'; btn = `<button class="btn ghost sm" data-a="flag-catalog" data-k="p-flag-catalog">مباني الخدمات</button>`; }
-  return `<div class="item ${status === 'complete' ? 'complete' : building ? 'building' : 'idle'}"><span class="st"></span><div><h3>${esc(name)}</h3><p>${info}</p><small class="project-gems">${gemIcon} <span class="num">3</span> جواهر · ${rewarded ? 'تمت مكافأة الإنجاز الأول' : 'مكافأة أول إنجاز فقط'}</small></div>${btn}</div>`;
+  return `<div class="item ${status === 'complete' ? 'complete' : building ? 'building' : 'idle'}"><span class="st"></span><div><h3>${esc(name)}</h3><p>${info}</p><small class="project-gems">${gemIcon} <span class="num">${PROJECT_GEMS}</span> جوهرة · ${rewarded ? 'تمت مكافأة الإنجاز الأول' : 'مكافأة أول إنجاز فقط'}</small></div>${btn}</div>`;
 }
 
 function plotSheet(st: GameState, d: DistrictState, now: number) {
@@ -409,7 +412,7 @@ function dialogHtml(st: GameState, now: number): [string, string] {
       else if (ps.status === 'building') { info = `قيد التنفيذ · متبقٍ <span class="num">${dur(ps.endsAt - now)}</span>`; }
       else if (ps.status === 'ready') { info = `جاهز · عائد <span class="num">${fmt(projectIncome(d, def))}</span>`; btn = `<button class="btn gold sm" data-a="cproj" data-id="${def.id}" data-k="c-${def.id}">جمع</button>`; }
       else { if (def.period && ps.incomeAt) { const next = ps.incomeAt + buildingIncomePeriod(); const r = now >= next; info = `الدخل التالي <bdi class="num income-clock">${incomeClock(next - now)}</bdi>${r ? ' · الدخل جاهز للجمع' : ''}`; btn = `<button class="btn gold sm" data-a="cproj" data-id="${def.id}" data-k="c-${def.id}" ${r ? '' : 'disabled'}>جمع</button>`; } else if (repeat) { info = 'مكتمل · يمكن تكرار الدورة'; btn = `<button class="btn ghost sm" data-a="proj" data-id="${def.id}" data-k="p-${def.id}" ${st.coins < def.cost ? 'disabled' : ''}>دورة جديدة</button>`; } else info = 'مكتمل'; }
-      return `<div class="item ${ps.status}"><span class="st"></span><div><h3>${esc(def.name)}</h3><p>${info}</p><small class="project-gems">${gemIcon} <span class="num">3</span> جواهر · ${ps.gemRewarded ? 'تمت مكافأة الإنجاز الأول' : 'مكافأة أول إنجاز فقط'}</small></div>${btn || '<span></span>'}</div>`; }).join('')}</div>`];
+      return `<div class="item ${ps.status}"><span class="st"></span><div><h3>${esc(def.name)}</h3><p>${info}</p><small class="project-gems">${gemIcon} <span class="num">${PROJECT_GEMS}</span> جوهرة · ${ps.gemRewarded ? 'تمت مكافأة الإنجاز الأول' : 'مكافأة أول إنجاز فقط'}</small></div>${btn || '<span></span>'}</div>`; }).join('')}</div>`];
   }
   if (ui.dialog === 'progress' && d) {
     const rub = d.plots.filter(p => p.status === 'rubble').length, built = d.plots.filter(p => p.status === 'built').length;
@@ -462,6 +465,14 @@ dlg.addEventListener('cancel', e => { e.preventDefault();dismissDialog(); });
 /** Forced difficulty, wheel result announcement and one-time celebration. */
 function expansionChecks() {
   const st = S(), d = cur(), now = gameNow();
+  let projectGems=0;
+  for(const district of st.districts)for(const p of district.projects) {
+    const key=`${district.id}:${p.id}`;
+    if(p.gemRewarded&&!announcedProjectRewards.has(key)) {
+      announcedProjectRewards.add(key);projectGems+=PROJECT_GEMS;
+    }
+  }
+  if(projectGems)toast(`مكافأة إنجاز المشاريع: +${fmt(projectGems)} جوهرة`);
   if (d && !d.claimed && !d.difficultyChosen) { if (ui.dialog !== 'difficulty') { ui.dialog = 'difficulty'; ui.dialogTab = 0; ui.dialogPage = 0; ui.diffPick = d.difficulty ?? ''; resetScroll('dlg'); } }
   else if (ui.dialog === 'difficulty') ui.dialog = null;
   const w = st.wheel;

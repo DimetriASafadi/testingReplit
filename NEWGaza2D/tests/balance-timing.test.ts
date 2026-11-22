@@ -8,7 +8,8 @@ import { buildingIncomePeriod, incomeIntervalLabel } from '../src/game-timing';
 import { incomeClock } from '../src/income-clock';
 import { buildingIncomeDetails } from '../src/building-income';
 import { setTestTimers, wheelCooldown, effectiveDuration, FINAL_TIMING } from '../src/timing-settings';
-import { LEGACY_WHEEL_PRIZES, WHEEL_PRIZES, savedWheelPrize, wheelReward } from '../src/rewards';
+import { LEGACY_WHEEL_PRIZES, PREVIOUS_WHEEL_PRIZES, WHEEL_PRIZES, savedWheelPrize, wheelReward } from '../src/rewards';
+import { beginAd, markAdEarned, settleEarnedAd, wheelAdsRemaining, adUnavailable, WHEEL_AD_DAY_MS } from '../src/ads/ledger';
 import { validateSave } from '../src/save';
 import { roadsFor } from '../src/roads';
 
@@ -19,6 +20,81 @@ class Storage {
   setItem(k:string,v:string){if(this.fail)throw Error('quota');this.values.set(k,v);}
 }
 beforeEach(()=>setTestTimers(true));
+
+test('wheel rewards rise exactly 50 percent while version-two receipts remain unchanged',()=>{
+  for(const [i,old] of PREVIOUS_WHEEL_PRIZES.entries()) {
+    for(const k of ['coins','gems','iron','wood','concrete'] as const)
+      assert.equal(WHEEL_PRIZES[i][k],old[k]*1.5);
+    const state=newGame(BASE),storage=new Storage();
+    state.wheel={startedAt:BASE-5000,nextAt:BASE+7195000,result:i,prizeVersion:2,prize:wheelReward(old)};
+    storage.setItem(SAVE_KEY,JSON.stringify(state));
+    const restored=new GameStore(storage,BASE);
+    assert.deepEqual(savedWheelPrize(restored.state.wheel!),wheelReward(old));
+    assert.equal(restored.state.gems,state.gems);
+    validateSave(restored.state);
+  }
+});
+test('five daily wheel ads are independent of currency batches and survive reload; free spins continue',()=>{
+  const state=newGame(BASE),storage=new Storage();
+  state.wheel={startedAt:BASE-5000,nextAt:BASE+21595000,result:0,prizeVersion:3,prize:wheelReward(WHEEL_PRIZES[0])};
+  state.ads={nextAt:0,spinCredits:0,batchUsed:5,batchNextAt:BASE+1000000};
+  assert.equal(adUnavailable(state,'wheel',BASE),'');
+  for(let i=0;i<5;i++) {
+    const now=BASE+i*60000,id=beginAd(state,'wheel',now);
+    assert.equal(wheelAdsRemaining(state,now),5-i,'failed/requested ads do not consume quota');
+    markAdEarned(state,id);settleEarnedAd(state,now);
+    assert.equal(wheelAdsRemaining(state,now),4-i);
+    assert.equal(state.ads.batchUsed,5);
+    settleEarnedAd(state,now);
+    state.ads.spinCredits=0;state.ads.nextAt=0;
+  }
+  state.lastSeen=BASE+300000;
+  storage.setItem(SAVE_KEY,JSON.stringify(state));
+  const restored=new GameStore(storage,state.lastSeen);
+  assert.equal(wheelAdsRemaining(restored.state,BASE+21600000),0);
+  assert.throws(()=>beginAd(restored.state,'wheel',BASE+300000),/اليومية/);
+  restored.tick(BASE+21600000);
+  restored.dispatch({type:'spin'});
+  assert.equal(restored.state.wheel!.nextAt,BASE+43200000);
+  assert.equal(wheelAdsRemaining(restored.state,BASE+WHEEL_AD_DAY_MS-1),0);
+  assert.equal(wheelAdsRemaining(restored.state,BASE+WHEEL_AD_DAY_MS),5);
+});
+test('four-minute income saves retain earned payouts and relative progress exactly once',()=>{
+  const state=newGame(BASE),storage=new Storage();state.incomeTimerVersion=2;
+  for(const [i,elapsed] of [120000,240000,900000].entries())
+    Object.assign(state.districts[0].plots[i],{status:'built',buildingId:'wheat',incomeAt:BASE-elapsed});
+  storage.setItem(SAVE_KEY,JSON.stringify(state));
+  const store=new GameStore(storage,BASE),p=store.state.districts[0].plots;
+  assert.equal(p[0].incomeAt,BASE-180000);
+  assert.equal(p[1].incomeAt,BASE-360000);
+  assert.equal(p[2].incomeAt,BASE-360000);
+  assert.deepEqual(new GameStore(storage,BASE).state,store.state);
+});
+test('all completed projects including the flag pay one gem once and survive reopening',()=>{
+  const storage=new Storage(),store=new GameStore(storage,BASE),d=store.state.districts[0];
+  for(const p of d.projects)if(p.id!=='flag')Object.assign(p,{status:'building',startedAt:BASE,endsAt:BASE+1000});
+  Object.assign(d.plots[0],{status:'building',buildingId:'palestine_flag',startedAt:BASE,endsAt:BASE+1000});
+  store.tick(BASE+1000);
+  assert.equal(store.state.gems,d.projects.length);
+  assert.ok(d.projects.every(p=>p.gemRewarded&&p.status==='complete'));
+  store.tick(BASE+2000);
+  assert.equal(new GameStore(storage,BASE+3000).state.gems,d.projects.length);
+});
+test('collecting a dense district pays once with just one subscriber refresh',t=>{
+  const storage=new Storage(),store=new GameStore(storage,BASE);
+  store.dispatch({type:'enter',districtId:'zeitoun'});
+  store.dispatch({type:'difficulty',difficulty:'easy'});
+  const d=store.state.districts[0];
+  for(const p of d.plots)Object.assign(p,{status:'built',buildingId:'food_shop',incomeAt:BASE-360000});
+  let refreshes=0;store.subscribe(()=>refreshes++);
+  const before=store.state.coins,start=performance.now();
+  store.dispatch({type:'collectAllIncome'});
+  t.diagnostic(`Collected ${d.plots.length} buildings in ${(performance.now()-start).toFixed(1)} ms`);
+  assert.equal(store.state.coins-before,d.plots.length*building('food_shop').income);
+  assert.equal(refreshes,1);
+  assert.throws(()=>store.dispatch({type:'collectAllIncome'}));
+  assert.equal(new GameStore(storage,BASE).state.coins,store.state.coins);
+});
 
 // Independent acceptance table, not derived from the configuration under test.
 const EXPECTED = {
@@ -79,22 +155,22 @@ for(const difficulty of ['easy','medium','hard'] as const) {
     validateSave(store.state);
   });
 }
-test('all productive buildings pay once at 240 seconds, without stacked offline income, in all difficulties',()=>{
+test('all productive buildings pay once at 360 seconds, without stacked offline income, in all difficulties',()=>{
   for(const difficulty of ['easy','medium','hard'] as const) {
     const d=newGame(BASE).districts[0]; d.difficulty=difficulty;
     for(const [i,b] of BUILDINGS.filter(b=>b.income>0).entries()){
       const p={...d.plots[i],status:'built' as const,buildingId:b.id,incomeAt:BASE,incomeFactor:DIFFICULTIES[difficulty].income};
-      assert.equal(buildingIncomePeriod(b.id),240000);
+      assert.equal(buildingIncomePeriod(b.id),360000);
       assert.equal(buildingIncomeDetails(p,BASE+239000).amount,0);
-      assert.equal(buildingIncomeDetails(p,BASE+239999).amount,0);
+      assert.equal(buildingIncomeDetails(p,BASE+359999).amount,0);
       const expected=Math.floor(b.income*DIFFICULTIES[difficulty].income);
-      assert.equal(buildingIncomeDetails(p,BASE+240000).amount,expected);
-      assert.equal(buildingIncomeDetails(p,BASE+240000*1000).amount,expected);
+      assert.equal(buildingIncomeDetails(p,BASE+360000).amount,expected);
+      assert.equal(buildingIncomeDetails(p,BASE+360000*1000).amount,expected);
     }
   }
 });
 test('numeric income countdown has stable MM:SS boundaries and no units',()=>{
-  assert.equal(incomeIntervalLabel(),'04:00');
+  assert.equal(incomeIntervalLabel(),'06:00');
   for(const [ms,expected] of [[240000,'04:00'],[239000,'03:59'],[1001,'00:02'],[1000,'00:01'],[1,'00:01'],[0,'00:00'],[-100,'00:00']] as const)
     assert.equal(incomeClock(ms),expected);
 });
@@ -114,9 +190,9 @@ test('income migration distinguishes the previous 10/15-minute version from hist
   const storage=new Storage(),original=JSON.stringify(previous);
   storage.setItem(SAVE_KEY,original);
   const store=new GameStore(storage,BASE),plots=store.state.districts[0].plots;
-  assert.equal(plots[0].incomeAt,BASE-120000);
-  assert.equal(plots[1].incomeAt,BASE-120000);
-  assert.equal(plots[2].incomeAt,BASE-240000);
+  assert.equal(plots[0].incomeAt,BASE-180000);
+  assert.equal(plots[1].incomeAt,BASE-180000);
+  assert.equal(plots[2].incomeAt,BASE-360000);
   assert.equal(storage.getItem(UPGRADE_BACKUP_KEY),original);
   assert.equal(buildingIncomeDetails(plots[2],BASE).amount,building('cattle').income);
   const restored=new GameStore(storage,BASE+1000);
@@ -189,17 +265,17 @@ test('new balance migration does not alter clearing jobs, advertisements or whee
   assert.equal(migrated.state.wheel!.nextAt,old.wheel.nextAt);
   assert.deepEqual(migrated.state.ads,old.ads);
   assert.equal(actualWorkDuration(d,180000),30000);
-  assert.equal(wheelCooldown(),7200000);
+  assert.equal(wheelCooldown(),21600000);
   assert.equal(effectiveDuration(FINAL_TIMING.adBatchMs),30000);
 });
-test('free wheel waits exactly two hours, including reloads and test-profile changes',()=>{
+test('free wheel waits exactly six hours, including reloads and test-profile changes',()=>{
   for(const testing of [true,false]){
     setTestTimers(testing);
     const storage=new Storage(),store=new GameStore(storage,BASE);
     store.dispatch({type:'spin'});
-    const deadline=BASE+7200000;
+    const deadline=BASE+21600000;
     assert.equal(store.state.wheel!.nextAt,deadline);
-    assert.equal(store.state.wheel!.cooldownMs,7200000);
+    assert.equal(store.state.wheel!.cooldownMs,21600000);
     setTestTimers(!testing);
     const reopened=new GameStore(storage,BASE+60000);
     assert.equal(reopened.state.wheel!.nextAt,deadline);
@@ -207,7 +283,7 @@ test('free wheel waits exactly two hours, including reloads and test-profile cha
     assert.throws(()=>reopened.dispatch({type:'spin'}),/انتظر/);
     reopened.tick(deadline);
     reopened.dispatch({type:'spin'});
-    assert.equal(reopened.state.wheel!.nextAt,deadline+7200000);
+    assert.equal(reopened.state.wheel!.nextAt,deadline+21600000);
   }
   setTestTimers(true);
 });
@@ -229,12 +305,12 @@ test('historical wheel results keep their old rewards and indices without a seco
   }
   assert.deepEqual(WHEEL_PRIZES.map(p=>p.weight),LEGACY_WHEEL_PRIZES.map(p=>p.weight));
   assert.deepEqual(WHEEL_PRIZES.map(wheelReward),[
-    {coins:0,gems:0,iron:250,wood:0,concrete:0},
-    {coins:0,gems:0,iron:0,wood:400,concrete:0},
-    {coins:0,gems:0,iron:0,wood:0,concrete:300},
-    ...[10000,3000,15000,5000].map(coins=>({coins,gems:0,iron:0,wood:0,concrete:0})),
-    {coins:0,gems:10,iron:0,wood:0,concrete:0},
-    {coins:0,gems:2,iron:0,wood:0,concrete:0},
+    {coins:0,gems:0,iron:375,wood:0,concrete:0},
+    {coins:0,gems:0,iron:0,wood:600,concrete:0},
+    {coins:0,gems:0,iron:0,wood:0,concrete:450},
+    ...[15000,4500,22500,7500].map(coins=>({coins,gems:0,iron:0,wood:0,concrete:0})),
+    {coins:0,gems:15,iron:0,wood:0,concrete:0},
+    {coins:0,gems:3,iron:0,wood:0,concrete:0},
     {coins:0,gems:0,iron:0,wood:0,concrete:0},
   ]);
 });
@@ -243,6 +319,6 @@ test('backup failure and damaged new policy fields cannot overwrite the original
   const original=JSON.stringify(s);storage.setItem(SAVE_KEY,original);storage.fail=true;
   assert.throws(()=>new GameStore(storage,BASE),/احتياطية/);
   assert.equal(storage.getItem(SAVE_KEY),original);
-  for(const patch of [{balanceVersion:2},{incomeTimerVersion:3},{wheel:{startedAt:BASE,nextAt:BASE+30000,cooldownMs:30000,result:2,prizeVersion:2,prize:wheelReward(LEGACY_WHEEL_PRIZES[2])}}])
+  for(const patch of [{balanceVersion:2},{incomeTimerVersion:4},{wheel:{startedAt:BASE,nextAt:BASE+30000,cooldownMs:30000,result:2,prizeVersion:2,prize:wheelReward(LEGACY_WHEEL_PRIZES[2])}}])
     assert.throws(()=>validateSave({...newGame(BASE),...patch}));
 });

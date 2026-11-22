@@ -28,7 +28,7 @@ const rows: Array<[BuildingDef['category'], string[], string[], number[], number
  // Public flag plaza: same cost as the former flag project; completing one auto-completes project 'flag'.
  ['services',['palestine_flag'],['سارية علم فلسطين'],[1],[3000]],
 ];
-// Base coin payout per four-minute collection. Difficulty factors remain applied
+// Base coin payout per six-minute collection. Difficulty factors remain applied
 // separately when a building is placed.
 const BUILDING_INCOME: Record<string, number> = {
  glass:900, cement:1000, steel:1200, asphalt:940, food_factory:1150,

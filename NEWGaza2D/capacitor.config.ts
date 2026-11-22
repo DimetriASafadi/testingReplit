@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.newgaza.citygame',
-  appName: 'نيو غزة',
+  appName: 'NewGaza',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

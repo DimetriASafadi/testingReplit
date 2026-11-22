@@ -89,7 +89,7 @@ test('all ten wheel prizes credit exactly once including saleable iron, wood and
    assert.throws(()=>restored.dispatch({type:'spin'}));assert.deepEqual(restored.state.inventory,store.state.inventory);
    weight+=p.weight;
   }
-  assert.equal(WHEEL_PRIZES[7].gems,10);assert.equal(WHEEL_PRIZES[4].weight,2);assert.equal(WHEEL_PRIZES[5].weight,1);
+  assert.equal(WHEEL_PRIZES[7].gems,15);assert.equal(WHEEL_PRIZES[4].weight,2);assert.equal(WHEEL_PRIZES[5].weight,1);
  }finally{Math.random=random;}
 });
 test('legacy progress retains rewards, deadlines and wallet; only rebuilt paved district reaches 100',()=>{

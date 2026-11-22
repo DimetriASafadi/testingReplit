@@ -7,9 +7,9 @@ export const FINAL_TIMING = {
   servicesSeconds: 120 * 60,
   securitySeconds: 95 * 60,
   flagSeconds: 60 * 60,
-  incomeMs: 4 * 60_000,
-  farmIncomeMs: 4 * 60_000,
-  wheelMs: 2 * 60 * 60_000,
+  incomeMs: 6 * 60_000,
+  farmIncomeMs: 6 * 60_000,
+  wheelMs: 6 * 60 * 60_000,
   adBatchMs: 5 * 60 * 60_000,
 } as const;
 export const TEST_DURATION_MS = 30_000;

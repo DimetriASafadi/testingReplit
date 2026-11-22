@@ -48,7 +48,7 @@ test('wall clock jumps in either direction never complete buildings or grant inc
     assert.equal(store.state.lastSeen,BASE+1000,'returning the wall clock does not freeze real elapsed progress');
     f.advance(building('food_shop').duration*1000);store.tick();assert.equal(store.state.districts[0].plots[0].status,'built');
     assert.throws(()=>store.dispatch({type:'collectBuilding',plotId:0}));
-    f.advance(240000);store.tick();
+    f.advance(360000);store.tick();
     const before=store.state.coins;store.dispatch({type:'collectBuilding',plotId:0});
     assert.equal(store.state.coins-before,building('food_shop').income);
     assert.throws(()=>store.dispatch({type:'collectBuilding',plotId:0}));
@@ -167,8 +167,8 @@ test('clock inputs reject corrupt data; two-hour free spins stay independent of 
     assert.throws(()=>c.synchronize(sample as any));
   }
   assert.equal(isClockAnchor({version:1,bootCount:0,elapsedMs:0}),true);
-  setTestTimers(true);assert.equal(wheelCooldown(),7200000);
-  setTestTimers(false);assert.equal(wheelCooldown(),7200000);setTestTimers(true);
+  setTestTimers(true);assert.equal(wheelCooldown(),21600000);
+  setTestTimers(false);assert.equal(wheelCooldown(),21600000);setTestTimers(true);
 });
 
 test('all gameplay timer consumers use one protected source, initialized before store hydration',()=>{

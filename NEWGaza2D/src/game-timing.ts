@@ -16,14 +16,15 @@ export const timingProfile = () => TEST_TIMERS ? 'test-30s' as const : 'producti
 /** Convert the progress of legacy income cycles once, without tying revenue to
  * the temporary construction/work timer profile. Earned payouts stay earned. */
 export function migrateBuildingIncomeTiming(state: GameState, now: number) {
-  if (state.incomeTimerVersion === 2) return;
+  if (state.incomeTimerVersion === 3) return;
   // Historical periods are constants, not today's configuration.
-  const oldBase = state.incomeTimerVersion === 1 ? 600_000
+  const oldBase = state.incomeTimerVersion === 2 ? 240_000 : state.incomeTimerVersion === 1 ? 600_000
     : state.timerProfile === 'minute-test' ? 60_000
     : state.timerProfile === 'test-30s' ? 30_000
       : state.timerProfile === 'production-v2' || state.timerProfile === 'production-v3' ? 600_000
         : 3_600_000;
-  const oldFarm = state.incomeTimerVersion === 1 || state.timerProfile === 'production-v3' ? 900_000 : oldBase;
+  const oldFarm = state.incomeTimerVersion === 2 ? 240_000
+    : state.incomeTimerVersion === 1 || state.timerProfile === 'production-v3' ? 900_000 : oldBase;
   for (const district of state.districts) for (const plot of district.plots) {
     if (plot.status !== 'built' || building(plot.buildingId).income <= 0) continue;
     const oldPeriod = building(plot.buildingId).category === 'farm' ? oldFarm : oldBase;
@@ -31,7 +32,7 @@ export function migrateBuildingIncomeTiming(state: GameState, now: number) {
     const elapsed = Math.max(0, now - plot.incomeAt);
     plot.incomeAt = Math.max(0, now - Math.round(Math.min(1, elapsed / oldPeriod) * newPeriod));
   }
-  state.incomeTimerVersion = 2;
+  state.incomeTimerVersion = 3;
 }
 
 /** Rescale only work spans, never physical travel/unloading. Anchoring the

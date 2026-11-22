@@ -576,7 +576,9 @@ export class CityScene extends Phaser.Scene {
         x.lineWidth = 2; x.strokeStyle = '#a06c10'; x.beginPath(); x.arc(16, 15, 6, 0, Math.PI * 2); x.stroke();
       });
       v.coin = this.add.image(c.x, c.y - 126, coin).setOrigin(.5, 16 / 44).setDepth(6e5);
-    } else if (!ready && v.coin) { v.coin.destroy(); v.coin = undefined; }
+    }
+    // Reuse badges across collections instead of destroying hundreds together.
+    v.coin?.setVisible(ready);
     if(v.coin){
       // Farm heights are intentionally distinct from tower/building heights.
       // Keep the collectible next to the actual field, not suspended far above it.

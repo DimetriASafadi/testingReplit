@@ -122,14 +122,14 @@ test('completed neighborhoods reward automatically once and claiming only unlock
 test('unrelated test work stays separate from final construction and uniform income',()=>{
   const d=newGame().districts[0];
   for(const difficulty of ['easy','medium','hard']as const){d.difficulty=difficulty;assert.equal(actualWorkDuration(d,STREET_WORK_MS),30000);}
-  assert.equal(buildingIncomePeriod(),240000);
-  assert.equal(buildingIncomePeriod('wheat'),240000);
+  assert.equal(buildingIncomePeriod(),360000);
+  assert.equal(buildingIncomePeriod('wheat'),360000);
   assert.equal(projects().find(p=>p.id==='water')!.duration,9000);
   assert.equal(projects().find(p=>p.id==='power')!.duration,9000);
   assert.equal(projects().find(p=>p.id==='flag')!.duration,3600);
-  setTestTimers(false);assert.equal(buildingIncomePeriod(),240000);
+  setTestTimers(false);assert.equal(buildingIncomePeriod(),360000);
   d.difficulty='hard';assert.equal(actualWorkDuration(d,STREET_WORK_MS),2520000);
-  assert.equal(FINAL_TIMING.wheelMs,7200000);
+  assert.equal(FINAL_TIMING.wheelMs,21600000);
   for(const finale of [false,true]){
     const defs=projects(finale);assert.equal(defs.length,7);
     assert.ok(defs.every(p=>!p.prerequisite||defs.some(q=>q.id===p.prerequisite)));
@@ -173,6 +173,6 @@ test('building income waits for collection: four minutes for commercial building
   assert.equal(buildingIncomeDetails(p,store.state.lastSeen).amount,0);
   p.buildingId='small_house';assert.equal(buildingIncomeDetails(p,store.state.lastSeen+600000*30).amount,0);
   p.buildingId='food_shop';
-  assert.equal(buildingIncomeDetails(p,store.state.lastSeen+239999).amount,0);
-  assert.equal(buildingIncomeDetails(p,store.state.lastSeen+240000).amount,Math.floor(building('food_shop').income*.8));
+  assert.equal(buildingIncomeDetails(p,store.state.lastSeen+359999).amount,0);
+  assert.equal(buildingIncomeDetails(p,store.state.lastSeen+360000).amount,Math.floor(building('food_shop').income*.8));
 });

@@ -17,7 +17,7 @@ for(const language of ['ar','en'] as const) {
     assert.ok(svg.includes(language==='en'?'Better luck next time':'حظ أوفر'));
     if(language==='en')assert.doesNotMatch(svg,/[\u0600-\u06ff]/u);
     const state=newGame(1_800_000_000_000),now=state.lastSeen;
-    state.wheel={startedAt:now-5000,nextAt:now+25000,cooldownMs:30000,result:2,prizeVersion:2,prize:wheelReward(WHEEL_PRIZES[2])};
+    state.wheel={startedAt:now-5000,nextAt:now+25000,cooldownMs:30000,result:2,prizeVersion:3,prize:wheelReward(WHEEL_PRIZES[2])};
     const html=wheelHtml(state,now);
     assert.ok(html.includes(wheelPrizeMeta(WHEEL_PRIZES[2]).name));
     assert.ok(t(wheelPrizeMeta(WHEEL_PRIZES[2]).name).toLowerCase().includes(language==='en'?'cement':'إسمنت'));

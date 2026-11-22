@@ -33,7 +33,7 @@ export const factoryRotationBlocked = (state: GameState, plotId: number) =>
 export function newGame(now = gameNow()): GameState {
   const homes = BUILDINGS.filter(b => b.category === 'housing');
   return {
-    version: 1, clearingTimerVersion:1, campaignVersion:1, reconstructionVersion:1, expansionVersion:1, flagBuildingVersion:1, balanceVersion:1, incomeTimerVersion:2, pavers:[], exchanges:[], timerProfile: timingProfile(), coins: STARTING_COINS, gems: 0, inventory: { concrete: 0, iron: 0, wood: 0, other: 0, value: 0 },
+    version: 1, clearingTimerVersion:1, campaignVersion:1, reconstructionVersion:1, expansionVersion:1, flagBuildingVersion:1, balanceVersion:1, incomeTimerVersion:3, pavers:[], exchanges:[], timerProfile: timingProfile(), coins: STARTING_COINS, gems: 0, inventory: { concrete: 0, iron: 0, wood: 0, other: 0, value: 0 },
     units: [], jobs: [], currentDistrict: null, campaignStart: null, lastSeen: now, sequence: 0,
     districts: DISTRICTS.map((d, index) => ({
       id: d.id, unlocked: index === 0, claimed: false, camera: null,
@@ -132,7 +132,7 @@ export class GameStore implements GameAPI {
       try { const parsed: unknown = JSON.parse(raw); validateSave(parsed); expandDistrictSave(parsed); expandCitySave(parsed); validateSave(parsed); this.state = parsed }
       catch { throw new Error('تعذر التحقق من ملف الحفظ. لم نحذفه أو نستبدله؛ نزّل نسخة منه قبل اختيار بداية جديدة.') }
     } else this.state = newGame(now);
-    if(raw!==null && (this.state.clearingTimerVersion!==1 || this.state.campaignVersion!==1 || this.state.reconstructionVersion!==1 || this.state.flagBuildingVersion!==1 || this.state.balanceVersion!==1 || this.state.incomeTimerVersion!==2 || (this.state.wheel && !this.state.wheel.prize) || this.state.timerProfile!==timingProfile())) {
+    if(raw!==null && (this.state.clearingTimerVersion!==1 || this.state.campaignVersion!==1 || this.state.reconstructionVersion!==1 || this.state.flagBuildingVersion!==1 || this.state.balanceVersion!==1 || this.state.incomeTimerVersion!==3 || (this.state.wheel && !this.state.wheel.prize) || this.state.timerProfile!==timingProfile())) {
       try { this.storage.setItem(UPGRADE_BACKUP_KEY,raw); }
       catch { throw new Error('تعذر حفظ نسخة احتياطية قبل تحديث التقدم. لم نغيّر الحفظ الأصلي؛ تحقق من مساحة التخزين.'); }
     }
@@ -230,7 +230,7 @@ export class GameStore implements GameAPI {
     if (anchor) this.state.clockAnchor = anchor;
     else delete this.state.clockAnchor;
   }
-  tick(now = this.clock.now()) {
+  tick(now = this.clock.now(), notify = true) {
     ensure(Number.isSafeInteger(now) && now >= 0, 'وقت الجهاز غير صالح');
     now = Math.max(now, this.state.lastSeen);
     let changed = false;
@@ -283,7 +283,7 @@ export class GameStore implements GameAPI {
     this.syncClockAnchor();
     if (changed) balanceFleetDepots(this.state);
     if (changed || now - this.savedAt >= 10000) this.persist();
-    this.notify();
+    if (notify) this.notify();
   }
   private district(): DistrictState {
     const d = this.state.districts.find(d => d.id === this.state.currentDistrict);
@@ -297,7 +297,8 @@ export class GameStore implements GameAPI {
   private busy(id: string) { const u = this.state.units.find(u => u.id === id); return roadUnitBusy(this.state,id) || (!!u && this.state.jobs.some(j => unitInJob(j, u, this.state.lastSeen))) }
   private recycler(d: DistrictState) { return d.plots.find(p => p.buildingId === 'recycling' && p.status === 'built') }
   dispatch(action: Action) {
-    this.tick();
+    // Batch settlement and the action into one UI/scene refresh.
+    this.tick(this.clock.now(), false);
     const snapshot = structuredClone(this.state);
     try {
       const now = this.state.lastSeen;
@@ -364,7 +365,7 @@ export class GameStore implements GameAPI {
           if(bonus)this.state.ads!.spinCredits--;
           const result=wheelResult(Math.random()),prize=WHEEL_PRIZES[result];
           const nextAt=bonus?this.state.wheel!.nextAt:now+wheelCooldown();
-          this.state.wheel={nextAt,cooldownMs:nextAt-now,result,startedAt:now,prizeVersion:2,prize:wheelReward(prize),...(bonus?{bonus:true}:{})};
+          this.state.wheel={nextAt,cooldownMs:nextAt-now,result,startedAt:now,prizeVersion:3,prize:wheelReward(prize),...(bonus?{bonus:true}:{})};
           this.state.coins+=prize.coins;this.state.gems+=prize.gems;
           this.state.inventory.iron+=prize.iron;this.state.inventory.wood+=prize.wood;
           this.state.inventory.concrete+=prize.concrete;
