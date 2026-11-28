@@ -9,8 +9,8 @@ The user wants rewarded ads prepared for **both Android and the browser**, using
 
 **How to apply:** Keep Android AdMob and web rewarded integrations separate behind a shared game reward flow. Do not interpret the selected radio option as permission to omit the browser. Never present production account approval, inventory availability or consent configuration as guaranteed by merely changing an ID.
 
-The latest wheel policy permits five rewarded wheel ads per day, separately from coin/gem reward-ad batches. Free wheel spins still renew every six hours after the daily wheel ads are exhausted.
+The intended future ad policy permits five rewarded wheel ads per day, separately from coin/gem reward-ad batches. Free wheel spins renew every three hours, whether or not ads are enabled.
 
-**Why:** The user explicitly answered that the five daily ads are for the wheel only.
+**Why:** The user explicitly answered that the five daily ads are for the wheel only, then changed the free-spin cooldown to three hours and paused ads until a future release.
 
-**How to apply:** Count only confirmed earned wheel ads, persist the quota across reloads, and leave free-spin availability independent of the ad quota.
+**How to apply:** If ads are re-enabled, count only confirmed earned wheel ads, persist the quota across reloads, and leave the three-hour free-spin timer independent of the ad quota. Keep ads absent from builds while the user’s current no-ads release is active.
