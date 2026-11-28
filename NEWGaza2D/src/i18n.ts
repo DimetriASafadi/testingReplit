@@ -13,10 +13,10 @@ export function setLanguage(value:Language):boolean{
   try{localStorage.setItem(KEY,value);return true;}catch{return false;}
 }
 const dictionary:Record<string,string>={...english,
-  'دوران مجاني كل 6 ساعات.':'A free spin every 6 hours.',
+  'دوران مجاني كل 3 ساعات.':'A free spin every 3 hours.',
   'إعلانات الدولاب المتبقية':'Wheel ads remaining',
   'تتجدد كل 24 ساعة':'Renews every 24 hours',
-  'انتهت إعلانات الدولاب اليومية؛ يتجدد الدوران المجاني كل 6 ساعات.':'Daily wheel ads are exhausted; free spins still renew every 6 hours.',
+  'انتهت إعلانات الدولاب اليومية؛ يتجدد الدوران المجاني كل 3 ساعات.':'Daily wheel ads are exhausted; free spins still renew every 3 hours.',
   'مكافأة إنجاز المشاريع':'Project completion reward',
   'لوحظ تغيير في ساعة الهاتف. تم تجاهل فرق الوقت غير الموثوق؛ تقدمك محفوظ والعدادات مستمرة.':'A device clock change was detected. The untrusted difference was ignored; your progress is safe and timers keep running.',
   'تم تحديث حفظ الوقت. سيُحتسب الغياب القادم تلقائيًا دون الحاجة لترك اللعبة مفتوحة.':'Time saving was updated. Future time away will count automatically without keeping the game open.',

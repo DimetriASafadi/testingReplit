@@ -129,7 +129,7 @@ test('unrelated test work stays separate from final construction and uniform inc
   assert.equal(projects().find(p=>p.id==='flag')!.duration,3600);
   setTestTimers(false);assert.equal(buildingIncomePeriod(),360000);
   d.difficulty='hard';assert.equal(actualWorkDuration(d,STREET_WORK_MS),2520000);
-  assert.equal(FINAL_TIMING.wheelMs,21600000);
+  assert.equal(FINAL_TIMING.wheelMs,10800000);
   for(const finale of [false,true]){
     const defs=projects(finale);assert.equal(defs.length,7);
     assert.ok(defs.every(p=>!p.prerequisite||defs.some(q=>q.id===p.prerequisite)));

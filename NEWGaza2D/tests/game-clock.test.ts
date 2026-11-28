@@ -160,15 +160,15 @@ test('clock anchor stays paired with lastSeen in exports, ordinary saves and res
     assert.throws(()=>validateSave({...newGame(BASE),clockAnchor:patch}));
 });
 
-test('clock inputs reject corrupt data; two-hour free spins stay independent of ad playtests',()=>{
+test('clock inputs reject corrupt data; three-hour free spins stay independent of ad playtests',()=>{
   const c=new OfflineGameClock(()=>0,BASE);
   for(const sample of [null,{bootCount:1,elapsedMs:-1},{bootCount:1.1,elapsedMs:1},{bootCount:1,elapsedMs:Infinity}]) {
     assert.equal(isNativeClockSample(sample),false);
     assert.throws(()=>c.synchronize(sample as any));
   }
   assert.equal(isClockAnchor({version:1,bootCount:0,elapsedMs:0}),true);
-  setTestTimers(true);assert.equal(wheelCooldown(),21600000);
-  setTestTimers(false);assert.equal(wheelCooldown(),21600000);setTestTimers(true);
+  setTestTimers(true);assert.equal(wheelCooldown(),10800000);
+  setTestTimers(false);assert.equal(wheelCooldown(),10800000);setTestTimers(true);
 });
 
 test('all gameplay timer consumers use one protected source, initialized before store hydration',()=>{

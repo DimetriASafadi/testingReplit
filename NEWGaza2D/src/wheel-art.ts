@@ -2,8 +2,6 @@ import { gameNow } from './game-clock';
 import './wheel-art.css';
 import type { GameState, WheelReward } from './model';
 import { WHEEL_PRIZES, WHEEL_SPIN_MS, savedWheelPrize, wheelPrizeTable } from './rewards';
-import { ADS } from './ads/config';
-import { adUnavailable, wheelAdsRemaining } from './ads/ledger';
 import { formatNumber as fmt } from './number-format';
 import { GEM_ICON_URL, GEMS_ICON_URL } from './gem-icon';
 import { t, currentLanguage } from './i18n';
@@ -106,7 +104,6 @@ export function mountWheel(root: ParentNode, getState: () => GameState) {
 }
 
 export function wheelHtml(st: GameState, now: number) {
-  const adReason=adUnavailable(st,'wheel',Math.max(now,st.lastSeen));
   const w = st.wheel, spin = wheelSpinning(st, now), ready = wheelReady(st, now);
   const shown = w?.startedAt && !spin ? savedWheelPrize(w) : null;
   const sm = shown ? wheelPrizeMeta(shown) : null;
@@ -117,12 +114,8 @@ export function wheelHtml(st: GameState, now: number) {
       <div class="wz-ring">${ringSvg()}</div><div class="wheel-host" data-wheel-host></div>
       <div class="wz-hub">${hubSvg()}</div><div class="wheel-pointer">${pointerSvg()}</div></div>
     <div class="wz-side">
-      <p class="wheel-status" role="status">${spin ? 'الدولاب يدور…' : sm && shown ? `آخر نتيجة: <b>${sm.name}</b>${sm.n ? ' · أُضيفت إلى رصيدك' : ''}` : 'دوران مجاني كل 6 ساعات.'}</p>
+      <p class="wheel-status" role="status">${spin ? 'الدولاب يدور…' : sm && shown ? `آخر نتيجة: <b>${sm.name}</b>${sm.n ? ' · أُضيفت إلى رصيدك' : ''}` : 'دوران مجاني كل 3 ساعات.'}</p>
       <p class="wheel-timer">${ready ? st.ads?.spinCredits?'دورة إضافية محفوظة وجاهزة للاستخدام':'الدوران المجاني متاح الآن' : spin ? '&nbsp;' : `الدوران التالي بعد <bdi class="num">${clock((w?.nextAt ?? 0) - now)}</bdi>`}</p>
       <button class="wz-spin" data-a="spin" data-k="spin" ${ready ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 01-14 5M4 12a8 8 0 0114-5M18 3v4h-4M6 21v-4h4"/></svg><span>${spin ? 'يدور…' : ready ? 'أدر الآن' : 'انتظر العداد'}</span></button>
-      ${!ready&&!spin?`<button class="btn gold" data-a="reward-ad" data-id="wheel" ${adReason?'disabled':''}>شاهد إعلانًا · دورة إضافية</button><p class="ad-status">${adReason||'لا تؤخر الدورة الإضافية موعد دورانك المجاني.'}</p>`:''}
-      <p class="note">إعلانات الدولاب المتبقية: <bdi class="num">${wheelAdsRemaining(st,now)}/5</bdi> · تتجدد كل 24 ساعة</p>
-      ${ADS.testMode?'<p class="note">وضع إعلانات الاختبار</p>':''}
-      <button class="btn ghost ad-privacy" data-a="ad-privacy">خصوصية الإعلانات</button>
     </div></div></div>`;
 }

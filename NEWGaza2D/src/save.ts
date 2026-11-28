@@ -5,7 +5,7 @@ import { isOrientation } from './orientation';
 import { MIN_CAMERA_ZOOM } from './camera-overview';
 import { roadsFor, streetFor } from './roads';
 import { isDifficulty, PAVER_COST } from './economy';
-import { WHEEL_COOLDOWN, WHEEL_PRIZES, wheelPrizeTable, wheelReward } from './rewards';
+import { WHEEL_COOLDOWN, PREVIOUS_WHEEL_COOLDOWN, WHEEL_PRIZES, wheelPrizeTable, wheelReward } from './rewards';
 import { isAdPlacement } from './ads/config';
 import { validClearingDuration } from './construction-rules';
 import { isClockAnchor } from './game-clock';
@@ -29,8 +29,8 @@ export function validateSave(value: unknown): asserts value is GameState {
   require(s.exchanges===undefined || (Array.isArray(s.exchanges)&&s.exchanges.every(x=>typeof x==='string'&&x.length>=8&&x.length<=100)&&new Set(s.exchanges).size===s.exchanges.length));
   if(s.wheel)require(integer(s.wheel.startedAt)&&s.wheel.startedAt<=s.lastSeen&&integer(s.wheel.nextAt)&&
     (s.wheel.cooldownMs!==undefined?
-      integer(s.wheel.cooldownMs)&&s.wheel.cooldownMs>0&&s.wheel.cooldownMs<=WHEEL_COOLDOWN&&s.wheel.nextAt===s.wheel.startedAt+s.wheel.cooldownMs:
-      s.wheel.bonus===true?s.wheel.nextAt>s.wheel.startedAt&&s.wheel.nextAt<=s.wheel.startedAt+WHEEL_COOLDOWN:s.wheel.bonus===undefined&&[7200000,WHEEL_COOLDOWN].includes(s.wheel.nextAt-s.wheel.startedAt))&&integer(s.wheel.result)&&!!WHEEL_PRIZES[s.wheel.result]);
+      integer(s.wheel.cooldownMs)&&s.wheel.cooldownMs>0&&s.wheel.cooldownMs<=PREVIOUS_WHEEL_COOLDOWN&&s.wheel.nextAt===s.wheel.startedAt+s.wheel.cooldownMs:
+      s.wheel.bonus===true?s.wheel.nextAt>s.wheel.startedAt&&s.wheel.nextAt<=s.wheel.startedAt+PREVIOUS_WHEEL_COOLDOWN:s.wheel.bonus===undefined&&[7200000,WHEEL_COOLDOWN,PREVIOUS_WHEEL_COOLDOWN].includes(s.wheel.nextAt-s.wheel.startedAt))&&integer(s.wheel.result)&&!!WHEEL_PRIZES[s.wheel.result]);
   if(s.wheel) {
     require(s.wheel.prizeVersion===undefined || [1,2,3].includes(s.wheel.prizeVersion));
     require(![2,3].includes(s.wheel.prizeVersion??0) || !!s.wheel.prize);

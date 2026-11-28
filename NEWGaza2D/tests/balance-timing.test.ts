@@ -8,7 +8,7 @@ import { buildingIncomePeriod, incomeIntervalLabel } from '../src/game-timing';
 import { incomeClock } from '../src/income-clock';
 import { buildingIncomeDetails } from '../src/building-income';
 import { setTestTimers, wheelCooldown, effectiveDuration, FINAL_TIMING } from '../src/timing-settings';
-import { LEGACY_WHEEL_PRIZES, PREVIOUS_WHEEL_PRIZES, WHEEL_PRIZES, savedWheelPrize, wheelReward } from '../src/rewards';
+import { LEGACY_WHEEL_PRIZES, PREVIOUS_WHEEL_COOLDOWN, PREVIOUS_WHEEL_PRIZES, WHEEL_COOLDOWN, WHEEL_PRIZES, savedWheelPrize, wheelReward } from '../src/rewards';
 import { beginAd, markAdEarned, settleEarnedAd, wheelAdsRemaining, adUnavailable, WHEEL_AD_DAY_MS } from '../src/ads/ledger';
 import { validateSave } from '../src/save';
 import { roadsFor } from '../src/roads';
@@ -36,7 +36,7 @@ test('wheel rewards rise exactly 50 percent while version-two receipts remain un
 });
 test('five daily wheel ads are independent of currency batches and survive reload; free spins continue',()=>{
   const state=newGame(BASE),storage=new Storage();
-  state.wheel={startedAt:BASE-5000,nextAt:BASE+21595000,result:0,prizeVersion:3,prize:wheelReward(WHEEL_PRIZES[0])};
+  state.wheel={startedAt:BASE-5000,nextAt:BASE+10795000,result:0,prizeVersion:3,prize:wheelReward(WHEEL_PRIZES[0])};
   state.ads={nextAt:0,spinCredits:0,batchUsed:5,batchNextAt:BASE+1000000};
   assert.equal(adUnavailable(state,'wheel',BASE),'');
   for(let i=0;i<5;i++) {
@@ -53,9 +53,9 @@ test('five daily wheel ads are independent of currency batches and survive reloa
   const restored=new GameStore(storage,state.lastSeen);
   assert.equal(wheelAdsRemaining(restored.state,BASE+21600000),0);
   assert.throws(()=>beginAd(restored.state,'wheel',BASE+300000),/اليومية/);
-  restored.tick(BASE+21600000);
+  restored.tick(BASE+10800000);
   restored.dispatch({type:'spin'});
-  assert.equal(restored.state.wheel!.nextAt,BASE+43200000);
+  assert.equal(restored.state.wheel!.nextAt,BASE+21600000);
   assert.equal(wheelAdsRemaining(restored.state,BASE+WHEEL_AD_DAY_MS-1),0);
   assert.equal(wheelAdsRemaining(restored.state,BASE+WHEEL_AD_DAY_MS),5);
 });
@@ -265,17 +265,17 @@ test('new balance migration does not alter clearing jobs, advertisements or whee
   assert.equal(migrated.state.wheel!.nextAt,old.wheel.nextAt);
   assert.deepEqual(migrated.state.ads,old.ads);
   assert.equal(actualWorkDuration(d,180000),30000);
-  assert.equal(wheelCooldown(),21600000);
+  assert.equal(wheelCooldown(),10800000);
   assert.equal(effectiveDuration(FINAL_TIMING.adBatchMs),30000);
 });
-test('free wheel waits exactly six hours, including reloads and test-profile changes',()=>{
+test('free wheel waits exactly three hours, including reloads and test-profile changes',()=>{
   for(const testing of [true,false]){
     setTestTimers(testing);
     const storage=new Storage(),store=new GameStore(storage,BASE);
     store.dispatch({type:'spin'});
-    const deadline=BASE+21600000;
+    const deadline=BASE+10800000;
     assert.equal(store.state.wheel!.nextAt,deadline);
-    assert.equal(store.state.wheel!.cooldownMs,21600000);
+    assert.equal(store.state.wheel!.cooldownMs,10800000);
     setTestTimers(!testing);
     const reopened=new GameStore(storage,BASE+60000);
     assert.equal(reopened.state.wheel!.nextAt,deadline);
@@ -283,9 +283,24 @@ test('free wheel waits exactly six hours, including reloads and test-profile cha
     assert.throws(()=>reopened.dispatch({type:'spin'}),/انتظر/);
     reopened.tick(deadline);
     reopened.dispatch({type:'spin'});
-    assert.equal(reopened.state.wheel!.nextAt,deadline+21600000);
+    assert.equal(reopened.state.wheel!.nextAt,deadline+10800000);
   }
   setTestTimers(true);
+});
+test('an existing six-hour wheel deadline is shortened once without changing its saved prize',()=>{
+  const storage=new Storage(),store=new GameStore(storage,BASE);
+  store.dispatch({type:'spin'});
+  const original=structuredClone(store.state.wheel!);
+  original.nextAt=original.startedAt+PREVIOUS_WHEEL_COOLDOWN;
+  original.cooldownMs=PREVIOUS_WHEEL_COOLDOWN;
+  store.state.wheel=original;
+  storage.setItem(SAVE_KEY,JSON.stringify(store.state));
+  const restored=new GameStore(storage,BASE+5000);
+  assert.equal(restored.state.wheel!.nextAt,original.startedAt+WHEEL_COOLDOWN);
+  assert.equal(restored.state.wheel!.cooldownMs,WHEEL_COOLDOWN);
+  assert.deepEqual(restored.state.wheel!.prize,original.prize);
+  assert.ok(storage.getItem(UPGRADE_BACKUP_KEY));
+  validateSave(restored.state);
 });
 
 test('historical wheel results keep their old rewards and indices without a second grant',()=>{

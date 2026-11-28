@@ -15,7 +15,7 @@ import { districtIncome } from './district-income';
 import { buildingIncomeDetails } from './building-income';
 import { PROJECT_GEMS, DISTRICT_GEMS, HALF_TIME_GEMS } from './gems';
 import { difficultyOf, isDifficulty, PAVER_COST, projectIncome, streetPavingCost, STARTING_COINS, workDuration } from './economy';
-import { COIN_PACKS, WHEEL_COOLDOWN, WHEEL_PRIZES, wheelResult, wheelReward, migrateWheelPrize } from './rewards';
+import { COIN_PACKS, WHEEL_COOLDOWN, WHEEL_PRIZES, wheelResult, wheelReward, migrateWheelPrize, migrateWheelCooldown, wheelCooldownNeedsMigration } from './rewards';
 import { roadsFor, pavingRoute, pathLength, streetFor } from './roads';
 import { clearingWorkDuration, buildingWorkDuration, STREET_WORK_MS, STREET_STAGE_SHARES } from './construction-rules';
 import { roadUnitBusy, localUnit } from './warehouse-capacity';
@@ -132,7 +132,7 @@ export class GameStore implements GameAPI {
       try { const parsed: unknown = JSON.parse(raw); validateSave(parsed); expandDistrictSave(parsed); expandCitySave(parsed); validateSave(parsed); this.state = parsed }
       catch { throw new Error('تعذر التحقق من ملف الحفظ. لم نحذفه أو نستبدله؛ نزّل نسخة منه قبل اختيار بداية جديدة.') }
     } else this.state = newGame(now);
-    if(raw!==null && (this.state.clearingTimerVersion!==1 || this.state.campaignVersion!==1 || this.state.reconstructionVersion!==1 || this.state.flagBuildingVersion!==1 || this.state.balanceVersion!==1 || this.state.incomeTimerVersion!==3 || (this.state.wheel && !this.state.wheel.prize) || this.state.timerProfile!==timingProfile())) {
+    if(raw!==null && (this.state.clearingTimerVersion!==1 || this.state.campaignVersion!==1 || this.state.reconstructionVersion!==1 || this.state.flagBuildingVersion!==1 || this.state.balanceVersion!==1 || this.state.incomeTimerVersion!==3 || (this.state.wheel && !this.state.wheel.prize) || wheelCooldownNeedsMigration(this.state.wheel) || this.state.timerProfile!==timingProfile())) {
       try { this.storage.setItem(UPGRADE_BACKUP_KEY,raw); }
       catch { throw new Error('تعذر حفظ نسخة احتياطية قبل تحديث التقدم. لم نغيّر الحفظ الأصلي؛ تحقق من مساحة التخزين.'); }
     }
@@ -161,6 +161,7 @@ export class GameStore implements GameAPI {
     migrateClearingTiming(this.state, migrationNow);
     migrateBuildingIncomeTiming(this.state, migrationNow);
     migrateWheelPrize(this.state);
+    migrateWheelCooldown(this.state);
     applyTimingProfile(this.state, migrationNow);
     if(this.state.campaignVersion!==1) {
       // Archived districts remain in the save for their jobs, equipment and

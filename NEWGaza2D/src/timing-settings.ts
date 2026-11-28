@@ -9,7 +9,7 @@ export const FINAL_TIMING = {
   flagSeconds: 60 * 60,
   incomeMs: 6 * 60_000,
   farmIncomeMs: 6 * 60_000,
-  wheelMs: 6 * 60 * 60_000,
+  wheelMs: 3 * 60 * 60_000,
   adBatchMs: 5 * 60 * 60_000,
 } as const;
 export const TEST_DURATION_MS = 30_000;
@@ -18,7 +18,7 @@ export function setTestTimers(enabled: boolean) { TEST_TIMERS = enabled; }
 export const effectiveDuration = (normalMs: number) => TEST_TIMERS ? TEST_DURATION_MS : normalMs;
 export const effectiveWorkDuration = (normalMs: number, multiplier: number) =>
   TEST_TIMERS ? TEST_DURATION_MS : Math.round(normalMs * multiplier);
-// Free spins use their live two-hour cooldown, independently of ad playtests.
+// Free spins use a three-hour cooldown, independently of construction playtests.
 export const wheelCooldown = () => FINAL_TIMING.wheelMs;
 
 /** Construction, clearing and free spins are live; ad test timers stay separate. */

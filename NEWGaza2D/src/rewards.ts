@@ -1,6 +1,16 @@
 import type { GameState, WheelReward } from './model';
-export const WHEEL_COOLDOWN = 6*60*60*1000;
+export const WHEEL_COOLDOWN = 3*60*60*1000;
+export const PREVIOUS_WHEEL_COOLDOWN = 6*60*60*1000;
 export const WHEEL_SPIN_MS = 4500;
+export const wheelCooldownNeedsMigration = (wheel: GameState['wheel']) =>
+  !!wheel && wheel.nextAt - wheel.startedAt > WHEEL_COOLDOWN;
+export function migrateWheelCooldown(state: GameState) {
+  if (!wheelCooldownNeedsMigration(state.wheel)) return false;
+  const wheel = state.wheel!;
+  wheel.nextAt = wheel.startedAt + WHEEL_COOLDOWN;
+  wheel.cooldownMs = WHEEL_COOLDOWN;
+  return true;
+}
 /** Immutable table for already-credited historical results. Never re-credit these on migration. */
 export const LEGACY_WHEEL_PRIZES = [
  {coins:0,gems:0,iron:0,wood:0,weight:17,label:'0'},
