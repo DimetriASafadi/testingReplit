@@ -1426,3 +1426,59 @@ mtime_ms = 1795945238969
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/6b7906b4-2cf1-47e3-987f-ef0c8e780a62/5c3204bf-40d5-4b4c-a96a-366b388f7cd1"
 storage_version_token = "1795945273296015"
 content_type = "image/png"
+
+[[outputs]]
+id = "1tJVH69VdNvlXPNOYYRjF"
+uri = "file://attached_assets/generated_images/newgaza-phone-01-city-center.jpg"
+type = "image"
+title = "لقطة لعب — مركز الحي"
+description = "لقطة شاشة هاتف فعلية بعد إزالة شريط المتصفح؛ 1080×1920، مناسبة لقائمة Google Play."
+logical_id = "9f14d8fd-e1bb-480b-8e88-a0aa5922997a"
+content_hash = "sha256:04194d93bb6421fbc15069629dff2bc45708131d642ece5fe313598523f6b29e"
+size = 414282
+mtime_ms = 1795945886156
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/9f14d8fd-e1bb-480b-8e88-a0aa5922997a/2adeb292-40f4-4f89-886c-9b46281e4150"
+storage_version_token = "1795945937095625"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "PV-M_IX9e4x93b5hhTQiF"
+uri = "file://attached_assets/generated_images/newgaza-phone-02-neighborhood.jpg"
+type = "image"
+title = "لقطة لعب — الأحياء"
+description = "لقطة شاشة هاتف فعلية بعد إزالة شريط المتصفح؛ 1080×1920، مناسبة لقائمة Google Play."
+logical_id = "dcda52d6-b40b-447a-8220-32d4461738fa"
+content_hash = "sha256:eee0d9a8efc105a467fe44d4630c478c8b10d03c3d352c1797deff9c3e16ba52"
+size = 606142
+mtime_ms = 1795945886528
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/dcda52d6-b40b-447a-8220-32d4461738fa/c3cb3b15-15c2-44ed-b03c-21ac71d8dcd8"
+storage_version_token = "1795945938500628"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "-eW4pHCcesElcCjTL3SCq"
+uri = "file://attached_assets/generated_images/newgaza-phone-03-city-view.jpg"
+type = "image"
+title = "لقطة لعب — مشهد المدينة"
+description = "لقطة شاشة هاتف فعلية بعد إزالة شريط المتصفح؛ 1080×1920، مناسبة لقائمة Google Play."
+logical_id = "9f44731b-ff4c-4595-a042-28f8755d297e"
+content_hash = "sha256:3c97fde8b0b3082f148a411c12be2999a4811b328d1cc8c2af88ebd6b93acd99"
+size = 516777
+mtime_ms = 1795945886916
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/9f44731b-ff4c-4595-a042-28f8755d297e/703003e0-117a-4ad7-afaa-aaba0c03a986"
+storage_version_token = "1795945939884717"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "EsBofgypXG70hraV1r3CY"
+uri = "file://attached_assets/generated_images/newgaza-phone-05-farms.jpg"
+type = "image"
+title = "لقطة لعب — المزارع"
+description = "لقطة شاشة هاتف فعلية بعد إزالة شريط المتصفح؛ 1080×1920، مناسبة لقائمة Google Play."
+logical_id = "fb8aca5f-8e69-40db-9df9-2421099857b1"
+content_hash = "sha256:24c43581a7ce7b9625d0963f16f11684053c695c8aa70fcca18728c4603e1382"
+size = 442703
+mtime_ms = 1795945887608
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/fb8aca5f-8e69-40db-9df9-2421099857b1/aead755c-2919-4b8e-b593-055771ad7346"
+storage_version_token = "1795945941236535"
+content_type = "image/jpeg"
