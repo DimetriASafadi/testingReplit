@@ -5,6 +5,15 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
+# Capacitor discovers plugin classes, annotations, and methods reflectively.
+# Keep the app bridge and native clock plugin intact while shrinking release code.
+-keepattributes *Annotation*
+-keep class com.getcapacitor.** { *; }
+-keep class com.newgaza.citygame.** { *; }
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
 # If your project uses WebView with JS, uncomment the following
 # and specify the fully qualified class name to the JavaScript interface
 # class:
