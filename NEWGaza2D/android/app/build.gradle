@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+def uploadKeyStorePath = System.getenv("NEWGAZA_UPLOAD_KEYSTORE_PATH")
+def uploadStorePassword = System.getenv("NEWGAZA_UPLOAD_STORE_PASSWORD")
+def uploadKeyPassword = System.getenv("NEWGAZA_UPLOAD_KEY_PASSWORD")
+def uploadSigningConfigured = uploadKeyStorePath && uploadStorePassword && uploadKeyPassword
+
 android {
     namespace "com.newgaza.citygame"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +12,8 @@ android {
         applicationId "com.newgaza.citygame"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 21
-        versionName "1.20-no-ads"
+        versionCode 22
+        versionName "1.21.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,10 +21,23 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    if (uploadSigningConfigured) {
+        signingConfigs {
+            releaseUpload {
+                storeFile file(uploadKeyStorePath)
+                storePassword uploadStorePassword
+                keyAlias "newgaza-upload"
+                keyPassword uploadKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (uploadSigningConfigured) {
+                signingConfig signingConfigs.releaseUpload
+            }
         }
     }
 }
