@@ -1412,3 +1412,17 @@ mtime_ms = 1793642286605
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/9a5c6b02-1f75-4075-ae10-75eb3369fe79/bf044001-0390-4f9d-9f6a-1f84686166a5"
 storage_version_token = "1795944947003047"
 content_type = "image/png"
+
+[[outputs]]
+id = "JbTuFy0BMHjGjE8F5bOFX"
+uri = "file://attached_assets/generated_images/newgaza-play-feature-graphic.png"
+type = "image"
+title = "الرسم المميز لـ NewGaza"
+description = "صورة متجر أفقية PNG بمقاس 1024×500 وحجم يقارب 790 كيلوبايت، جاهزة للرفع في Google Play."
+logical_id = "6b7906b4-2cf1-47e3-987f-ef0c8e780a62"
+content_hash = "sha256:cafdc1052826ff45204425ceb202b9bcf4a19b5ea5bad79010d3419f45829fd7"
+size = 809595
+mtime_ms = 1795945238969
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/6b7906b4-2cf1-47e3-987f-ef0c8e780a62/5c3204bf-40d5-4b4c-a96a-366b388f7cd1"
+storage_version_token = "1795945273296015"
+content_type = "image/png"
