@@ -1398,3 +1398,17 @@ mtime_ms = 1795345077674
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/e4dd5a13-230c-4fbb-98c9-efe84c48c53e/1e0d0f3c-6c6e-4959-a771-b5f87c73ff06"
 storage_version_token = "1795345177197280"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "ZhHiofn1slUMDzUsw_Hqe"
+uri = "file://NEWGaza2D/public/icon-512.png"
+type = "image"
+title = "أيقونة NewGaza لمتجر Google Play"
+description = "أيقونة PNG مقاسها 512×512 وحجمها نحو 352 كيلوبايت، جاهزة لرفعها في خانة رمز التطبيق."
+logical_id = "9a5c6b02-1f75-4075-ae10-75eb3369fe79"
+content_hash = "sha256:c3878562d1bfd22c744db30fcad2f7ad25c0547e646b3c685790a7b1c13c99b5"
+size = 360336
+mtime_ms = 1793642286605
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:67206ede-b403-45fe-ba16-f810e4518565/9a5c6b02-1f75-4075-ae10-75eb3369fe79/bf044001-0390-4f9d-9f6a-1f84686166a5"
+storage_version_token = "1795944947003047"
+content_type = "image/png"
